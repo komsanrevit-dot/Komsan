@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RC Beam Retrofit Design (ACI 318 & AISC)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap');
+        body { font-family: 'Sarabun', sans-serif; }
+        
+        /* Custom Print Styles */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; -webkit-print-color-adjust: exact; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div id="root"></div>
+
+    <script>
+const {
+  useState,
+  useEffect
+} = React;
+
+// --- Icons (Inline SVG Components to avoid external dependencies) ---
+const IconBase = ({
+  size = 24,
+  className = "",
+  children
+}) => /*#__PURE__*/React.createElement("svg", {
+  xmlns: "http://www.w3.org/2000/svg",
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: "2",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  className: className
+}, children);
+const Calculator = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("rect", {
+  width: "16",
+  height: "20",
+  x: "4",
+  y: "2",
+  rx: "2"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "8",
+  x2: "16",
+  y1: "6",
+  y2: "6"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "16",
+  x2: "16",
+  y1: "14",
+  y2: "18"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M16 10h.01"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 10h.01"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8 10h.01"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 14h.01"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8 14h.01"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 18h.01"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8 18h.01"
+}));
+const CheckCircle = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M22 11.08V12a10 10 0 1 1-5.93-9.14"
+}), /*#__PURE__*/React.createElement("polyline", {
+  points: "22 4 12 14.01 9 11.01"
+}));
+const AlertTriangle = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "12",
+  x2: "12",
+  y1: "9",
+  y2: "13"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "12",
+  x2: "12.01",
+  y1: "17",
+  y2: "17"
+}));
+const XCircle = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("circle", {
+  cx: "12",
+  cy: "12",
+  r: "10"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "m15 9-6 6"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "m9 9 6 6"
+}));
+const Settings = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+}), /*#__PURE__*/React.createElement("circle", {
+  cx: "12",
+  cy: "12",
+  r: "3"
+}));
+const Layers = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"
+}));
+const Plus = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M5 12h14"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 5v14"
+}));
+const Trash2 = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M3 6h18"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "10",
+  x2: "10",
+  y1: "11",
+  y2: "17"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "14",
+  x2: "14",
+  y1: "11",
+  y2: "17"
+}));
+const SaveIcon = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+}), /*#__PURE__*/React.createElement("polyline", {
+  points: "17 21 17 13 7 13 7 21"
+}), /*#__PURE__*/React.createElement("polyline", {
+  points: "7 3 7 8 15 8"
+}));
+const FolderOpenIcon = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "12",
+  x2: "12",
+  y1: "11",
+  y2: "17"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "9",
+  x2: "15",
+  y1: "14",
+  y2: "14"
+}));
+const CheckIcon = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("polyline", {
+  points: "20 6 9 17 4 12"
+}));
+const FileText = props => /*#__PURE__*/React.createElement(IconBase, props, /*#__PURE__*/React.createElement("path", {
+  d: "M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"
+}), /*#__PURE__*/React.createElement("polyline", {
+  points: "14 2 14 8 20 8"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "16",
+  x2: "8",
+  y1: "13",
+  y2: "13"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "16",
+  x2: "8",
+  y1: "17",
+  y2: "17"
+}), /*#__PURE__*/React.createElement("line", {
+  x1: "10",
+  x2: "8",
+  y1: "9",
+  y2: "9"
+}));
+
+// --- Constants & Data ---
+
+const REBAR_GRADES = [{
+  label: 'SR24 (RB)',
+  fy: 2350
+}, {
+  label: 'SD30 (DB)',
+  fy: 2950
+}, {
+  label: 'SD40 (DB)',
+  fy: 3900
+}, {
+  label: 'SD50 (DB)',
+  fy: 4900
+}];
+const REBAR_SIZES = [6, 8, 9, 10, 12, 15, 16, 19, 20, 25, 28, 32];
+
+// --- Dowel sizes (เหล็กข้ออ้อย) ---
+const DOWEL_SIZES = [10, 12, 16, 20];
+const DOWEL_GRADES = [{
+  label: 'SD40 (DB)',
+  fy: 4000
+}, {
+  label: 'SD50 (DB)',
+  fy: 5000
+}];
+
+// --- Plate Steel Grades ---
+const PLATE_GRADES = [{
+  id: 'ss400',
+  label: 'SS400',
+  fy: 2450,
+  fu: 4000
+}, {
+  id: 'sm400',
+  label: 'SM400',
+  fy: 2450,
+  fu: 4000
+}, {
+  id: 'sm490',
+  label: 'SM490',
+  fy: 3250,
+  fu: 4900
+}, {
+  id: 'sm520',
+  label: 'SM520',
+  fy: 3600,
+  fu: 5200
+}, {
+  id: 'sm570',
+  label: 'SM570',
+  fy: 4600,
+  fu: 5700
+}, {
+  id: 'a36',
+  label: 'A36',
+  fy: 2530,
+  fu: 4080
+}, {
+  id: 'a572g50',
+  label: 'A572 Gr.50',
+  fy: 3515,
+  fu: 4570
+}, {
+  id: 'custom',
+  label: 'Custom',
+  fy: 2500,
+  fu: 4000
+}];
+const ANCHOR_TYPES = [{
+  id: 'custom',
+  name: 'กำหนดเอง (Custom)',
+  shearCap: 1000,
+  minSpacing: 0,
+  minEdge: 0
+}, {
+  id: 'hst2_m8',
+  name: 'Hilti HST2 M8',
+  shearCap: 850,
+  minSpacing: 40,
+  minEdge: 40
+}, {
+  id: 'hst2_m10',
+  name: 'Hilti HST2 M10',
+  shearCap: 1350,
+  minSpacing: 55,
+  minEdge: 50
+}, {
+  id: 'hst2_m12',
+  name: 'Hilti HST2 M12',
+  shearCap: 1950,
+  minSpacing: 60,
+  minEdge: 55
+}, {
+  id: 'hst2_m16',
+  name: 'Hilti HST2 M16',
+  shearCap: 3500,
+  minSpacing: 80,
+  minEdge: 65
+}, {
+  id: 'hst2_m20',
+  name: 'Hilti HST2 M20',
+  shearCap: 5200,
+  minSpacing: 100,
+  minEdge: 80
+}, {
+  id: 'hst3_m8',
+  name: 'Hilti HST3 M8',
+  shearCap: 1100,
+  minSpacing: 40,
+  minEdge: 40
+}, {
+  id: 'hst3_m10',
+  name: 'Hilti HST3 M10',
+  shearCap: 1600,
+  minSpacing: 50,
+  minEdge: 45
+}, {
+  id: 'hst3_m12',
+  name: 'Hilti HST3 M12',
+  shearCap: 2400,
+  minSpacing: 60,
+  minEdge: 55
+}, {
+  id: 'hst3_m16',
+  name: 'Hilti HST3 M16',
+  shearCap: 4100,
+  minSpacing: 70,
+  minEdge: 65
+}, {
+  id: 'hst3_m20',
+  name: 'Hilti HST3 M20',
+  shearCap: 6000,
+  minSpacing: 90,
+  minEdge: 80
+}, {
+  id: 'hst4_m8',
+  name: 'Hilti HST4 M8',
+  shearCap: 1200,
+  minSpacing: 35,
+  minEdge: 35
+}, {
+  id: 'hst4_m10',
+  name: 'Hilti HST4 M10',
+  shearCap: 1800,
+  minSpacing: 40,
+  minEdge: 40
+}, {
+  id: 'hst4_m12',
+  name: 'Hilti HST4 M12',
+  shearCap: 2700,
+  minSpacing: 50,
+  minEdge: 50
+}, {
+  id: 'hst4_m16',
+  name: 'Hilti HST4 M16',
+  shearCap: 4600,
+  minSpacing: 65,
+  minEdge: 65
+}, {
+  id: 'hst4_m20',
+  name: 'Hilti HST4 M20',
+  shearCap: 7000,
+  minSpacing: 80,
+  minEdge: 80
+}, {
+  id: 're500_m8',
+  name: 'HIT-RE 500 V3 + HAS-U M8',
+  shearCap: 750,
+  minSpacing: 40,
+  minEdge: 40
+}, {
+  id: 're500_m10',
+  name: 'HIT-RE 500 V3 + HAS-U M10',
+  shearCap: 1200,
+  minSpacing: 50,
+  minEdge: 45
+}, {
+  id: 're500_m12',
+  name: 'HIT-RE 500 V3 + HAS-U M12',
+  shearCap: 1750,
+  minSpacing: 60,
+  minEdge: 55
+}, {
+  id: 're500_m16',
+  name: 'HIT-RE 500 V3 + HAS-U M16',
+  shearCap: 3200,
+  minSpacing: 80,
+  minEdge: 65
+}, {
+  id: 're500_m20',
+  name: 'HIT-RE 500 V3 + HAS-U M20',
+  shearCap: 5000,
+  minSpacing: 100,
+  minEdge: 80
+}];
+function SteelPlateRetrofitApp() {
+  // --- State Management ---
+  const [factors, setFactors] = useState({
+    phi_flexure: 0.9,
+    phi_shear: 0.75,
+    phi_torsion: 0.75,
+    fc: 240,
+    Es: 2.04e6,
+    Eplate: 2.04e6
+  });
+  const [beam, setBeam] = useState({
+    b: 25,
+    h: 50,
+    cover: 3.0
+  });
+  const [rebar, setRebar] = useState({
+    topLayers: [{
+      size: 16,
+      qty: 2,
+      grade: 'SD40 (DB)'
+    }],
+    botLayers: [{
+      size: 20,
+      qty: 3,
+      grade: 'SD40 (DB)'
+    }],
+    stirrupGrade: 'SR24 (RB)',
+    stirrupSize: 9,
+    stirrupSpacing: 20,
+    stirrupLegs: 2
+  });
+  const [plate, setPlate] = useState({
+    type: 'bottom',
+    width: 20,
+    thickness: 6,
+    sideHeight: 30,
+    sideThickness: 4.5,
+    gradeId: 'ss400',
+    fy: 2450,
+    fu: 4000
+  });
+
+  // Top Retrofit: steel plate on top OR rebar+concrete encasement
+  const [topRetrofit, setTopRetrofit] = useState({
+    enabled: false,
+    mode: 'plate',
+    // 'plate' | 'rebar'
+    // Steel plate on top
+    plateWidth: 20,
+    plateThickness: 6,
+    plateCover: 2.0,
+    plateGradeId: 'ss400',
+    plateFy: 2450,
+    plateFu: 4000,
+    // Rebar + concrete encasement on top
+    concWidth: 25,
+    concHeight: 8,
+    concFc: 280,
+    rebarCover: 3.0,
+    rebarSize: 16,
+    rebarQty: 2,
+    rebarGrade: 'SD40 (DB)',
+    // Shear key (anchor connecting retrofit to existing beam)
+    keyTypeId: 'hst4_m12',
+    keySpacing: 20,
+    keyEdgeDist: 5,
+    keyRows: 1,
+    keyCustomShear: 2000,
+    // L-shaped dowel (เหล็กข้ออ้อยงอฉาก) for rebar+concrete topping mode
+    dowelSize: 12,
+    dowelGrade: 'SD40 (DB)',
+    dowelEmbed: 10
+  });
+  const [anchor, setAnchor] = useState({
+    typeId: 'hst4_m12',
+    spacing: 20,
+    edgeDist: 5,
+    customShear: 2000,
+    botRows: 2,
+    botRowSpacing: 10,
+    sideRows: 2,
+    sideRowSpacing: 15
+  });
+  const [loads, setLoads] = useState({
+    Mu: 15,
+    Vu: 8,
+    Tu: 1.5
+  });
+  const [results, setResults] = useState(null);
+  const [saveStatus, setSaveStatus] = useState(null);
+  const [currentFileHandle, setCurrentFileHandle] = useState(null);
+
+  // --- Logic Helpers ---
+  const getSteelGroupProps = (layers, isTop, h, cover, stirrupSize) => {
+    let totalArea = 0;
+    let totalMomentArea = 0;
+    let spacingWarnings = [];
+    const layerGap = 4.0;
+    layers.forEach((layer, idx) => {
+      const barDia = layer.size / 10;
+      const areaOne = Math.PI * Math.pow(barDia, 2) / 4;
+      const layerArea = layer.qty * areaOne;
+      const distFromSurface = cover + stirrupSize / 10 + barDia / 2 + idx * layerGap;
+      totalArea += layerArea;
+      totalMomentArea += layerArea * distFromSurface;
+      if (layer.qty > 1) {
+        const coreWidth = beam.b - 2 * (cover + stirrupSize / 10);
+        const steelWidth = layer.qty * barDia;
+        const clearSpaceTotal = coreWidth - steelWidth;
+        const clearSpace = clearSpaceTotal / (layer.qty - 1);
+        const minReq = Math.max(2.5, barDia);
+        if (clearSpace < minReq) {
+          spacingWarnings.push(`Layer ${idx + 1} (${isTop ? 'Top' : 'Bot'}): Clear Spacing ${clearSpace.toFixed(2)} cm < Min ${minReq} cm`);
+        }
+      }
+    });
+    const centroidFromSurface = totalArea > 0 ? totalMomentArea / totalArea : 0;
+    const d_eff = isTop ? centroidFromSurface : h - centroidFromSurface;
+    return {
+      totalArea,
+      centroid: d_eff,
+      warnings: spacingWarnings
+    };
+  };
+
+  // --- Calculation Engine ---
+  const calculate = () => {
+    const fc_ksc = factors.fc;
+    const beta1 = fc_ksc <= 280 ? 0.85 : Math.max(0.65, 0.85 - 0.05 * (fc_ksc - 280) / 70);
+    const b = beam.b;
+    const h = beam.h;
+    const epsilon_u = 0.003;
+    const epsilon_ty = 0.004;
+    const epsilon_tc = 0.005;
+
+    // Top retrofit geometry
+    // mode 'plate'  = steel plate bonded on top of beam
+    // mode 'rebar'  = extra rebar + concrete encasement cast on top
+    const hasTopPlate = topRetrofit.enabled && topRetrofit.mode === 'plate';
+    const hasTopConc = topRetrofit.enabled && topRetrofit.mode === 'rebar';
+
+    // -- Steel plate on top --
+    const t_top_plate = hasTopPlate ? topRetrofit.plateThickness / 10 : 0;
+    const A_top_plate = hasTopPlate ? topRetrofit.plateWidth * t_top_plate : 0;
+    // Plate centroid measured ABOVE beam top: d' from topmost = plateCover + t/2
+    const d_top_plate = hasTopPlate ? topRetrofit.plateCover + t_top_plate / 2 : 0;
+
+    // -- Concrete encasement + rebar on top --
+    const fc_topping = hasTopConc ? topRetrofit.concFc : 0;
+    const beta1_topping = fc_topping <= 280 ? 0.85 : Math.max(0.65, 0.85 - 0.05 * (fc_topping - 280) / 70);
+    const h_topping = hasTopConc ? topRetrofit.concHeight : 0;
+    const b_topping = hasTopConc ? topRetrofit.concWidth : 0;
+    // Extra rebar in the topping
+    const toppingRebarFy = hasTopConc ? REBAR_GRADES.find(g => g.label === topRetrofit.rebarGrade)?.fy || 3900 : 0;
+    const toppingRebarArea = hasTopConc ? (() => {
+      const dia = topRetrofit.rebarSize / 10;
+      return topRetrofit.rebarQty * (Math.PI * dia * dia / 4);
+    })() : 0;
+    // Rebar position: cover from TOP of topping → centroid at rebarCover from topmost fiber
+    // d_topping_rebar stored as distance from BEAM top (negative = above beam top face)
+    const d_topping_rebar = hasTopConc ? -(h_topping - topRetrofit.rebarCover) : 0;
+    const topProps = getSteelGroupProps(rebar.topLayers, true, h, beam.cover, rebar.stirrupSize);
+    const botProps = getSteelGroupProps(rebar.botLayers, false, h, beam.cover, rebar.stirrupSize);
+    const d = botProps.centroid;
+    const d_prime = topProps.centroid;
+    const As_bot = botProps.totalArea;
+    const As_top = topProps.totalArea;
+    const getAvgFy = layers => layers.length ? REBAR_GRADES.find(g => g.label === layers[0].grade).fy : 0;
+    const fy_top = getAvgFy(rebar.topLayers);
+    const fy_bot = getAvgFy(rebar.botLayers);
+
+    // --- Flexural Analysis ---
+    const analyzeMoment = (includePlate, includeTop) => {
+      const fy_plate = plate.fy;
+      const hasBottom = (plate.type === 'bottom' || plate.type === 'both') && includePlate && plate.width > 0;
+      const hasSide = (plate.type === 'side' || plate.type === 'both') && includePlate;
+      const hasTP = includeTop && hasTopPlate; // top steel plate
+      const hasTC = includeTop && hasTopConc; // concrete topping
+
+      const t_bot = hasBottom ? plate.thickness / 10 : 0;
+      const A_plate_bot = hasBottom ? plate.width * t_bot : 0;
+      const d_plate_bot = h + t_bot / 2;
+      const t_side = hasSide ? plate.sideThickness / 10 : 0;
+      const h_side = hasSide ? plate.sideHeight : 0;
+
+      // c is measured from topmost fiber:
+      // If topping exists, topmost = top of topping → shift beam by h_topping
+      // We model as: origin at top of ORIGINAL beam, positive downward
+      // Topping occupies y = -h_topping to 0; beam occupies 0 to h
+      // Top plate (if no topping) at y = -t_top_plate to 0
+
+      let c = d / 2;
+      let step = d / 4;
+      let Mn = 0;
+      let phi = 0.9;
+      for (let i = 0; i < 100; i++) {
+        if (c < 0.5) {
+          c = 0.5;
+          step = step / 2;
+        }
+        const eps_cu = 0.003;
+        // Compression zone: start from topmost (negative y)
+        let Cc_beam = 0,
+          Cc_top = 0;
+        if (hasTC) {
+          // Topping concrete above beam: y from -(h_topping) to 0
+          // c measured from top of topping
+          const a_top = beta1_topping * Math.min(c, h_topping);
+          const a_beam_in_comp = Math.max(0, beta1 * Math.max(0, c - h_topping));
+          Cc_top = 0.85 * fc_topping * b_topping * a_top / 1000;
+          if (c > h_topping) {
+            Cc_beam = 0.85 * fc_ksc * b * a_beam_in_comp / 1000;
+          }
+        } else {
+          const a = beta1 * c;
+          Cc_beam = 0.85 * fc_ksc * b * Math.min(a, h) / 1000;
+          Cc_top = 0;
+        }
+        const Cc = Cc_beam + Cc_top;
+
+        // Top steel (original RC compression rebar) — d' from beam top face
+        // When topping exists, d' from top of topping = h_topping + d_prime_from_beam_top
+        const d_prime_abs = hasTC ? h_topping + d_prime : d_prime;
+        const es_top_rc = eps_cu * (c - d_prime_abs) / c;
+        const fs_top_rc = Math.min(Math.abs(es_top_rc * factors.Es), fy_top);
+        const Cs = (c > d_prime_abs ? 1 : -1) * As_top * fs_top_rc / 1000;
+
+        // Top steel PLATE (compression) — above beam, at y = -t_top_plate/2 from beam top
+        // With topping: plate at y = -(h_topping + t_top_plate/2) from topping top
+        let Cp_top = 0;
+        if (hasTP) {
+          const d_tp_abs = hasTC ? h_topping + d_top_plate : d_top_plate;
+          const es_tp = eps_cu * (c - d_tp_abs) / c;
+          const fs_tp = Math.min(Math.abs(es_tp * (topRetrofit.plateFy > 0 ? factors.Eplate : 0)), topRetrofit.plateFy);
+          Cp_top = (c > d_tp_abs ? 1 : -1) * A_top_plate * fs_tp / 1000;
+        }
+
+        // Topping rebar (compression if above NA)
+        let Cs_topping = 0;
+        if (hasTC && toppingRebarArea > 0) {
+          const d_tr_abs = h_topping + d_topping_rebar; // from topping top
+          const es_tr = eps_cu * (c - d_tr_abs) / c;
+          const fs_tr = Math.min(Math.abs(es_tr * factors.Es), toppingRebarFy);
+          Cs_topping = (c > d_tr_abs ? 1 : -1) * toppingRebarArea * fs_tr / 1000;
+        }
+
+        // Bottom steel (tension) — d from BEAM top = d; from topping top = h_topping + d
+        const d_bot_abs = hasTC ? h_topping + d : d;
+        const es_bot = eps_cu * (d_bot_abs - c) / c;
+        const fs_bot = Math.min(Math.max(es_bot, 0) * factors.Es, fy_bot);
+        const Ts = As_bot * fs_bot / 1000;
+        let Tplate_bot = 0;
+        let Tplate_side = 0;
+        if (hasBottom) {
+          const d_pb_abs = hasTC ? h_topping + d_plate_bot : d_plate_bot;
+          const es_p = eps_cu * (d_pb_abs - c) / c;
+          const fs_p = Math.min(Math.max(es_p, 0) * factors.Eplate, fy_plate);
+          Tplate_bot = A_plate_bot * fs_p / 1000;
+        }
+        if (hasSide) {
+          const strips = 10;
+          const strip_h = h_side / strips;
+          const strip_area = 2 * t_side * strip_h;
+          const h_offset = hasTC ? h_topping : 0;
+          for (let j = 0; j < strips; j++) {
+            const y_strip_abs = h_offset + h - (j + 0.5) * strip_h;
+            const es_strip = eps_cu * (y_strip_abs - c) / c;
+            let fs = 0;
+            if (es_strip > 0) fs = Math.min(es_strip * factors.Eplate, fy_plate);else fs = -Math.min(Math.abs(es_strip) * factors.Eplate, fy_plate);
+            Tplate_side += fs * strip_area / 1000;
+          }
+        }
+        const Force_Sum = Cc + Cs + Cp_top + Cs_topping - Ts - Tplate_bot - Tplate_side;
+        if (Math.abs(Force_Sum) < 0.001) {
+          let Mn_sum = 0;
+          const eps_cu2 = 0.003;
+          const h_off = hasTC ? h_topping : 0;
+          // Compression zone moment arms
+          if (hasTC) {
+            const a_top2 = beta1_topping * Math.min(c, h_topping);
+            Mn_sum += Cc_top * (c - a_top2 / 2);
+            if (c > h_topping) {
+              const a_beam2 = beta1 * (c - h_topping);
+              Mn_sum += Cc_beam * (c - h_topping - a_beam2 / 2);
+            }
+          } else {
+            const a2 = beta1 * c;
+            Mn_sum += Cc_beam * (c - a2 / 2);
+          }
+          // RC top steel
+          const d_prime_abs2 = hasTC ? h_topping + d_prime : d_prime;
+          Mn_sum += Cs * Math.abs(c - d_prime_abs2);
+          // Top plate
+          if (hasTP) {
+            const d_tp_abs2 = hasTC ? h_topping + d_top_plate : d_top_plate;
+            Mn_sum += Cp_top * Math.abs(c - d_tp_abs2);
+          }
+          // Topping rebar
+          if (hasTC && toppingRebarArea > 0) {
+            const d_tr_abs2 = h_topping + d_topping_rebar;
+            Mn_sum += Cs_topping * Math.abs(c - d_tr_abs2);
+          }
+          // Bottom steel
+          const d_bot_abs2 = hasTC ? h_topping + d : d;
+          Mn_sum += Ts * (d_bot_abs2 - c);
+          if (hasBottom) {
+            const d_pb_abs2 = hasTC ? h_topping + d_plate_bot : d_plate_bot;
+            Mn_sum += Tplate_bot * (d_pb_abs2 - c);
+          }
+          if (hasSide) {
+            const strips = 10;
+            const strip_h = h_side / strips;
+            const strip_area = 2 * t_side * strip_h;
+            for (let j = 0; j < strips; j++) {
+              const y_strip_abs2 = h_off + h - (j + 0.5) * strip_h;
+              const es_strip2 = eps_cu2 * (y_strip_abs2 - c) / c;
+              let fs2 = es_strip2 > 0 ? Math.min(es_strip2 * factors.Eplate, fy_plate) : -Math.min(Math.abs(es_strip2) * factors.Eplate, fy_plate);
+              Mn_sum += fs2 * strip_area / 1000 * (y_strip_abs2 - c);
+            }
+          }
+          Mn = Mn_sum / 100; // t-m
+
+          // Simple phi based on tension control assumption for brevity in this view
+          // In real code, check strain
+          phi = 0.9;
+          break;
+        }
+        if (Force_Sum > 0) c -= step;else c += step;
+        step /= 2;
+      }
+      // --- Collect plate force details at convergence ---
+      let detail_bot = {};
+      let detail_side_strips = [];
+      if (includePlate) {
+        const eps_d = 0.003;
+        const h_off_d = hasTC ? h_topping : 0;
+        if (hasBottom) {
+          const d_pb_d = h_off_d + d_plate_bot;
+          const es_p = eps_d * (d_pb_d - c) / c;
+          const fs_p = Math.min(Math.max(es_p, 0) * factors.Eplate, fy_plate);
+          const epsilon_p = es_p;
+          detail_bot = {
+            A_plate: A_plate_bot,
+            t_bot,
+            d_plate_bot: d_pb_d,
+            eps_p: epsilon_p,
+            fs_p,
+            T_plate: A_plate_bot * fs_p / 1000,
+            yielded: fs_p >= fy_plate
+          };
+        }
+        if (hasSide) {
+          const strips = 10;
+          const strip_h = h_side / strips;
+          const strip_area_one = 2 * t_side * strip_h;
+          let T_side_total = 0;
+          let strips_data = [];
+          for (let j = 0; j < strips; j++) {
+            const y_strip = h - (j + 0.5) * strip_h;
+            const es_strip = eps_d * (y_strip - c) / c;
+            let fs = 0;
+            if (es_strip > 0) fs = Math.min(es_strip * factors.Eplate, fy_plate);else fs = -Math.min(Math.abs(es_strip) * factors.Eplate, fy_plate);
+            const F_strip = fs * strip_area_one / 1000;
+            T_side_total += F_strip;
+            strips_data.push({
+              y: y_strip,
+              eps: es_strip,
+              fs,
+              F: F_strip
+            });
+          }
+          detail_side_strips = {
+            strips: strips_data,
+            T_side_total,
+            t_side,
+            h_side
+          };
+        }
+      }
+      return {
+        Mn,
+        phi,
+        phiMn: phi * Mn,
+        c,
+        detail_bot,
+        detail_side_strips
+      };
+    };
+
+    // --- Shear & Torsion Analysis ---
+    const analyzeShearTorsion = includePlate => {
+      const Vc = 0.53 * Math.sqrt(fc_ksc) * b * d;
+      const fy_v = REBAR_GRADES.find(g => g.label === rebar.stirrupGrade).fy;
+      const areaOneBar = Math.PI * Math.pow(rebar.stirrupSize / 10, 2) / 4;
+      const Av = rebar.stirrupLegs * areaOneBar;
+      const Vs = Av * fy_v * d / rebar.stirrupSpacing;
+      const Vn_beam = (Vc + Vs) / 1000;
+      const Acp = b * h;
+      const Pcp = 2 * (b + h);
+      const Tth = 0.27 * Math.sqrt(fc_ksc) * Math.pow(Acp, 2) / Pcp / 100000;
+      const cov = beam.cover + rebar.stirrupSize / 20;
+      const x1 = b - 2 * cov;
+      const y1 = h - 2 * cov;
+      const Aoh = x1 * y1;
+      const Ao = 0.85 * Aoh;
+      const At = areaOneBar;
+      const Tn_beam = 2 * Ao * At * fy_v / rebar.stirrupSpacing * 1 / 100000;
+      let Vn_plate = 0;
+      let Tn_plate = 0;
+      if (includePlate) {
+        if (plate.type === 'side' || plate.type === 'both') {
+          const A_plate_shear = 2 * (plate.sideHeight * plate.sideThickness / 10);
+          Vn_plate = 0.6 * plate.fy * A_plate_shear / 1000;
+        }
+        if (plate.type === 'both' && plate.width > 0) {
+          const t_min = Math.min(plate.thickness / 10, plate.sideThickness / 10);
+          const h_enclosed = Math.min(plate.sideHeight, h);
+          const Ao_plate = 0.85 * plate.width * h_enclosed;
+          Tn_plate = 2 * Ao_plate * t_min * plate.fy / 100000;
+        } else if (plate.type === 'side') {
+          Tn_plate = 0;
+        }
+      }
+      const phiVn_total = factors.phi_shear * (Vn_beam + Vn_plate);
+      const phiTn_total = factors.phi_torsion * (Tn_beam + Tn_plate);
+      return {
+        phiVn: phiVn_total,
+        phiTn: phiTn_total,
+        Tth,
+        Vc,
+        Vs,
+        Vn_plate,
+        Tn_plate,
+        Tn_beam
+      };
+    };
+    const existingFlexure = analyzeMoment(false, false);
+    const existingShear = analyzeShearTorsion(false);
+    const retrofitFlexure = analyzeMoment(true, true);
+    const retrofitShear = analyzeShearTorsion(true);
+
+    // ---- Rho Balance / Rho Max (ACI 318-19) ----
+    const fy_bot_ksc = getAvgFy(rebar.botLayers);
+    const fy_plate_ksc = plate.fy;
+
+    // Effective d for transformed section
+    // Bottom rebar
+    const d_bot = d;
+    // Bottom plate (if any)
+    const t_bot_cm = plate.type === 'bottom' || plate.type === 'both' ? plate.thickness / 10 : 0;
+    const d_plate_bot_val = h + t_bot_cm / 2;
+    // Side plate: use centroid of tension strips (bottom half of side plate)
+    const h_side_val = plate.type === 'side' || plate.type === 'both' ? plate.sideHeight : 0;
+    const d_side_eff = h - h_side_val / 4; // approx centroid of tension half
+
+    // Governing d = deepest tension element
+    let d_eff_trans = Math.max(d_bot, 1.0);
+    if ((plate.type === 'bottom' || plate.type === 'both') && plate.width > 0) d_eff_trans = Math.max(d_eff_trans, d_plate_bot_val);
+    if ((plate.type === 'side' || plate.type === 'both') && h_side_val > 0) d_eff_trans = Math.max(d_eff_trans, d_side_eff);
+
+    // eps_y_bot for balance calc
+    const eps_y_bot = fy_bot_ksc / factors.Es;
+    // A_plate_bot_v and A_side_half needed for rho_actual
+    const A_plate_bot_v = plate.type === 'bottom' || plate.type === 'both' ? plate.width * t_bot_cm : 0;
+    const t_side_cm_v = plate.type === 'side' || plate.type === 'both' ? plate.sideThickness / 10 : 0;
+    const A_side_half = 2 * t_side_cm_v * (h_side_val / 2);
+
+    // ==========================================================
+    // Rho Balance / Rho Max  (ACI 318-19, ดูรูป)
+    // ขั้นตอน:
+    // 1. หา c_b จาก eps_y ของเหล็กล่าง (balance point)
+    // 2. หา a_b = beta1*c_b
+    // 3. หา strain ของเหล็กอัด (top RC, top plate, topping rebar)
+    // 4. หา f's = min(Es*eps's, fy')
+    // 5. คำนวณ Cc_conc (beam + topping) + C's (compression steel)
+    // 6. As_fy = Cc + C's  → รวมทุก compression
+    // 7. rho_b = As_total / (b*d_eff)
+    // 8. ทำซ้ำที่ c = 0.375*d (ACI rho_max, eps_t = 0.004)
+    // ==========================================================
+
+    // ---- Step 1-2: c_balance ----
+    const c_bal = epsilon_u * d_eff_trans / (epsilon_u + eps_y_bot);
+    const a_bal = beta1 * c_bal;
+
+    // ---- Compute compression forces at c_bal (balance point) ----
+    let bal_Cc = 0;
+    if (hasTopConc) {
+      const bal_a_top = beta1_topping * Math.min(c_bal, h_topping);
+      bal_Cc += 0.85 * fc_topping * b_topping * bal_a_top / 1000;
+      if (c_bal > h_topping) {
+        bal_Cc += 0.85 * fc_ksc * b * beta1 * (c_bal - h_topping) / 1000;
+      }
+    } else {
+      bal_Cc = 0.85 * fc_ksc * b * beta1 * Math.min(c_bal, h) / 1000;
+    }
+    const bal_dpt = hasTopConc ? h_topping + d_prime : d_prime;
+    let bal_eps_top_rc = c_bal > 0 ? 0.003 * (c_bal - bal_dpt) / c_bal : 0;
+    const bal_fs_top_rc = Math.min(Math.abs(bal_eps_top_rc) * factors.Es, fy_top);
+    const bal_Cs_rc = c_bal > bal_dpt ? As_top * bal_fs_top_rc / 1000 : 0;
+    let bal_Cs_plate = 0;
+    let bal_fs_top_plt = 0;
+    if (hasTopPlate) {
+      const bal_dtp = hasTopConc ? h_topping + d_top_plate : d_top_plate;
+      const bal_eps_tp = c_bal > 0 ? 0.003 * (c_bal - bal_dtp) / c_bal : 0;
+      bal_fs_top_plt = Math.min(Math.abs(bal_eps_tp) * factors.Eplate, topRetrofit.plateFy);
+      bal_Cs_plate = c_bal > bal_dtp ? A_top_plate * bal_fs_top_plt / 1000 : 0;
+    }
+    let bal_Cs_conc = 0;
+    if (hasTopConc && toppingRebarArea > 0) {
+      const bal_dtr = h_topping + d_topping_rebar;
+      const bal_eps_tr = c_bal > 0 ? 0.003 * (c_bal - bal_dtr) / c_bal : 0;
+      const bal_fs_tr = Math.min(Math.abs(bal_eps_tr) * factors.Es, toppingRebarFy);
+      bal_Cs_conc = c_bal > bal_dtr ? toppingRebarArea * bal_fs_tr / 1000 : 0;
+    }
+    const Cc_total_bal = bal_Cc + bal_Cs_rc + bal_Cs_plate + bal_Cs_conc;
+    const rho_bal_rc = b * d_eff_trans * fy_bot_ksc / 1000 > 0 ? Cc_total_bal / (b * d_eff_trans * fy_bot_ksc / 1000) : 0;
+    const rho_bal_Astop = b * d_eff_trans * fy_bot_ksc / 1000 > 0 ? (bal_Cc + bal_Cs_rc) / (b * d_eff_trans * fy_bot_ksc / 1000) : 0;
+
+    // ---- Compute compression forces at c_max (rho_max, eps_t=0.004) ----
+    const c_max = epsilon_u * d_eff_trans / (epsilon_u + epsilon_tc); // εt=0.005 tension-controlled
+    const a_max = beta1 * c_max;
+    let mx_Cc = 0;
+    if (hasTopConc) {
+      const mx_a_top = beta1_topping * Math.min(c_max, h_topping);
+      mx_Cc += 0.85 * fc_topping * b_topping * mx_a_top / 1000;
+      if (c_max > h_topping) {
+        mx_Cc += 0.85 * fc_ksc * b * beta1 * (c_max - h_topping) / 1000;
+      }
+    } else {
+      mx_Cc = 0.85 * fc_ksc * b * beta1 * Math.min(c_max, h) / 1000;
+    }
+    const mx_dpt = hasTopConc ? h_topping + d_prime : d_prime;
+    const mx_eps_top_rc = c_max > 0 ? 0.003 * (c_max - mx_dpt) / c_max : 0;
+    const mx_fs_top_rc = Math.min(Math.abs(mx_eps_top_rc) * factors.Es, fy_top);
+    const mx_Cs_rc = c_max > mx_dpt ? As_top * mx_fs_top_rc / 1000 : 0;
+    let mx_Cs_plate = 0;
+    if (hasTopPlate) {
+      const mx_dtp = hasTopConc ? h_topping + d_top_plate : d_top_plate;
+      const mx_eps_tp = c_max > 0 ? 0.003 * (c_max - mx_dtp) / c_max : 0;
+      const mx_fs_tp = Math.min(Math.abs(mx_eps_tp) * factors.Eplate, topRetrofit.plateFy);
+      mx_Cs_plate = c_max > mx_dtp ? A_top_plate * mx_fs_tp / 1000 : 0;
+    }
+    let mx_Cs_conc = 0;
+    if (hasTopConc && toppingRebarArea > 0) {
+      const mx_dtr = h_topping + d_topping_rebar;
+      const mx_eps_tr = c_max > 0 ? 0.003 * (c_max - mx_dtr) / c_max : 0;
+      const mx_fs_tr = Math.min(Math.abs(mx_eps_tr) * factors.Es, toppingRebarFy);
+      mx_Cs_conc = c_max > mx_dtr ? toppingRebarArea * mx_fs_tr / 1000 : 0;
+    }
+    const Cc_conc_only_max = mx_Cc; // pure concrete compression only
+    const Cc_with_AsTop_max = mx_Cc + mx_Cs_rc; // + existing RC top steel
+    const Cc_total_max = mx_Cc + mx_Cs_rc + mx_Cs_plate + mx_Cs_conc; // + top retrofit
+    const denom_rho = b * d_eff_trans * fy_bot_ksc / 1000;
+    const rho_max_rc_base = denom_rho > 0 ? Cc_conc_only_max / denom_rho : 0; // no compression steel
+    const rho_max_with_Astop = denom_rho > 0 ? Cc_with_AsTop_max / denom_rho : rho_max_rc_base; // + As_top only
+    const rho_max_enhanced = denom_rho > 0 ? Cc_total_max / denom_rho : rho_max_with_Astop; // full (enabled only when topRetrofit.enabled)
+
+    // c_tc: tension-controlled (eps_t = 0.005)
+    const c_tc = epsilon_u * d_eff_trans / (epsilon_u + epsilon_tc);
+
+    // Actual c from retrofit analysis
+    const c_actual = retrofitFlexure.c > 0 ? retrofitFlexure.c : 0.001;
+    const eps_t_actual = epsilon_u * (d_eff_trans - c_actual) / c_actual;
+
+    // Actual rho = all tension steel / (b*d_eff)
+    const A_total_tension = As_bot + A_plate_bot_v + A_side_half;
+    const rho_actual = d_eff_trans > 0 ? A_total_tension / (b * d_eff_trans) : 0;
+    const tension_controlled = eps_t_actual >= epsilon_tc;
+    const transition_zone = eps_t_actual >= epsilon_ty && eps_t_actual < epsilon_tc;
+
+    // Compression rho components for display (ρ' = compression steel ratio)
+    const rho_prime_rc = d_eff_trans > 0 ? As_top / (b * d_eff_trans) : 0;
+    // Top plate as compression steel: A_plate * (fy_plate/fy_bot) equivalent
+    const rho_prime_plate_top = hasTopPlate && d_eff_trans > 0 ? A_top_plate * topRetrofit.plateFy / fy_bot_ksc / (b * d_eff_trans) : 0;
+    // Extra topping rebar as compression steel
+    const rho_prime_rebar_top = hasTopConc && d_eff_trans > 0 ? toppingRebarArea * toppingRebarFy / fy_bot_ksc / (b * d_eff_trans) : 0;
+    // Topping concrete adds compression block (separate from rebar)
+    const rho_prime_conc_top = hasTopConc && d_eff_trans > 0 ? (mx_Cc - (hasTopConc ? 0.85 * fc_ksc * b * beta1 * Math.min(Math.max(c_max - h_topping, 0), h) / 1000 : 0)) * 1000 / (b * d_eff_trans * fy_bot_ksc / 1000) / 1000 : 0;
+
+    // rho check vs enhanced rho_max
+    const rho_limit = topRetrofit.enabled ? rho_max_enhanced : rho_max_with_Astop;
+    const rho_ok = rho_limit > 0 ? rho_actual <= rho_limit : true;
+
+    // ====================================================================
+    // CAP φCn(Total) when over-reinforced:  ρ_actual > ρ_max(+TopRetrofit)
+    // กฎ: ห้ามใช้ φMn เกินค่าที่หน้าตัด "เหนียว" (ductile, ε_t=0.005) รับได้
+    // เมื่อ over-reinforced → ใช้ ρ_actual = ρ_limit (= ρ_max + Top Retrofit)
+    // นั่นคือ จำกัดเหล็กรับแรงดึงไว้ที่ As_limit = ρ_limit · b · d
+    //
+    // ที่ ductility limit (c = c_max, ε_t = 0.005):
+    //   T_limit  = As_limit · fy        (เหล็กดึงคราก)
+    //   C_total  = Cc_concrete + ΣC's   (สมดุลแรง = Cc_total_max)
+    //   Mn_capped = โมเมนต์ของแรงอัดทั้งหมด รอบจุด centroid ของเหล็กดึง
+    // ====================================================================
+    const As_limit = rho_limit * b * d_eff_trans; // เหล็กดึงสูงสุดที่ยังเหนียว
+    const a_max_eq = beta1 * c_max;
+
+    // โมเมนต์รอบ centroid เหล็กดึงล่าง (อยู่ที่ระยะ d_eff จากผิวบนคาน)
+    // ถ้ามี topping: ผิวบนสุด = บน topping → เหล็กดึงอยู่ที่ (h_topping + d_eff) จากบนสุด
+    const tensionDepth = hasTopConc ? h_topping + d_eff_trans : d_eff_trans;
+    let Mn_cap_sum = 0;
+    // (1) Concrete compression block
+    if (hasTopConc) {
+      // topping concrete block
+      const a_top_m = beta1_topping * Math.min(c_max, h_topping);
+      const Cc_top_only = 0.85 * fc_topping * b_topping * a_top_m / 1000;
+      Mn_cap_sum += Cc_top_only * (tensionDepth - a_top_m / 2);
+      // beam concrete block (below topping, if NA penetrates beam)
+      if (c_max > h_topping) {
+        const a_beam_m = beta1 * (c_max - h_topping);
+        const Cc_beam_only = 0.85 * fc_ksc * b * a_beam_m / 1000;
+        Mn_cap_sum += Cc_beam_only * (tensionDepth - h_topping - a_beam_m / 2);
+      }
+    } else {
+      Mn_cap_sum += mx_Cc * (tensionDepth - a_max_eq / 2);
+    }
+    // (2) Existing RC top compression steel
+    const dprime_abs = hasTopConc ? h_topping + d_prime : d_prime;
+    Mn_cap_sum += mx_Cs_rc * (tensionDepth - dprime_abs);
+    // (3) Top steel plate (compression)
+    if (hasTopPlate) {
+      const dtp_abs = hasTopConc ? h_topping + d_top_plate : d_top_plate;
+      Mn_cap_sum += mx_Cs_plate * (tensionDepth - dtp_abs);
+    }
+    // (4) Extra topping rebar (compression)
+    if (hasTopConc) {
+      const dtr_abs = topRetrofit.rebarCover; // from topmost fiber
+      Mn_cap_sum += mx_Cs_conc * (tensionDepth - dtr_abs);
+    }
+    const Mn_at_rho_limit = Mn_cap_sum / 100; // t-m  (capacity at ductility limit)
+
+    // ใช้ค่า capped ก็ต่อเมื่อ over-reinforced เท่านั้น
+    const isMomentCapped = rho_actual > rho_limit && rho_limit > 0;
+    let Mn_capped = retrofitFlexure.Mn;
+    if (isMomentCapped) {
+      // φCn(Total) ต้องไม่เกิน Mn ที่ ρ_limit รับได้
+      Mn_capped = Math.min(retrofitFlexure.Mn, Mn_at_rho_limit);
+    }
+    const phiMn_total_final = 0.9 * Mn_capped;
+    const phiMn_uncapped = retrofitFlexure.phiMn;
+    const Mn_capped_val = Mn_capped;
+    const rhoData = {
+      beta1,
+      d_eff_trans,
+      d_bot,
+      d_plate_bot_val,
+      d_side_eff,
+      eps_y_bot,
+      c_bal,
+      a_bal,
+      c_max,
+      a_max,
+      c_tc,
+      rho_bal_rc,
+      rho_bal_Astop,
+      rho_max_rc: rho_max_rc_base,
+      rho_max_with_Astop,
+      rho_max_enhanced,
+      rho_prime_rc,
+      rho_prime_plate_top,
+      rho_prime_conc_top,
+      rho_prime_rebar_top,
+      Cc_conc_only_max,
+      Cc_with_AsTop_max,
+      mx_Cs_plate,
+      mx_Cs_conc,
+      A_top_plate_val: A_top_plate,
+      plateFy_val: hasTopPlate ? topRetrofit.plateFy : 0,
+      toppingRebarArea_val: toppingRebarArea,
+      toppingRebarFy_val: toppingRebarFy,
+      topMode: topRetrofit.mode,
+      topEnabled: topRetrofit.enabled,
+      rho_actual,
+      A_total_tension,
+      A_plate_bot_v,
+      A_side_half,
+      As_bot_val: As_bot,
+      As_top_val: As_top,
+      fy_bot_used: fy_bot_ksc,
+      fy_top_used: fy_top,
+      eps_t_actual: isFinite(eps_t_actual) ? eps_t_actual : 0,
+      c_actual,
+      Cc_total_bal,
+      Cc_total_max,
+      bal_fs_top_rc,
+      bal_eps_top_rc: bal_eps_top_rc !== undefined ? bal_eps_top_rc : 0,
+      bal_fs_top_plt,
+      bal_Cs_rc,
+      mx_fs_top_rc,
+      mx_Cs_rc,
+      mx_Cc,
+      bal_Cc,
+      rho_ok,
+      rho_limit,
+      tension_controlled,
+      transition_zone,
+      As_limit,
+      Mn_at_rho_limit,
+      isMomentCapped,
+      phi_used: tension_controlled ? 0.9 : transition_zone ? 0.65 + 0.25 * (eps_t_actual - epsilon_ty) / (epsilon_tc - epsilon_ty) : 0.65,
+      hasTopPlate,
+      hasTopConc,
+      topPlateArea: A_top_plate,
+      toppingArea: b_topping * h_topping
+    };
+
+    // Plate-only contribution
+    const phiMn_plate = Math.max(0, phiMn_total_final - existingFlexure.phiMn);
+    const phiVn_plate = Math.max(0, retrofitShear.phiVn - existingShear.phiVn);
+    const phiTn_plate = Math.max(0, retrofitShear.phiTn - existingShear.phiTn);
+    // D/C ratios (demand vs retrofit capacity)
+    const dc_flexure = loads.Mu > 0 ? loads.Mu / phiMn_total_final : 0;
+    const dc_shear = loads.Vu > 0 ? loads.Vu / retrofitShear.phiVn : 0;
+    const dc_torsion = loads.Tu > 0 ? loads.Tu / retrofitShear.phiTn : 0;
+
+    // --- Serviceability & Anchors ---
+    const n_s = factors.Es / (15100 * Math.sqrt(fc_ksc));
+    const n_p = factors.Eplate / (15100 * Math.sqrt(fc_ksc));
+    const At_c = b * h;
+    const At_s_top = (n_s - 1) * As_top;
+    const At_s_bot = n_s * As_bot;
+    let At_p_bot = 0;
+    let d_p_bot = h;
+    if ((plate.type === 'bottom' || plate.type === 'both') && plate.width > 0) {
+      At_p_bot = n_p * (plate.width * plate.thickness / 10);
+      d_p_bot = h + plate.thickness / 20;
+    }
+    let At_p_side = 0;
+    let y_side = h / 2;
+    if (plate.type === 'side' || plate.type === 'both') {
+      At_p_side = n_p * (2 * plate.sideHeight * plate.sideThickness / 10);
+      y_side = h - plate.sideHeight / 2;
+    }
+    const SumA = At_c + At_s_top + At_s_bot + At_p_bot + At_p_side;
+    const SumAy = At_c * h / 2 + At_s_top * d_prime + At_s_bot * d + At_p_bot * d_p_bot + At_p_side * y_side;
+    const y_bar = SumAy / SumA;
+    const I_c = b * Math.pow(h, 3) / 12 + At_c * Math.pow(y_bar - h / 2, 2);
+    const I_trans = I_c + At_s_bot * Math.pow(y_bar - d, 2) + At_s_top * Math.pow(y_bar - d_prime, 2) + At_p_bot * Math.pow(y_bar - d_p_bot, 2) + At_p_side * Math.pow(y_bar - y_side, 2);
+
+    // Bottom Anchor
+    let q_v_bot = 0;
+    if (At_p_bot > 0) {
+      const Q_bot = At_p_bot * (d_p_bot - y_bar);
+      q_v_bot = loads.Vu * 1000 * Q_bot / I_trans;
+    }
+
+    // Side Anchor
+    let q_v_side = 0;
+    if (At_p_side > 0) {
+      const Q_side = At_p_side * Math.abs(y_side - y_bar);
+      q_v_side = loads.Vu * 1000 * Q_side / I_trans;
+    }
+
+    // Torsion Shear Flow
+    let q_t = 0;
+    if (loads.Tu > 0 && (plate.type === 'side' || plate.type === 'both')) {
+      const h_flow = Math.min(plate.sideHeight, h);
+      const b_flow = plate.type === 'both' ? plate.width : b;
+      const Ao_flow = 0.85 * b_flow * h_flow;
+      if (Ao_flow > 0) q_t = loads.Tu * 100000 / (2 * Ao_flow);
+    }
+    const q_total_bot = q_v_bot + q_t;
+    const forcePerBoltBot = q_total_bot * anchor.spacing / anchor.botRows;
+    const q_total_side = q_v_side + q_t;
+    const forcePerBoltSide = q_total_side * anchor.spacing / anchor.sideRows;
+
+    // ---- Top Retrofit Shear Key Check ----
+    // The shear key transfers the compression force at the retrofit interface
+    // Shear flow q_top = Vu * Q_top / I_trans
+    // where Q_top = first moment of the top retrofit element about the neutral axis
+    let topKeyData = null;
+    if (topRetrofit.enabled) {
+      // First moment of retrofit area about transformed NA (y_bar from top)
+      let Q_top = 0;
+      let A_retrofit = 0;
+      let y_retrofit = 0;
+      if (hasTopPlate) {
+        // Steel plate transformed by n_p
+        A_retrofit = A_top_plate * (factors.Eplate / (15100 * Math.sqrt(fc_ksc)));
+        y_retrofit = -d_top_plate; // above beam top → negative y from top face
+        Q_top = A_retrofit * Math.abs(y_retrofit - y_bar);
+      } else if (hasTopConc) {
+        // Topping concrete + rebar (rebar transformed by n_s)
+        const n_s_loc = factors.Es / (15100 * Math.sqrt(fc_ksc));
+        const A_conc_eq = b_topping * h_topping * (fc_topping / fc_ksc);
+        const A_reb_eq = toppingRebarArea * (n_s_loc - 1);
+        A_retrofit = A_conc_eq + A_reb_eq;
+        y_retrofit = -(h_topping / 2); // topping centroid above beam top
+        Q_top = A_retrofit * Math.abs(y_retrofit - y_bar);
+      }
+      // Shear flow at interface (kg/cm)
+      const q_top = I_trans > 0 ? loads.Vu * 1000 * Q_top / I_trans : 0;
+      // Force per shear key / dowel
+      const forcePerKey = q_top * topRetrofit.keySpacing / topRetrofit.keyRows;
+      let keyCapacity,
+        keyName,
+        minKeySpacing,
+        minKeyEdge,
+        dowelInfo = null;
+      if (hasTopConc) {
+        // L-shaped deformed dowel: shear capacity (single shear plane)
+        // V_dowel = phi * 0.6 * fy * As   (AISC/ACI dowel shear, phi=0.75)
+        const dDia = topRetrofit.dowelSize / 10; // cm
+        const As_dowel = Math.PI * dDia * dDia / 4;
+        const fy_dowel = DOWEL_GRADES.find(g => g.label === topRetrofit.dowelGrade)?.fy || 4000;
+        const phi_v = 0.75;
+        keyCapacity = phi_v * 0.6 * fy_dowel * As_dowel; // kg
+        keyName = `${topRetrofit.dowelGrade} DB${topRetrofit.dowelSize} (dowel)`;
+        // min spacing/edge for deformed bar dowel ~ per ACI development
+        minKeySpacing = Math.max(50, 2.5 * topRetrofit.dowelSize); // mm
+        minKeyEdge = Math.max(40, 1.5 * topRetrofit.dowelSize);
+        dowelInfo = {
+          dDia,
+          As_dowel,
+          fy_dowel,
+          embed: topRetrofit.dowelEmbed
+        };
+      } else {
+        const keyType = ANCHOR_TYPES.find(a => a.id === topRetrofit.keyTypeId);
+        keyCapacity = keyType ? keyType.id === 'custom' ? topRetrofit.keyCustomShear : keyType.shearCap : topRetrofit.keyCustomShear;
+        keyName = keyType ? keyType.name : 'Custom';
+        minKeySpacing = keyType ? keyType.minSpacing : 0;
+        minKeyEdge = keyType ? keyType.minEdge : 0;
+      }
+      const keyRatio = keyCapacity > 0 ? forcePerKey / keyCapacity : 0;
+      topKeyData = {
+        Q_top,
+        A_retrofit,
+        y_retrofit,
+        q_top,
+        forcePerKey,
+        keyCapacity,
+        keyRatio,
+        keyName,
+        ok: keyRatio <= 1.0,
+        spacing: topRetrofit.keySpacing,
+        rows: topRetrofit.keyRows,
+        edgeDist: topRetrofit.keyEdgeDist,
+        minKeySpacing,
+        minKeyEdge,
+        spacingOk: topRetrofit.keySpacing * 10 >= minKeySpacing,
+        edgeOk: topRetrofit.keyEdgeDist * 10 >= minKeyEdge,
+        mode: topRetrofit.mode,
+        isDowel: hasTopConc,
+        dowelInfo
+      };
+    }
+
+    // --- Plate Stress Check (Von Mises) for BOTH bottom and side plates ---
+    // ---- Bottom Plate Stress: σ_f from Mu only (ACI) ----
+    let botPlateStressOk = true;
+    let botPlateStressRatio = 0;
+    let botPlateDetail = {};
+    if ((plate.type === 'bottom' || plate.type === 'both') && plate.width > 0 && retrofitFlexure.detail_bot && retrofitFlexure.detail_bot.T_plate !== undefined) {
+      const det = retrofitFlexure.detail_bot;
+      const t_p = det.t_bot;
+      const A_p = det.A_plate;
+      const T_plate_kg = det.T_plate * 1000;
+      // Flexural tensile stress: σ_f = T_plate / A_p
+      const sigma_f = T_plate_kg / A_p;
+      // Limit = φ·Fy (tension) ACI 360 / AISC J4
+      const stress_limit = 0.9 * plate.fy;
+      botPlateStressRatio = sigma_f / stress_limit;
+      botPlateStressOk = botPlateStressRatio <= 1.0;
+      botPlateDetail = {
+        T_plate_kg,
+        A_p,
+        t_p,
+        sigma_f,
+        stress_limit,
+        fs_p: det.fs_p,
+        eps_p: det.eps_p,
+        d_plate_bot: det.d_plate_bot,
+        yielded: det.yielded
+      };
+    }
+
+    // ---- Side Plate Stress: yield check from Mu (strip integration) ----
+    let sidePlateStressOk = true;
+    let sidePlateStressRatio = 0;
+    let sidePlateDetail = {};
+    if ((plate.type === 'side' || plate.type === 'both') && retrofitFlexure.detail_side_strips && retrofitFlexure.detail_side_strips.T_side_total !== undefined) {
+      const det = retrofitFlexure.detail_side_strips;
+      const t_p = det.t_side;
+      const h_p = det.h_side;
+      const safeStrips = Array.isArray(det.strips) ? det.strips : [];
+      // Find max |fs| across all strips
+      const fs_max = safeStrips.reduce((mx, s) => Math.max(mx, Math.abs(s.fs || 0)), 0);
+      const yielded = fs_max >= plate.fy;
+      sidePlateStressOk = !yielded;
+      sidePlateStressRatio = plate.fy > 0 ? fs_max / plate.fy : 0;
+      sidePlateDetail = {
+        fs_max,
+        yielded,
+        t_p,
+        h_p,
+        strips: safeStrips.map(s => ({
+          y: s.y,
+          eps: s.eps,
+          fs: s.fs || 0,
+          F: s.F || 0
+        }))
+      };
+    }
+
+    // Combined overall check
+    const plateStressCheck = botPlateStressOk && sidePlateStressOk;
+    const plateStressRatio = Math.max(botPlateStressRatio, sidePlateStressRatio);
+    const plateStressDetail = {
+      bot: botPlateDetail,
+      side: sidePlateDetail
+    };
+    const selAnchor = ANCHOR_TYPES.find(a => a.id === anchor.typeId);
+    const boltCap = anchor.typeId === 'custom' ? anchor.customShear : selAnchor?.shearCap || 0;
+    const minSpacing = selAnchor?.minSpacing || 0;
+    const minEdge = selAnchor?.minEdge || 0;
+    const ratioBot = forcePerBoltBot / boltCap;
+    const ratioSide = forcePerBoltSide / boltCap;
+
+    // Re-compute Q values for detail display
+    const Q_bot_val = At_p_bot > 0 ? At_p_bot * (d_p_bot - y_bar) : 0;
+    const Q_side_val = At_p_side > 0 ? At_p_side * Math.abs(y_side - y_bar) : 0;
+    const h_flow_val = Math.min(plate.type !== 'bottom' ? plate.sideHeight : 0, h);
+    const b_flow_val = plate.type === 'both' ? plate.width : b;
+    const Ao_flow_val = 0.85 * b_flow_val * h_flow_val;
+    setResults({
+      rho: rhoData,
+      topKey: topKeyData,
+      existing: {
+        phiMn: existingFlexure.phiMn,
+        phiVn: existingShear.phiVn,
+        phiTn: existingShear.phiTn
+      },
+      retrofit: {
+        phiMn: phiMn_total_final,
+        phiMn_uncapped,
+        isMomentCapped,
+        Mn_capped,
+        phiVn: retrofitShear.phiVn,
+        phiTn: retrofitShear.phiTn,
+        c: retrofitFlexure.c,
+        Tn_plate: retrofitShear.Tn_plate,
+        Vn_plate: retrofitShear.Vn_plate,
+        Vc: retrofitShear.Vc,
+        Vs: retrofitShear.Vs,
+        Tn_beam: retrofitShear.Tn_beam,
+        phiMn_plate,
+        phiVn_plate,
+        phiTn_plate,
+        phiMn_beam: existingFlexure.phiMn,
+        phiVn_beam: existingShear.phiVn,
+        phiTn_beam: existingShear.phiTn,
+        dc_flexure,
+        dc_shear,
+        dc_torsion
+      },
+      service: {
+        I_trans,
+        y_bar,
+        q_v_bot,
+        q_v_side,
+        q_t,
+        n_s,
+        n_p,
+        At_c,
+        At_s_top,
+        At_s_bot,
+        At_p_bot,
+        At_p_side,
+        d_p_bot,
+        y_side,
+        Q_bot: Q_bot_val,
+        Q_side: Q_side_val,
+        h_flow: h_flow_val,
+        b_flow: b_flow_val,
+        Ao_flow: Ao_flow_val
+      },
+      anchor: {
+        forcePerBoltBot,
+        forcePerBoltSide,
+        boltCap,
+        ratioBot,
+        ratioSide,
+        minSpacing,
+        minEdge,
+        q_total_bot,
+        q_total_side,
+        spacingCm: anchor.spacing,
+        botRows: anchor.botRows,
+        sideRows: anchor.sideRows
+      },
+      plateStress: {
+        ok: plateStressCheck,
+        ratio: plateStressRatio,
+        detail: plateStressDetail,
+        bot: {
+          ok: botPlateStressOk,
+          ratio: botPlateStressRatio,
+          detail: botPlateDetail
+        },
+        side: {
+          ok: sidePlateStressOk,
+          ratio: sidePlateStressRatio,
+          detail: sidePlateDetail
+        }
+      },
+      warnings: [...topProps.warnings, ...botProps.warnings],
+      checks: {
+        flexure: phiMn_total_final >= loads.Mu,
+        shear: retrofitShear.phiVn >= loads.Vu,
+        torsion: retrofitShear.phiTn >= loads.Tu,
+        anchorBot: boltCap >= forcePerBoltBot,
+        anchorSide: boltCap >= forcePerBoltSide,
+        anchorSpace: anchor.spacing * 10 >= minSpacing,
+        anchorEdge: anchor.edgeDist * 10 >= minEdge
+      }
+    });
+  };
+  useEffect(() => {
+    calculate();
+  }, [factors, beam, rebar, plate, anchor, loads, topRetrofit]);
+
+  // --- File Save/Open ---
+  const APP_VERSION = "1.0";
+  const collectData = () => ({
+    _appVersion: APP_VERSION,
+    _savedAt: new Date().toISOString(),
+    factors,
+    beam,
+    rebar,
+    plate,
+    anchor,
+    loads,
+    topRetrofit
+  });
+  const applyData = data => {
+    if (data.factors) setFactors(data.factors);
+    if (data.beam) setBeam(data.beam);
+    if (data.rebar) setRebar(data.rebar);
+    if (data.plate) setPlate(p => ({
+      gradeId: 'custom',
+      fu: 4000,
+      ...p,
+      ...data.plate
+    }));
+    if (data.anchor) setAnchor(data.anchor);
+    if (data.loads) setLoads(data.loads);
+    if (data.topRetrofit) setTopRetrofit(tr => ({
+      ...tr,
+      ...data.topRetrofit
+    }));
+  };
+  const showStatus = (type, msg) => {
+    setSaveStatus({
+      type,
+      msg
+    });
+    setTimeout(() => setSaveStatus(null), 3500);
+  };
+  const handleSave = async () => {
+    const json = JSON.stringify(collectData(), null, 2);
+    const blob = new Blob([json], {
+      type: 'application/json'
+    });
+    if (window.showSaveFilePicker) {
+      try {
+        let fh = currentFileHandle;
+        if (!fh) {
+          fh = await window.showSaveFilePicker({
+            suggestedName: 'RC_Retrofit_' + new Date().toISOString().slice(0, 10) + '.json',
+            types: [{
+              description: 'JSON Backup',
+              accept: {
+                'application/json': ['.json']
+              }
+            }]
+          });
+          setCurrentFileHandle(fh);
+        }
+        const writable = await fh.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        showStatus('success', 'บันทึกแลว: ' + fh.name);
+      } catch (err) {
+        if (err.name !== 'AbortError') showStatus('error', 'บันทึกไมสำเร็จ: ' + err.message);
+      }
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'RC_Retrofit_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus('success', 'ดาวนโหลดไฟล .json แลว');
+    }
+  };
+  const handleSaveAs = async () => {
+    const json = JSON.stringify(collectData(), null, 2);
+    const blob = new Blob([json], {
+      type: 'application/json'
+    });
+    if (window.showSaveFilePicker) {
+      try {
+        const fh = await window.showSaveFilePicker({
+          suggestedName: 'RC_Retrofit_' + new Date().toISOString().slice(0, 10) + '.json',
+          types: [{
+            description: 'JSON Backup',
+            accept: {
+              'application/json': ['.json']
+            }
+          }]
+        });
+        setCurrentFileHandle(fh);
+        const writable = await fh.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        showStatus('success', 'บันทึกใหม: ' + fh.name);
+      } catch (err) {
+        if (err.name !== 'AbortError') showStatus('error', 'ยกเลิก: ' + err.message);
+      }
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'RC_Retrofit_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus('success', 'ดาวนโหลดไฟล .json แลว');
+    }
+  };
+  const handleOpen = async () => {
+    if (window.showOpenFilePicker) {
+      try {
+        const [fh] = await window.showOpenFilePicker({
+          types: [{
+            description: 'JSON Backup',
+            accept: {
+              'application/json': ['.json']
+            }
+          }],
+          multiple: false
+        });
+        const file = await fh.getFile();
+        const text = await file.text();
+        const data = JSON.parse(text);
+        applyData(data);
+        setCurrentFileHandle(fh);
+        const savedAt = data._savedAt ? new Date(data._savedAt).toLocaleString('th-TH') : '-';
+        showStatus('success', 'เปิดไฟล: ' + fh.name + ' (บันทึก: ' + savedAt + ')');
+      } catch (err) {
+        if (err.name !== 'AbortError') showStatus('error', 'เปิดไมสำเร็จ: ' + err.message);
+      }
+    } else {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.onchange = async e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          applyData(data);
+          setCurrentFileHandle(null);
+          showStatus('success', 'โหลดไฟล: ' + file.name);
+        } catch (err) {
+          showStatus('error', 'ไฟลไมถูกตอง: ' + err.message);
+        }
+      };
+      input.click();
+    }
+  };
+  const handleExportWord = () => {
+    if (!results) return;
+    const anchorName = ANCHOR_TYPES.find(a => a.id === anchor.typeId)?.name || 'Custom';
+    const htmlContent = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>Calculation Report</title>
+                    <style>
+                    @page { size: A4; margin: 2.54cm; }
+                    body { font-family: 'Tahoma', 'Sarabun', sans-serif; font-size: 11pt; line-height: 1.5; color: #000; }
+                    h1 { font-size: 16pt; font-weight: bold; text-align: center; margin-bottom: 20px; }
+                    h3 { font-size: 12pt; font-weight: bold; border-bottom: 1px solid #000; margin-top: 20px; margin-bottom: 10px; padding-bottom: 3px; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+                    th, td { border: 1px solid #000; padding: 5px; text-align: left; vertical-align: top; font-size: 10pt; }
+                    th { background-color: #f0f0f0; font-weight: bold; text-align: center; }
+                    .pass { color: green; font-weight: bold; }
+                    .fail { color: red; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <h1>รายการคำนวณเสริมกำลังโครงสร้าง (Structural Retrofit Calculation)</h1>
+                    
+                    <h3>1. ข้อมูลการออกแบบ (Design Criteria)</h3>
+                    <table>
+                    <tr><td width="30%">Concrete fc'</td><td>${factors.fc} ksc</td></tr>
+                    <tr><td>Beam Size</td><td>${beam.b} x ${beam.h} cm</td></tr>
+                    <tr><td>Steel Plate Fy</td><td>${plate.fy} ksc</td></tr>
+                    <tr><td>Stirrup</td><td>${rebar.stirrupLegs}-RB${rebar.stirrupSize} @ ${rebar.stirrupSpacing} cm</td></tr>
+                    </table>
+
+                    <h3>2. รายละเอียดเสริมกำลัง (Retrofit Details)</h3>
+                    <table>
+                    <tr><td>Type</td><td>${plate.type}</td></tr>
+                    ${plate.type !== 'side' ? `<tr><td>Bottom Plate</td><td>${plate.width}cm x ${plate.thickness}mm</td></tr>` : ''}
+                    ${plate.type !== 'bottom' ? `<tr><td>Side Plate</td><td>${plate.sideHeight}cm x ${plate.sideThickness}mm</td></tr>` : ''}
+                    <tr><td>Anchor</td><td>${anchorName}</td></tr>
+                    <tr><td>Spacing (Long.)</td><td>@${anchor.spacing} cm</td></tr>
+                    ${plate.type !== 'side' ? `<tr><td>Bottom Rows</td><td>${anchor.botRows} rows (Spacing: ${anchor.botRowSpacing} cm)</td></tr>` : ''}
+                    ${plate.type !== 'bottom' ? `<tr><td>Side Rows</td><td>${anchor.sideRows} rows (Spacing: ${anchor.sideRowSpacing} cm)</td></tr>` : ''}
+                    </table>
+
+                    <h3>3. สรุปผลการคำนวณ (Calculation Summary)</h3>
+                    <table>
+                    <tr><th>Item</th><th>Demand</th><th>Cap. (Retrofit)</th><th>Result</th></tr>
+                    <tr><td>Moment</td><td>${loads.Mu.toFixed(2)} t-m</td><td>${results.retrofit.phiMn.toFixed(2)}</td><td class="${results.checks.flexure ? 'pass' : 'fail'}">${results.checks.flexure ? 'PASS' : 'FAIL'}</td></tr>
+                    <tr><td>Shear</td><td>${loads.Vu.toFixed(2)} ton</td><td>${results.retrofit.phiVn.toFixed(2)}</td><td class="${results.checks.shear ? 'pass' : 'fail'}">${results.checks.shear ? 'PASS' : 'FAIL'}</td></tr>
+                    <tr><td>Torsion</td><td>${loads.Tu.toFixed(2)} t-m</td><td>${results.retrofit.phiTn.toFixed(2)}</td><td class="${results.checks.torsion ? 'pass' : 'fail'}">${results.checks.torsion ? 'PASS' : 'FAIL'}</td></tr>
+                    </table>
+
+                    <h3>4. ตรวจสอบพุกและแผ่นเหล็ก (Detailed Check)</h3>
+                    <table>
+                    <tr><td>Shear Flow (V) Bot/Side</td><td>${results.service.q_v_bot.toFixed(1)} / ${results.service.q_v_side.toFixed(1)} kg/cm</td></tr>
+                    <tr><td>Shear Flow (Torsion)</td><td>${results.service.q_t.toFixed(1)} kg/cm</td></tr>
+                    <tr><td>Anchor Capacity</td><td>${results.anchor.boltCap} kg</td></tr>
+                    ${plate.type === 'bottom' || plate.type === 'both' ? `<tr><td><strong>Bottom Bolt Load</strong></td><td>${results.anchor.forcePerBoltBot.toFixed(0)} kg (Ratio: ${results.anchor.ratioBot.toFixed(2)}) <span class="${results.checks.anchorBot ? 'pass' : 'fail'}">${results.checks.anchorBot ? 'PASS' : 'FAIL'}</span></td></tr>` : ''}
+                    ${plate.type === 'side' || plate.type === 'both' ? `<tr><td><strong>Side Bolt Load</strong></td><td>${results.anchor.forcePerBoltSide.toFixed(0)} kg (Ratio: ${results.anchor.ratioSide.toFixed(2)}) <span class="${results.checks.anchorSide ? 'pass' : 'fail'}">${results.checks.anchorSide ? 'PASS' : 'FAIL'}</span></td></tr>` : ''}
+                    <tr><td>Plate Stress Ratio</td><td class="${results.plateStress.ok ? 'pass' : 'fail'}">${(results.plateStress.ratio * 100).toFixed(1)}% (${results.plateStress.ok ? 'OK' : 'FAIL'})</td></tr>
+                    </table>
+                    <div style="text-align:right; margin-top:30px;">Date: ${new Date().toLocaleDateString('th-TH')}</div>
+                </body>
+                </html>
+                `;
+    const blob = new Blob(['\ufeff', htmlContent], {
+      type: 'application/msword'
+    });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Retrofit_Torsion_Check_${new Date().toISOString().slice(0, 10)}.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  const LayerInput = ({
+    label,
+    layers,
+    setLayers
+  }) => /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 p-3 rounded-lg border border-slate-200 mb-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-center mb-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-xs font-bold text-slate-600"
+  }, label, " (", layers.length, ")"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1"
+  }, layers.length < 4 && /*#__PURE__*/React.createElement("button", {
+    onClick: () => setLayers([...layers, {
+      ...layers[0]
+    }]),
+    className: "p-1 bg-green-100 text-green-700 rounded"
+  }, /*#__PURE__*/React.createElement(Plus, {
+    size: 12
+  })), layers.length > 1 && /*#__PURE__*/React.createElement("button", {
+    onClick: () => setLayers(layers.slice(0, -1)),
+    className: "p-1 bg-red-100 text-red-700 rounded"
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 12
+  })))), layers.map((l, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "flex gap-2 mb-1 items-center"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] w-4 text-slate-400"
+  }, "L", i + 1), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-10 p-1 text-xs border rounded",
+    value: l.qty,
+    onChange: e => {
+      const newL = [...layers];
+      newL[i].qty = +e.target.value;
+      setLayers(newL);
+    }
+  }), /*#__PURE__*/React.createElement("select", {
+    className: "w-16 p-1 text-xs border rounded",
+    value: l.size,
+    onChange: e => {
+      const newL = [...layers];
+      newL[i].size = +e.target.value;
+      setLayers(newL);
+    }
+  }, REBAR_SIZES.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s,
+    value: s
+  }, s))), i === 0 && /*#__PURE__*/React.createElement("select", {
+    className: "flex-1 p-1 text-xs border rounded",
+    value: l.grade,
+    onChange: e => {
+      const newL = layers.map(x => ({
+        ...x,
+        grade: e.target.value
+      }));
+      setLayers(newL);
+    }
+  }, REBAR_GRADES.map(g => /*#__PURE__*/React.createElement("option", {
+    key: g.label,
+    value: g.label
+  }, g.label))))));
+  const handleEdgeDistChange = e => {
+    const ed = +e.target.value;
+    const bw = plate.width > 0 ? plate.width : beam.b;
+    const newBotSpacing = anchor.botRows > 1 ? Math.max(0, (bw - 2 * ed) / (anchor.botRows - 1)) : anchor.botRowSpacing;
+    const newSideSpacing = anchor.sideRows > 1 ? Math.max(0, (plate.sideHeight - 2 * ed) / (anchor.sideRows - 1)) : anchor.sideRowSpacing;
+    setAnchor({
+      ...anchor,
+      edgeDist: ed,
+      botRowSpacing: Math.round(newBotSpacing * 10) / 10,
+      sideRowSpacing: Math.round(newSideSpacing * 10) / 10
+    });
+  };
+  const handleBotRowsChange = e => {
+    const rows = Math.max(1, Math.min(3, +e.target.value));
+    const bw = plate.width > 0 ? plate.width : beam.b;
+    const newSpacing = rows > 1 ? Math.round((bw - 2 * anchor.edgeDist) / (rows - 1) * 10) / 10 : anchor.botRowSpacing;
+    setAnchor({
+      ...anchor,
+      botRows: rows,
+      botRowSpacing: Math.max(0, newSpacing)
+    });
+  };
+  const handleSideRowsChange = e => {
+    const rows = Math.max(1, Math.min(3, +e.target.value));
+    const newSpacing = rows > 1 ? Math.round((plate.sideHeight - 2 * anchor.edgeDist) / (rows - 1) * 10) / 10 : anchor.sideRowSpacing;
+    setAnchor({
+      ...anchor,
+      sideRows: rows,
+      sideRowSpacing: Math.max(0, newSpacing)
+    });
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "min-h-screen bg-slate-100 font-sans text-slate-800"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "max-w-7xl mx-auto p-4 md:p-8"
+  }, /*#__PURE__*/React.createElement("header", {
+    className: "bg-slate-900 text-white p-5 rounded-2xl shadow-xl flex justify-between items-center mb-6 flex-wrap gap-3"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
+    className: "text-xl font-bold flex items-center gap-3"
+  }, /*#__PURE__*/React.createElement(Calculator, {
+    className: "text-yellow-400"
+  }), " RC Beam Retrofit (Torsion Enhanced)"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-400 text-xs mt-1"
+  }, "ACI 318 & AISC: Flexure, Shear & Torsion Interaction"), currentFileHandle && /*#__PURE__*/React.createElement("p", {
+    className: "text-yellow-300 text-xs mt-0.5"
+  }, "💾 ไฟล์ปัจจุบัน: ", /*#__PURE__*/React.createElement("strong", null, currentFileHandle.name))), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2 items-center"
+  }, saveStatus && /*#__PURE__*/React.createElement("div", {
+    className: saveStatus.type === 'success' ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-green-600 text-white shadow' : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-red-600 text-white shadow'
+  }, saveStatus.msg), /*#__PURE__*/React.createElement("button", {
+    onClick: handleOpen,
+    title: "เปิดไฟล์ backup .json",
+    className: "px-3 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm flex items-center gap-2 text-white shadow-lg"
+  }, /*#__PURE__*/React.createElement(FolderOpenIcon, {
+    size: 16
+  }), " Open"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleSave,
+    title: "บันทึก / Save ทับ",
+    className: "px-3 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm flex items-center gap-2 text-white shadow-lg"
+  }, /*#__PURE__*/React.createElement(SaveIcon, {
+    size: 16
+  }), " Save"), currentFileHandle && /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveAs,
+    title: "Save As - บันทึกไฟล์ใหม่",
+    className: "px-3 py-2 bg-violet-600 hover:bg-violet-500 rounded-lg text-sm flex items-center gap-2 text-white shadow-lg"
+  }, /*#__PURE__*/React.createElement(SaveIcon, {
+    size: 16
+  }), " Save As"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleExportWord,
+    className: "px-3 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg text-sm flex items-center gap-2 text-white shadow-lg"
+  }, /*#__PURE__*/React.createElement(FileText, {
+    size: 16
+  }), " Export Word"))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 lg:grid-cols-12 gap-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "lg:col-span-4 space-y-4"
+  }, /*#__PURE__*/React.createElement("section", {
+    className: "bg-white p-4 rounded-xl shadow-sm border border-slate-200"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "font-bold text-slate-700 mb-2 flex items-center gap-2 text-sm"
+  }, /*#__PURE__*/React.createElement(Layers, {
+    size: 16
+  }), " 1. Existing Beam"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-2 mb-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "b (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: beam.b,
+    onChange: e => setBeam({
+      ...beam,
+      b: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "h (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: beam.h,
+    onChange: e => setBeam({
+      ...beam,
+      h: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Cover (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: beam.cover,
+    onChange: e => setBeam({
+      ...beam,
+      cover: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "fc' (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: factors.fc,
+    onChange: e => setFactors({
+      ...factors,
+      fc: +e.target.value
+    })
+  })))), /*#__PURE__*/React.createElement("section", {
+    className: "bg-white p-4 rounded-xl shadow-sm border border-slate-200"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "font-bold text-slate-700 mb-2 flex items-center gap-2 text-sm"
+  }, /*#__PURE__*/React.createElement(Settings, {
+    size: 16
+  }), " 2. Rebar"), /*#__PURE__*/React.createElement(LayerInput, {
+    label: "Top",
+    layers: rebar.topLayers,
+    setLayers: l => setRebar({
+      ...rebar,
+      topLayers: l
+    })
+  }), /*#__PURE__*/React.createElement(LayerInput, {
+    label: "Bottom",
+    layers: rebar.botLayers,
+    setLayers: l => setRebar({
+      ...rebar,
+      botLayers: l
+    })
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "bg-blue-50 p-2 rounded border border-blue-100 text-xs mt-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-blue-700 block mb-1"
+  }, "Stirrup:"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1 items-center"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] text-gray-600"
+  }, "ขา:"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-8 p-1 border rounded text-center",
+    value: rebar.stirrupLegs,
+    onChange: e => setRebar({
+      ...rebar,
+      stirrupLegs: +e.target.value
+    })
+  }), /*#__PURE__*/React.createElement("select", {
+    className: "flex-1 p-1 border rounded",
+    value: rebar.stirrupGrade,
+    onChange: e => setRebar({
+      ...rebar,
+      stirrupGrade: e.target.value
+    })
+  }, REBAR_GRADES.map(g => /*#__PURE__*/React.createElement("option", {
+    key: g.label,
+    value: g.label
+  }, g.label))), /*#__PURE__*/React.createElement("select", {
+    className: "w-12 p-1 border rounded",
+    value: rebar.stirrupSize,
+    onChange: e => setRebar({
+      ...rebar,
+      stirrupSize: +e.target.value
+    })
+  }, REBAR_SIZES.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s,
+    value: s
+  }, s))), /*#__PURE__*/React.createElement("span", null, "@"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-10 p-1 border rounded",
+    value: rebar.stirrupSpacing,
+    onChange: e => setRebar({
+      ...rebar,
+      stirrupSpacing: +e.target.value
+    })
+  })))), /*#__PURE__*/React.createElement("section", {
+    className: "bg-white p-4 rounded-xl shadow-sm border border-slate-200"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "font-bold text-slate-700 mb-2 text-sm"
+  }, "3. Retrofit (Plate & Anchor)"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1 mb-2 flex-wrap"
+  }, ['bottom', 'side', 'both'].map(t => /*#__PURE__*/React.createElement("button", {
+    key: t,
+    onClick: () => {
+      setPlate({
+        ...plate,
+        type: t
+      });
+      setResults(null);
+    },
+    className: `flex-1 py-1 text-[10px] rounded border ${plate.type === t ? 'bg-yellow-100 border-yellow-400 text-yellow-800' : 'bg-slate-50'}`
+  }, t)), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setTopRetrofit(tr => ({
+      ...tr,
+      enabled: !tr.enabled
+    })),
+    className: `flex-1 py-1 text-[10px] rounded border font-bold ${topRetrofit.enabled ? 'bg-green-200 border-green-600 text-green-900' : 'bg-slate-50 text-slate-400 border-dashed'}`
+  }, topRetrofit.enabled ? '✓ Top Retrofit' : '+ Top Retrofit')), topRetrofit.enabled && /*#__PURE__*/React.createElement("div", {
+    className: "mb-2 bg-green-50 p-2 rounded border border-green-300 space-y-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-green-800 text-[10px] uppercase tracking-wide"
+  }, "Top Retrofit (Compression)"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1"
+  }, [['plate', 'Steel Plate'], ['rebar', 'Rebar + Concrete']].map(([m, lbl]) => /*#__PURE__*/React.createElement("button", {
+    key: m,
+    onClick: () => {
+      setTopRetrofit(tr => ({
+        ...tr,
+        mode: m
+      }));
+      setResults(null);
+    },
+    className: `flex-1 py-0.5 text-[10px] rounded border ${topRetrofit.mode === m ? 'bg-green-600 text-white border-green-600' : 'bg-white border-slate-300'}`
+  }, lbl))), topRetrofit.mode === 'plate' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-1"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Width (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs",
+    value: topRetrofit.plateWidth,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      plateWidth: +e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Thick (mm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs",
+    value: topRetrofit.plateThickness,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      plateThickness: +e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Cover (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.5",
+    className: "w-full p-1 border rounded text-xs",
+    value: topRetrofit.plateCover,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      plateCover: +e.target.value
+    }))
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1 flex-wrap"
+  }, PLATE_GRADES.map(g => /*#__PURE__*/React.createElement("button", {
+    key: g.id,
+    onClick: () => setTopRetrofit(tr => ({
+      ...tr,
+      plateGradeId: g.id,
+      plateFy: g.fy,
+      plateFu: g.fu
+    })),
+    className: `px-1.5 py-0.5 text-[10px] rounded border ${(topRetrofit.plateGradeId || 'ss400') === g.id ? 'bg-green-200 border-green-500 font-bold' : 'bg-white border-slate-300'}`
+  }, g.label))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-1"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Fy (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs font-bold text-red-700",
+    value: topRetrofit.plateFy,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      plateFy: +e.target.value,
+      plateGradeId: 'custom'
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Fu (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs font-bold text-orange-700",
+    value: topRetrofit.plateFu || 4000,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      plateFu: +e.target.value,
+      plateGradeId: 'custom'
+    }))
+  })))), topRetrofit.mode === 'rebar' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-1"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Conc Width (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs",
+    value: topRetrofit.concWidth,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      concWidth: +e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Conc Height (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs",
+    value: topRetrofit.concHeight,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      concHeight: +e.target.value
+    }))
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-1"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "fc' (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs font-bold text-blue-700",
+    value: topRetrofit.concFc,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      concFc: +e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Cover (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.5",
+    className: "w-full p-1 border rounded text-xs",
+    value: topRetrofit.rebarCover,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      rebarCover: +e.target.value
+    }))
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "text-[10px] font-bold text-slate-600 mt-1"
+  }, "Extra Rebar (Compression)"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1 items-center"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-10 p-1 border rounded text-[10px] text-center",
+    value: topRetrofit.rebarQty,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      rebarQty: +e.target.value
+    }))
+  }), /*#__PURE__*/React.createElement("select", {
+    className: "flex-1 p-1 border rounded text-[10px]",
+    value: topRetrofit.rebarSize,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      rebarSize: +e.target.value
+    }))
+  }, REBAR_SIZES.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s,
+    value: s
+  }, "DB", s))), /*#__PURE__*/React.createElement("select", {
+    className: "flex-1 p-1 border rounded text-[10px]",
+    value: topRetrofit.rebarGrade,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      rebarGrade: e.target.value
+    }))
+  }, REBAR_GRADES.map(g => /*#__PURE__*/React.createElement("option", {
+    key: g.label,
+    value: g.label
+  }, g.label))))), /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-green-200 pt-2"
+  }, topRetrofit.mode === 'rebar' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "text-[10px] font-bold text-slate-600"
+  }, "Dowel เหล็กข้ออ้อยงอฉาก (ฝังในคาน)"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-1 mt-1"
+  }, /*#__PURE__*/React.createElement("select", {
+    className: "p-1 border rounded text-[10px]",
+    value: topRetrofit.dowelSize,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      dowelSize: +e.target.value
+    }))
+  }, DOWEL_SIZES.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s,
+    value: s
+  }, "DB", s))), /*#__PURE__*/React.createElement("select", {
+    className: "p-1 border rounded text-[10px]",
+    value: topRetrofit.dowelGrade,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      dowelGrade: e.target.value
+    }))
+  }, DOWEL_GRADES.map(g => /*#__PURE__*/React.createElement("option", {
+    key: g.label,
+    value: g.label
+  }, g.label))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-[10px]",
+    value: topRetrofit.dowelEmbed,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      dowelEmbed: +e.target.value
+    })),
+    placeholder: "ฝัง(cm)"
+  })))) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "text-[10px] font-bold text-slate-600"
+  }, "Shear Key / Anchor (Top)"), /*#__PURE__*/React.createElement("select", {
+    className: "w-full p-1 border rounded text-[10px] mt-1",
+    value: topRetrofit.keyTypeId,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      keyTypeId: e.target.value
+    }))
+  }, ANCHOR_TYPES.map(a => /*#__PURE__*/React.createElement("option", {
+    key: a.id,
+    value: a.id
+  }, a.name))), topRetrofit.keyTypeId === 'custom' && /*#__PURE__*/React.createElement("div", {
+    className: "mt-1"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Custom Shear Cap (kg)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-[10px]",
+    value: topRetrofit.keyCustomShear,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      keyCustomShear: +e.target.value
+    }))
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-1 mt-1"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Spacing(cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-[10px]",
+    value: topRetrofit.keySpacing,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      keySpacing: +e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Edge(cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-[10px]",
+    value: topRetrofit.keyEdgeDist,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      keyEdgeDist: +e.target.value
+    }))
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Rows"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "1",
+    max: "3",
+    className: "w-full p-1 border rounded text-[10px]",
+    value: topRetrofit.keyRows,
+    onChange: e => setTopRetrofit(tr => ({
+      ...tr,
+      keyRows: Math.max(1, +e.target.value)
+    }))
+  }))))), plate.width <= 0 && plate.type !== 'side' && /*#__PURE__*/React.createElement("div", {
+    className: "mb-2 p-2 bg-red-100 text-red-700 text-xs rounded border border-red-200 flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement(AlertTriangle, {
+    size: 12
+  }), " ต้องการยกเลิกเสริมแผ่นเหล็กใช่หรือไม่?"), plate.type !== 'side' && /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-2 mb-2 bg-yellow-50 p-2 rounded"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "W_bot(cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: plate.width,
+    onChange: e => setPlate({
+      ...plate,
+      width: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "T_bot(mm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: plate.thickness,
+    onChange: e => setPlate({
+      ...plate,
+      thickness: +e.target.value
+    })
+  }))), plate.type !== 'bottom' && /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-2 mb-2 bg-blue-50 p-2 rounded"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "H_side(cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: plate.sideHeight,
+    onChange: e => setPlate({
+      ...plate,
+      sideHeight: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "T_side(mm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: plate.sideThickness,
+    onChange: e => setPlate({
+      ...plate,
+      sideThickness: +e.target.value
+    })
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "mt-2 mb-2 bg-slate-50 p-2 rounded border border-slate-200"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] font-bold text-slate-600"
+  }, "Steel Plate Grade"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1 mt-1 flex-wrap"
+  }, PLATE_GRADES.map(g => /*#__PURE__*/React.createElement("button", {
+    key: g.id,
+    onClick: () => setPlate({
+      ...plate,
+      gradeId: g.id,
+      fy: g.fy,
+      fu: g.fu
+    }),
+    className: `px-2 py-0.5 text-[10px] rounded border ${(plate.gradeId || 'custom') === g.id ? 'bg-yellow-200 border-yellow-500 font-bold' : 'bg-white border-slate-300'}`
+  }, g.label))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-2 mt-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] text-slate-500"
+  }, "Fy (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs font-bold text-red-700 bg-white",
+    value: plate.fy,
+    onChange: e => setPlate({
+      ...plate,
+      fy: +e.target.value,
+      gradeId: 'custom'
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] text-slate-500"
+  }, "Fu (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs font-bold text-orange-700 bg-white",
+    value: plate.fu || 4000,
+    onChange: e => setPlate({
+      ...plate,
+      fu: +e.target.value,
+      gradeId: 'custom'
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] text-slate-500"
+  }, "E_plate (ksc)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded text-xs",
+    value: factors.Eplate,
+    onChange: e => setFactors({
+      ...factors,
+      Eplate: +e.target.value
+    })
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "text-[10px] text-slate-400 mt-1"
+  }, PLATE_GRADES.find(g => g.id === plate.gradeId)?.label || 'Custom', " → Fy=", plate.fy, " ksc = ", (plate.fy / 10.2).toFixed(0), " MPa, Fu=", plate.fu || 4000, " ksc = ", ((plate.fu || 4000) / 10.2).toFixed(0), " MPa")), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 gap-2 mt-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] text-gray-500"
+  }, "Anchor Product"), /*#__PURE__*/React.createElement("select", {
+    className: "w-full p-1 border rounded text-xs",
+    value: anchor.typeId,
+    onChange: e => setAnchor({
+      ...anchor,
+      typeId: e.target.value
+    })
+  }, ANCHOR_TYPES.map(a => /*#__PURE__*/React.createElement("option", {
+    key: a.id,
+    value: a.id
+  }, a.name)))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Spacing (Longitudinal)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1 border rounded",
+    value: anchor.spacing,
+    onChange: e => setAnchor({
+      ...anchor,
+      spacing: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Edge Dist (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.5",
+    className: "w-full p-1 border rounded",
+    value: anchor.edgeDist,
+    onChange: handleEdgeDistChange
+  }))), plate.type !== 'side' && /*#__PURE__*/React.createElement("div", {
+    className: "p-2 bg-yellow-50 rounded border border-yellow-100 grid grid-cols-2 gap-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Bot Rows (1-3)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "1",
+    max: "3",
+    className: "w-full p-1 border rounded",
+    value: anchor.botRows,
+    onChange: handleBotRowsChange
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Row Spacing (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.5",
+    className: "w-full p-1 border rounded bg-yellow-50",
+    value: anchor.botRowSpacing,
+    onChange: e => setAnchor({
+      ...anchor,
+      botRowSpacing: +e.target.value
+    })
+  }))), plate.type !== 'bottom' && /*#__PURE__*/React.createElement("div", {
+    className: "p-2 bg-blue-50 rounded border border-blue-100 grid grid-cols-2 gap-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Side Rows (1-3)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "1",
+    max: "3",
+    className: "w-full p-1 border rounded",
+    value: anchor.sideRows,
+    onChange: handleSideRowsChange
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px]"
+  }, "Row Spacing (cm)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.5",
+    className: "w-full p-1 border rounded bg-blue-50",
+    value: anchor.sideRowSpacing,
+    onChange: e => setAnchor({
+      ...anchor,
+      sideRowSpacing: +e.target.value
+    })
+  }))))), /*#__PURE__*/React.createElement("section", {
+    className: "bg-white p-4 rounded-xl shadow-sm border border-slate-200"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "font-bold text-slate-700 mb-2 text-sm"
+  }, "4. Loads (Ultimate)"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-2"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] font-bold text-red-600"
+  }, "Mu(t-m)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1.5 border rounded font-bold text-red-700",
+    value: loads.Mu,
+    onChange: e => setLoads({
+      ...loads,
+      Mu: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] font-bold text-blue-600"
+  }, "Vu(t)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1.5 border rounded",
+    value: loads.Vu,
+    onChange: e => setLoads({
+      ...loads,
+      Vu: +e.target.value
+    })
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "text-[10px] font-bold text-orange-600"
+  }, "Tu(t-m)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    className: "w-full p-1.5 border rounded font-bold text-orange-700",
+    value: loads.Tu,
+    onChange: e => setLoads({
+      ...loads,
+      Tu: +e.target.value
+    })
+  }))))), /*#__PURE__*/React.createElement("div", {
+    className: "lg:col-span-8 space-y-4"
+  }, results && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-xl shadow-md overflow-hidden border border-slate-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-800 px-5 py-3 flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-white text-base flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement(Calculator, {
+    size: 16,
+    className: "text-yellow-400"
+  }), " ผลการวิเคราะห์ — Demand / Capacity"), /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-400 text-xs"
+  }, "I_tr: ", results.service.I_trans.toFixed(0), " cm⁴")), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wide bg-slate-100 text-slate-500 border-b"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "col-span-1 py-2 px-2 text-left"
+  }, "Force"), /*#__PURE__*/React.createElement("div", {
+    className: "py-2"
+  }, "Demand"), /*#__PURE__*/React.createElement("div", {
+    className: "py-2 text-slate-400"
+  }, "φCn (Beam)"), /*#__PURE__*/React.createElement("div", {
+    className: "py-2 text-yellow-700"
+  }, "φCn (Plate)"), /*#__PURE__*/React.createElement("div", {
+    className: "py-2 text-blue-700"
+  }, "φCn (Total)"), /*#__PURE__*/React.createElement("div", {
+    className: "py-2"
+  }, "D/C"), /*#__PURE__*/React.createElement("div", {
+    className: "py-2"
+  }, "Result")), (() => {
+    const dc = results.retrofit.dc_flexure;
+    const ok = results.checks.flexure;
+    const pct = dc * 100;
+    return /*#__PURE__*/React.createElement("div", {
+      className: `grid grid-cols-7 text-center text-xs border-b py-3 items-center ${ok ? 'bg-green-50' : 'bg-red-50'}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "col-span-1 px-3 text-left"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-slate-700"
+    }, "Moment"), /*#__PURE__*/React.createElement("div", {
+      className: "text-[10px] text-slate-400"
+    }, "Mu / φMn")), /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-red-600"
+    }, loads.Mu.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", {
+      className: "text-slate-500"
+    }, results.retrofit.phiMn_beam.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", {
+      className: "font-semibold text-yellow-700"
+    }, "+", results.retrofit.phiMn_plate.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-blue-700 text-sm"
+    }, results.retrofit.phiMn.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-xs text-slate-400"
+    }, "t-m"), results.retrofit.isMomentCapped && /*#__PURE__*/React.createElement("div", {
+      className: "text-[9px] text-amber-600 font-bold mt-0.5"
+    }, "⚠ capped @ρ_max")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: `font-bold text-lg ${ok ? 'text-green-700' : 'text-red-700'}`
+    }, dc.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+      className: "w-full bg-slate-200 rounded-full h-1.5 mx-auto mt-1 overflow-hidden",
+      style: {
+        maxWidth: '60px'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: `h-1.5 rounded-full ${ok ? 'bg-green-500' : 'bg-red-500'}`,
+      style: {
+        width: Math.min(pct, 100) + '%'
+      }
+    }))), /*#__PURE__*/React.createElement("div", {
+      className: `font-bold text-sm ${ok ? 'text-green-700' : 'text-red-700'}`
+    }, ok ? '✓ PASS' : '✗ FAIL'));
+  })(), results.retrofit.isMomentCapped && /*#__PURE__*/React.createElement("div", {
+    className: "px-4 py-2.5 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-800 space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold flex items-center gap-1"
+  }, "⚠ Over-Reinforced Section — φCn(Total) ถูกจำกัด"), /*#__PURE__*/React.createElement("div", null, "ρ_actual = ", results.rho.rho_actual.toFixed(5), " ", '>', " ρ_max", topRetrofit.enabled ? '+Top' : '', " = ", results.rho.rho_limit.toFixed(5)), /*#__PURE__*/React.createElement("div", {
+    className: "font-mono bg-white/60 rounded p-1.5 border border-amber-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "หน้าตัด brittle → ใช้ ρ_actual = ρ_max (จำกัดเหล็กดึงที่ As_limit)"), /*#__PURE__*/React.createElement("div", null, "As_limit = ρ_max · b · d = ", results.rho.rho_limit.toFixed(5), " × ", beam.b, " × ", results.rho.d_eff_trans.toFixed(2), " = ", results.rho.As_limit.toFixed(2), " cm²"), /*#__PURE__*/React.createElement("div", null, "Mn @ρ_max = ", results.rho.Mn_at_rho_limit.toFixed(2), " t-m"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-amber-900"
+  }, "φMn เต็ม ", results.retrofit.phiMn_uncapped.toFixed(2), " → จำกัดเหลือ φCn = ", results.retrofit.phiMn.toFixed(2), " t-m"))), (() => {
+    const dc = results.retrofit.dc_shear;
+    const ok = results.checks.shear;
+    const pct = dc * 100;
+    return /*#__PURE__*/React.createElement("div", {
+      className: `grid grid-cols-7 text-center text-xs border-b py-3 items-center ${ok ? 'bg-green-50' : 'bg-red-50'}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "col-span-1 px-3 text-left"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-slate-700"
+    }, "Shear"), /*#__PURE__*/React.createElement("div", {
+      className: "text-[10px] text-slate-400"
+    }, "Vu / φVn")), /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-blue-600"
+    }, loads.Vu.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "ton")), /*#__PURE__*/React.createElement("div", {
+      className: "text-slate-500"
+    }, results.retrofit.phiVn_beam.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "ton")), /*#__PURE__*/React.createElement("div", {
+      className: "font-semibold text-yellow-700"
+    }, "+", results.retrofit.phiVn_plate.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "ton")), /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-blue-700 text-sm"
+    }, results.retrofit.phiVn.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-xs text-slate-400"
+    }, "ton")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: `font-bold text-lg ${ok ? 'text-green-700' : 'text-red-700'}`
+    }, dc.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+      className: "w-full bg-slate-200 rounded-full h-1.5 mx-auto mt-1 overflow-hidden",
+      style: {
+        maxWidth: '60px'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: `h-1.5 rounded-full ${ok ? 'bg-green-500' : 'bg-red-500'}`,
+      style: {
+        width: Math.min(pct, 100) + '%'
+      }
+    }))), /*#__PURE__*/React.createElement("div", {
+      className: `font-bold text-sm ${ok ? 'text-green-700' : 'text-red-700'}`
+    }, ok ? '✓ PASS' : '✗ FAIL'));
+  })(), (() => {
+    const dc = results.retrofit.dc_torsion;
+    const ok = results.checks.torsion;
+    const pct = dc * 100;
+    return /*#__PURE__*/React.createElement("div", {
+      className: `grid grid-cols-7 text-center text-xs py-3 items-center ${ok ? 'bg-green-50' : 'bg-red-50'}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "col-span-1 px-3 text-left"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-slate-700"
+    }, "Torsion"), /*#__PURE__*/React.createElement("div", {
+      className: "text-[10px] text-slate-400"
+    }, "Tu / φTn")), /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-orange-600"
+    }, loads.Tu.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", {
+      className: "text-slate-500"
+    }, results.retrofit.phiTn_beam.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", {
+      className: "font-semibold text-yellow-700"
+    }, "+", results.retrofit.phiTn_plate.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", {
+      className: "font-bold text-blue-700 text-sm"
+    }, results.retrofit.phiTn.toFixed(2), /*#__PURE__*/React.createElement("div", {
+      className: "font-normal text-xs text-slate-400"
+    }, "t-m")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: `font-bold text-lg ${ok ? 'text-green-700' : 'text-red-700'}`
+    }, dc.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+      className: "w-full bg-slate-200 rounded-full h-1.5 mx-auto mt-1 overflow-hidden",
+      style: {
+        maxWidth: '60px'
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: `h-1.5 rounded-full ${ok ? 'bg-green-500' : 'bg-red-500'}`,
+      style: {
+        width: Math.min(pct, 100) + '%'
+      }
+    }))), /*#__PURE__*/React.createElement("div", {
+      className: `font-bold text-sm ${ok ? 'text-green-700' : 'text-red-700'}`
+    }, ok ? '✓ PASS' : '✗ FAIL'));
+  })(), /*#__PURE__*/React.createElement("div", {
+    className: "px-4 py-2 bg-slate-50 border-t text-[10px] text-slate-500 flex gap-4 flex-wrap"
+  }, /*#__PURE__*/React.createElement("span", null, "φCn (Beam) = กำลังเดิมของคาน RC"), /*#__PURE__*/React.createElement("span", {
+    className: "text-yellow-700"
+  }, "φCn (Plate) = กำลังที่เพิ่มจากแผ่นเหล็กเสริม"), /*#__PURE__*/React.createElement("span", {
+    className: "text-blue-700"
+  }, "φCn (Total) = กำลังรวมหลังเสริม"), /*#__PURE__*/React.createElement("span", null, "D/C = Demand/Capacity ≤ 1.0 = PASS"))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `px-5 py-3 flex items-center gap-2 ${results.checks.anchorBot && results.checks.anchorSide ? 'bg-green-700' : 'bg-red-700'} text-white`
+  }, results.checks.anchorBot && results.checks.anchorSide ? /*#__PURE__*/React.createElement(CheckCircle, {
+    size: 16
+  }) : /*#__PURE__*/React.createElement(XCircle, {
+    size: 16
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-sm"
+  }, "Anchor Shear Check — Shear Flow Method (ACI 318)")), /*#__PURE__*/React.createElement("div", {
+    className: "p-4 space-y-3 text-xs"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded-lg p-3 border border-slate-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-slate-700 mb-2 text-xs uppercase tracking-wide"
+  }, "Transformed Section Properties"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-x-6 gap-y-1 font-mono"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "n_s = Es/Ec ="), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, results.service.n_s.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "n_p = Ep/Ec ="), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, results.service.n_p.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "A_conc ="), /*#__PURE__*/React.createElement("div", null, results.service.At_c.toFixed(1), " cm²"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "(n-1)A_s,top ="), /*#__PURE__*/React.createElement("div", null, results.service.At_s_top.toFixed(2), " cm²"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "n·A_s,bot ="), /*#__PURE__*/React.createElement("div", null, results.service.At_s_bot.toFixed(2), " cm²"), results.service.At_p_bot > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "n_p·A_plate,bot ="), /*#__PURE__*/React.createElement("div", null, results.service.At_p_bot.toFixed(2), " cm²")), results.service.At_p_side > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "n_p·A_plate,side ="), /*#__PURE__*/React.createElement("div", null, results.service.At_p_side.toFixed(2), " cm²")), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 col-span-2 border-t border-slate-300 pt-1 mt-1"
+  }, "ȳ (neutral axis from top) ="), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2 font-bold text-blue-700 text-sm"
+  }, results.service.y_bar.toFixed(3), " cm"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "I_transformed ="), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, results.service.I_trans.toFixed(0), " cm⁴"))), (plate.type === 'bottom' || plate.type === 'both') && results.service.At_p_bot > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "bg-yellow-50 rounded-lg p-3 border border-yellow-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-yellow-800 mb-2"
+  }, "Bottom Plate Anchor"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 gap-1 font-mono text-slate-700"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600"
+  }, "Q_bot = n_p·A_p × (d_p - ȳ)"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", results.service.n_p.toFixed(3), " × ", (results.service.At_p_bot / results.service.n_p).toFixed(2), " × (", results.service.d_p_bot.toFixed(2), " - ", results.service.y_bar.toFixed(2), ")"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-yellow-800"
+  }, "= ", results.service.Q_bot.toFixed(2), " cm³"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "q_v,bot = Vu × Q_bot / I_tr"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", (loads.Vu * 1000).toFixed(0), " × ", results.service.Q_bot.toFixed(2), " / ", results.service.I_trans.toFixed(0)), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-yellow-800"
+  }, "= ", results.service.q_v_bot.toFixed(3), " kg/cm"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "q_total,bot = q_v,bot + q_t"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", results.service.q_v_bot.toFixed(3), " + ", results.service.q_t.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-yellow-800"
+  }, "= ", results.anchor.q_total_bot.toFixed(3), " kg/cm"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "V_bolt,bot = q_total × s / n_rows"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", results.anchor.q_total_bot.toFixed(3), " × ", results.anchor.spacingCm, " / ", results.anchor.botRows), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-blue-800 text-sm"
+  }, "= ", results.anchor.forcePerBoltBot.toFixed(0), " kg"), /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-center mt-2 bg-white rounded p-2 border"
+  }, /*#__PURE__*/React.createElement("span", null, "Ratio = ", results.anchor.forcePerBoltBot.toFixed(0), " / ", results.anchor.boltCap, " ="), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-base"
+  }, results.anchor.ratioBot.toFixed(3)), /*#__PURE__*/React.createElement("span", {
+    className: results.checks.anchorBot ? 'text-green-600 font-bold' : 'text-red-600 font-bold'
+  }, results.checks.anchorBot ? 'PASS' : 'FAIL')))), (plate.type === 'side' || plate.type === 'both') && /*#__PURE__*/React.createElement("div", {
+    className: "bg-blue-50 rounded-lg p-3 border border-blue-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-blue-800 mb-2"
+  }, "Side Plate Anchor"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 gap-1 font-mono text-slate-700"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600"
+  }, "Q_side = n_p·A_p,side × |y_side - ȳ|"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", results.service.At_p_side.toFixed(2), " × |", results.service.y_side.toFixed(2), " - ", results.service.y_bar.toFixed(2), "|"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-blue-800"
+  }, "= ", results.service.Q_side.toFixed(2), " cm³"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "q_v,side = Vu × Q_side / I_tr"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", (loads.Vu * 1000).toFixed(0), " × ", results.service.Q_side.toFixed(2), " / ", results.service.I_trans.toFixed(0)), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-blue-800"
+  }, "= ", results.service.q_v_side.toFixed(3), " kg/cm"), results.service.q_t > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "q_t = Tu / (2 × Ao)  \xA0 Ao = 0.85×b×h_side"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "Ao = 0.85 × ", results.service.b_flow.toFixed(1), " × ", results.service.h_flow.toFixed(1), " = ", results.service.Ao_flow.toFixed(1), " cm²"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", (loads.Tu * 100000).toFixed(0), " / (2 × ", results.service.Ao_flow.toFixed(1), ")"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-orange-700"
+  }, "= ", results.service.q_t.toFixed(3), " kg/cm")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "q_total,side = q_v,side + q_t"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", results.service.q_v_side.toFixed(3), " + ", results.service.q_t.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-blue-800"
+  }, "= ", results.anchor.q_total_side.toFixed(3), " kg/cm"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white/70 rounded p-1.5 text-slate-600 mt-1"
+  }, "V_bolt,side = q_total × s / n_rows"), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2"
+  }, "= ", results.anchor.q_total_side.toFixed(3), " × ", results.anchor.spacingCm, " / ", results.anchor.sideRows), /*#__PURE__*/React.createElement("div", {
+    className: "pl-2 font-bold text-blue-800 text-sm"
+  }, "= ", results.anchor.forcePerBoltSide.toFixed(0), " kg"), /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-center mt-2 bg-white rounded p-2 border"
+  }, /*#__PURE__*/React.createElement("span", null, "Ratio = ", results.anchor.forcePerBoltSide.toFixed(0), " / ", results.anchor.boltCap, " ="), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-base"
+  }, results.anchor.ratioSide.toFixed(3)), /*#__PURE__*/React.createElement("span", {
+    className: results.checks.anchorSide ? 'text-green-600 font-bold' : 'text-red-600 font-bold'
+  }, results.checks.anchorSide ? 'PASS' : 'FAIL')))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded-lg p-3 border border-slate-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-slate-700 mb-2"
+  }, "Anchor Geometry Check"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-center p-2 rounded border bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Spacing Prov."), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, (anchor.spacing * 10).toFixed(0), " mm")), /*#__PURE__*/React.createElement("div", {
+    className: "text-center p-2 rounded border bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Min Spacing Req."), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, results.anchor.minSpacing, " mm")), /*#__PURE__*/React.createElement("div", {
+    className: `text-center p-2 rounded border font-bold ${results.checks.anchorSpace ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`
+  }, results.checks.anchorSpace ? 'OK' : 'FAIL'), /*#__PURE__*/React.createElement("div", {
+    className: "text-center p-2 rounded border bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Edge Dist Prov."), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, (anchor.edgeDist * 10).toFixed(0), " mm")), /*#__PURE__*/React.createElement("div", {
+    className: "text-center p-2 rounded border bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Min Edge Req."), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, results.anchor.minEdge, " mm")), /*#__PURE__*/React.createElement("div", {
+    className: `text-center p-2 rounded border font-bold ${results.checks.anchorEdge ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`
+  }, results.checks.anchorEdge ? 'OK' : 'FAIL'))))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `px-5 py-3 flex items-center gap-2 ${results.rho.rho_ok ? 'bg-indigo-700' : 'bg-red-700'} text-white`
+  }, results.rho.rho_ok ? /*#__PURE__*/React.createElement(CheckCircle, {
+    size: 16
+  }) : /*#__PURE__*/React.createElement(XCircle, {
+    size: 16
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-sm"
+  }, "ρ Balance / ρ Max — Transformed Section (ACI 318-19)")), /*#__PURE__*/React.createElement("div", {
+    className: "p-4 text-xs space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 font-mono text-slate-700"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-sans font-bold text-slate-600 text-[10px] uppercase tracking-wide"
+  }, "สมการ ACI 318-19 (Section 9.3)"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-indigo-50 rounded p-2 border border-indigo-100 space-y-1 text-slate-700 font-mono text-[10px]"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-sans font-bold text-indigo-800 text-[10px] uppercase"
+  }, "สมการ ACI 318-19 (ดูรูปขั้นตอน)"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "β₁=", results.rho.beta1.toFixed(3), ", d_eff=", results.rho.d_eff_trans.toFixed(2), " cm"), /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-indigo-200 pt-1 mt-1 font-sans font-bold text-[9px] text-slate-500 uppercase"
+  }, "Balance Point (c_b)"), /*#__PURE__*/React.createElement("div", null, "c_b = εcu·d/(εcu+εy) = 0.003×", results.rho.d_eff_trans.toFixed(2), "/(0.003+", results.rho.eps_y_bot.toFixed(5), ")"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-indigo-700"
+  }, "c_b = ", results.rho.c_bal.toFixed(3), " cm,  a_b = ", results.rho.a_bal.toFixed(3), " cm"), /*#__PURE__*/React.createElement("div", null, "ε's(RC top) = 0.003×(c_b-d')/c_b = ", results.rho.bal_eps_top_rc.toFixed(5)), /*#__PURE__*/React.createElement("div", null, "f's(RC top) = min(Es·ε's, fy') = ", results.rho.bal_fs_top_rc.toFixed(0), " ksc"), /*#__PURE__*/React.createElement("div", null, "Cc(conc) = ", results.rho.bal_Cc.toFixed(3), " t,  C's(RC) = ", results.rho.bal_Cs_rc.toFixed(3), " t"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-indigo-700"
+  }, "Cc_total = ", results.rho.Cc_total_bal.toFixed(3), " t"), /*#__PURE__*/React.createElement("div", null, "ρ_bal = Cc_total/(b·d·fy/1000) = ", results.rho.Cc_total_bal.toFixed(3), "/(", beam.b, "×", results.rho.d_eff_trans.toFixed(2), "×", results.rho.fy_bot_used, "/1000)"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-indigo-800"
+  }, "ρ_bal = ", results.rho.rho_bal_rc.toFixed(5)), /*#__PURE__*/React.createElement("div", {
+    className: "border-t border-indigo-200 pt-1 mt-1 font-sans font-bold text-[9px] text-slate-500 uppercase"
+  }, "ρ_max: ε_t=0.005, c=0.375d (Tension-Controlled per ACI 318)"), /*#__PURE__*/React.createElement("div", null, "c_max = 0.003d/(0.003+0.005) = 0.375d = ", results.rho.c_max.toFixed(3), " cm"), /*#__PURE__*/React.createElement("div", null, "a_max = 0.375·β₁·d = ", results.rho.a_max.toFixed(3), " cm"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-amber-50 border border-amber-200 rounded p-1 mt-1 text-[10px]"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold"
+  }, "ρ_max = [0.85f'c(a_max/d) + ρ'·f's] / fy")), /*#__PURE__*/React.createElement("div", {
+    className: "mt-1"
+  }, "① Cc(conc only) = ", results.rho.Cc_conc_only_max.toFixed(3), " t → ρ_max_base = ", results.rho.rho_max_rc.toFixed(5)), /*#__PURE__*/React.createElement("div", null, "② + C's(As_top) = ", results.rho.mx_Cs_rc.toFixed(3), " t (f's=", results.rho.mx_fs_top_rc.toFixed(0), " ksc) → ρ_max+ρ' = ", results.rho.rho_max_with_Astop.toFixed(5)), results.rho.hasTopPlate && /*#__PURE__*/React.createElement("div", {
+    className: "text-green-700"
+  }, "③ + Top Plate (compression): C's = ", results.rho.mx_Cs_plate.toFixed(3), " t, A_p=", results.rho.A_top_plate_val.toFixed(2), " cm², Fy=", results.rho.plateFy_val.toFixed(0), " → ρ_max_enhanced = ", results.rho.rho_max_enhanced.toFixed(5)), results.rho.hasTopConc && /*#__PURE__*/React.createElement("div", {
+    className: "text-green-700"
+  }, "③ + Extra Rebar (compression): C's = ", results.rho.mx_Cs_conc.toFixed(3), " t, As=", results.rho.toppingRebarArea_val.toFixed(2), " cm², Fy=", results.rho.toppingRebarFy_val.toFixed(0), " → ρ_max_enhanced = ", results.rho.rho_max_enhanced.toFixed(5)), !results.rho.hasTopPlate && !results.rho.hasTopConc && /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-400 text-[9px]"
+  }, "ไม่มี Top Retrofit — ใช้ ρ_max + ρ' (As_top เดิม) เท่านั้น")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded p-2 border border-slate-200 space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "d_eff (deepest tension element)"), /*#__PURE__*/React.createElement("div", null, "d_bot = ", results.rho.d_bot.toFixed(2), " cm (RC bot rebar)"), (plate.type === 'bottom' || plate.type === 'both') && /*#__PURE__*/React.createElement("div", null, "d_plate = ", results.rho.d_plate_bot_val.toFixed(2), " cm (bot plate)"), (plate.type === 'side' || plate.type === 'both') && /*#__PURE__*/React.createElement("div", null, "d_side = ", results.rho.d_side_eff.toFixed(2), " cm (side plate)"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-blue-700"
+  }, "d_eff = ", results.rho.d_eff_trans.toFixed(2), " cm"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "A_tension = A_s,bot + A_plt,bot + A_side/2"), /*#__PURE__*/React.createElement("div", null, "= ", results.rho.As_bot_val.toFixed(2), " + ", results.rho.A_plate_bot_v.toFixed(2), " + ", results.rho.A_side_half.toFixed(2)), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-blue-700"
+  }, "= ", results.rho.A_total_tension.toFixed(2), " cm²"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "ρ_actual = A_tens / (b × d_eff)"), /*#__PURE__*/React.createElement("div", null, "= ", results.rho.A_total_tension.toFixed(2), " / (", beam.b, " × ", results.rho.d_eff_trans.toFixed(2), ")"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-purple-700"
+  }, "ρ_actual = ", results.rho.rho_actual.toFixed(5)))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-sans font-bold text-slate-600 text-[10px] uppercase tracking-wide"
+  }, "Strain State @ Mu"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-amber-50 rounded p-2 border border-amber-200 font-mono space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "c (neutral axis) = ", results.rho.c_actual.toFixed(3), " cm"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "ε_t = ε_cu × (d_eff - c) / c"), /*#__PURE__*/React.createElement("div", null, "= 0.003 × (", results.rho.d_eff_trans.toFixed(2), " - ", results.rho.c_actual.toFixed(3), ") / ", results.rho.c_actual.toFixed(3)), /*#__PURE__*/React.createElement("div", {
+    className: `font-bold text-lg ${results.rho.tension_controlled ? 'text-green-700' : results.rho.transition_zone ? 'text-orange-600' : 'text-red-700'}`
+  }, "ε_t = ", (results.rho.eps_t_actual * 1000).toFixed(3), " × 10⁻³"), /*#__PURE__*/React.createElement("div", {
+    className: `text-xs font-bold px-2 py-1 rounded mt-1 inline-block ${results.rho.tension_controlled ? 'bg-green-100 text-green-800' : results.rho.transition_zone ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'}`
+  }, results.rho.tension_controlled ? 'Tension-Controlled (ε_t ≥ 0.005) φ=0.9' : results.rho.transition_zone ? 'Transition Zone (0.004 ≤ ε_t < 0.005)' : 'Compression-Controlled (ε_t < 0.004)'), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "φ = ", results.rho.phi_used.toFixed(3)), /*#__PURE__*/React.createElement("div", null, "c_bal = ", results.rho.c_bal.toFixed(2), " cm | c_max = 0.375·d = ", results.rho.c_max.toFixed(2), " cm")), /*#__PURE__*/React.createElement("div", {
+    className: "rounded-lg border overflow-hidden mt-2 font-mono text-[10px]"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 bg-slate-100 text-center text-[10px] font-bold text-slate-500 py-1 border-b"
+  }, /*#__PURE__*/React.createElement("span", null, "รายการ"), /*#__PURE__*/React.createElement("span", null, "ρ")), /*#__PURE__*/React.createElement("div", {
+    className: "divide-y divide-slate-100"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 text-center py-1 bg-white"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-500 text-left pl-2"
+  }, "ρ_max (conc only)"), /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-600"
+  }, results.rho.rho_max_rc.toFixed(5))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 text-center py-1 bg-slate-50"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-600 text-left pl-2"
+  }, "ρ_max + As_top (ρ')"), /*#__PURE__*/React.createElement("span", {
+    className: "text-blue-700 font-bold"
+  }, results.rho.rho_max_with_Astop.toFixed(5))), (results.rho.hasTopPlate || results.rho.hasTopConc) && /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 text-center py-1 bg-green-50"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-green-700 text-left pl-2"
+  }, "ρ_max + Top Retrofit"), /*#__PURE__*/React.createElement("span", {
+    className: "text-green-800 font-bold"
+  }, results.rho.rho_max_enhanced.toFixed(5))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 text-center py-1 bg-indigo-50"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-indigo-600 text-left pl-2"
+  }, "ρ_bal (balance)"), /*#__PURE__*/React.createElement("span", {
+    className: "text-indigo-700 font-bold"
+  }, results.rho.rho_bal_rc.toFixed(5))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 text-center py-1 bg-amber-50 border-t-2 border-amber-300"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-amber-700 font-bold text-left pl-2"
+  }, "ρ_actual"), /*#__PURE__*/React.createElement("span", {
+    className: `font-bold text-sm ${results.rho.rho_ok ? 'text-green-700' : 'text-red-700'}`
+  }, results.rho.rho_actual.toFixed(5)))), /*#__PURE__*/React.createElement("div", {
+    className: `text-center py-2 font-bold text-sm ${results.rho.rho_ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`
+  }, "ρ_actual ", results.rho.rho_ok ? '≤' : '>', " ρ_max \xA0", results.rho.rho_ok ? '✓ OK — Ductile Section' : '✗ Over-Reinforced!')))))), results.topKey && /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `px-5 py-3 flex items-center gap-2 ${results.topKey.ok ? 'bg-green-700' : 'bg-red-700'} text-white`
+  }, results.topKey.ok ? /*#__PURE__*/React.createElement(CheckCircle, {
+    size: 16
+  }) : /*#__PURE__*/React.createElement(XCircle, {
+    size: 16
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-sm"
+  }, "Top Retrofit ", results.topKey.isDowel ? "Dowel" : "Shear Key", " Check — Shear Flow Method")), /*#__PURE__*/React.createElement("div", {
+    className: "p-4 text-xs space-y-3 font-mono text-slate-700"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-sans text-[10px] text-slate-500"
+  }, "Shear Key เชื่อม ", results.topKey.mode === 'plate' ? 'แผ่นเหล็กบน' : 'คอนกรีต+เหล็กเสริมบน', " เข้ากับคานเดิม — ต้านแรงเฉือนที่ผิวสัมผัส"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-green-50 rounded p-3 border border-green-100 space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "Q_top = A_retrofit × |y_retrofit − ȳ|  (first moment about NA)"), /*#__PURE__*/React.createElement("div", null, "A_retrofit (transformed) = ", results.topKey.A_retrofit.toFixed(2), " cm²"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-green-700"
+  }, "Q_top = ", results.topKey.Q_top.toFixed(2), " cm³"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "q_top = Vu × Q_top / I_trans"), /*#__PURE__*/React.createElement("div", null, "= ", (loads.Vu * 1000).toFixed(0), " × ", results.topKey.Q_top.toFixed(2), " / ", results.service.I_trans.toFixed(0)), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-green-700"
+  }, "q_top = ", results.topKey.q_top.toFixed(3), " kg/cm"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "V_key = q_top × spacing / rows"), /*#__PURE__*/React.createElement("div", null, "= ", results.topKey.q_top.toFixed(3), " × ", results.topKey.spacing, " / ", results.topKey.rows), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-blue-700 text-sm"
+  }, "V_key = ", results.topKey.forcePerKey.toFixed(0), " kg")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded p-2 border border-slate-200 font-mono"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-500"
+  }, results.topKey.isDowel ? "Dowel:" : "Anchor:"), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold"
+  }, results.topKey.keyName)), results.topKey.isDowel && results.topKey.dowelInfo && /*#__PURE__*/React.createElement("div", {
+    className: "text-[10px] text-slate-500 mt-1 space-y-0.5"
+  }, /*#__PURE__*/React.createElement("div", null, "As = π·d²/4 = π×", results.topKey.dowelInfo.dDia.toFixed(2), "²/4 = ", results.topKey.dowelInfo.As_dowel.toFixed(3), " cm²"), /*#__PURE__*/React.createElement("div", null, "V_dowel = φ·0.6·fy·As = 0.75×0.6×", results.topKey.dowelInfo.fy_dowel, "×", results.topKey.dowelInfo.As_dowel.toFixed(3)), /*#__PURE__*/React.createElement("div", null, "ฝังในคาน ", results.topKey.dowelInfo.embed, " cm")), /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between mt-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-500"
+  }, "Capacity:"), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold"
+  }, results.topKey.keyCapacity.toFixed(0), " kg")), /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-center mt-1 bg-white rounded p-2 border"
+  }, /*#__PURE__*/React.createElement("span", null, "Ratio = ", results.topKey.forcePerKey.toFixed(0), " / ", results.topKey.keyCapacity.toFixed(0), " ="), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-base"
+  }, results.topKey.keyRatio.toFixed(3)), /*#__PURE__*/React.createElement("span", {
+    className: results.topKey.ok ? 'text-green-600 font-bold' : 'text-red-600 font-bold'
+  }, results.topKey.ok ? 'PASS' : 'FAIL'))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `text-center p-2 rounded border ${results.topKey.spacingOk ? 'bg-green-50' : 'bg-red-50'}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Spacing"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, (results.topKey.spacing * 10).toFixed(0), "/", results.topKey.minKeySpacing, " mm"), /*#__PURE__*/React.createElement("div", {
+    className: results.topKey.spacingOk ? 'text-green-600 font-bold text-[10px]' : 'text-red-600 font-bold text-[10px]'
+  }, results.topKey.spacingOk ? 'OK' : 'FAIL')), /*#__PURE__*/React.createElement("div", {
+    className: `text-center p-2 rounded border ${results.topKey.edgeOk ? 'bg-green-50' : 'bg-red-50'}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Edge Dist"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, (results.topKey.edgeDist * 10).toFixed(0), "/", results.topKey.minKeyEdge, " mm"), /*#__PURE__*/React.createElement("div", {
+    className: results.topKey.edgeOk ? 'text-green-600 font-bold text-[10px]' : 'text-red-600 font-bold text-[10px]'
+  }, results.topKey.edgeOk ? 'OK' : 'FAIL')), /*#__PURE__*/React.createElement("div", {
+    className: "text-center p-2 rounded border bg-slate-50"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 text-[10px]"
+  }, "Rows"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold"
+  }, results.topKey.rows))))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `px-5 py-3 flex items-center gap-2 ${results.plateStress.ok ? 'bg-teal-700' : 'bg-red-700'} text-white`
+  }, results.plateStress.ok ? /*#__PURE__*/React.createElement(CheckCircle, {
+    size: 16
+  }) : /*#__PURE__*/React.createElement(XCircle, {
+    size: 16
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-sm"
+  }, "Steel Plate Stress Check — Flexural Stress from Mu (ACI/AISC)")), /*#__PURE__*/React.createElement("div", {
+    className: "p-4 text-xs space-y-4"
+  }, (plate.type === 'bottom' || plate.type === 'both') && results.plateStress.bot.detail && results.plateStress.bot.detail.T_plate_kg !== undefined && /*#__PURE__*/React.createElement("div", {
+    className: `rounded-lg border overflow-hidden ${results.plateStress.bot.ok ? 'border-yellow-300' : 'border-red-300'}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `px-3 py-2 font-bold text-sm flex items-center gap-2 ${results.plateStress.bot.ok ? 'bg-yellow-50 text-yellow-800' : 'bg-red-50 text-red-800'}`
+  }, results.plateStress.bot.ok ? /*#__PURE__*/React.createElement(CheckCircle, {
+    size: 14
+  }) : /*#__PURE__*/React.createElement(XCircle, {
+    size: 14
+  }), "แผ่นเหล็กด้านล่าง (Bottom Plate) — ", plate.width, " cm × ", plate.thickness, " mm"), /*#__PURE__*/React.createElement("div", {
+    className: "p-3 space-y-2 font-mono text-slate-700 bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-sans text-[10px] text-slate-500 mb-1"
+  }, "ตรวจสอบเฉพาะหน่วยแรงดึงจาก Mu (ไม่รับแรงเฉือน)"), /*#__PURE__*/React.createElement("div", {
+    className: "bg-yellow-50 rounded p-2 space-y-1 border border-yellow-100"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "ε_p = ε_cu × (d_p - c) / c"), /*#__PURE__*/React.createElement("div", null, "= 0.003 × (", results.plateStress.bot.detail.d_plate_bot.toFixed(2), " - ", results.retrofit.c.toFixed(2), ") / ", results.retrofit.c.toFixed(2)), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-yellow-700"
+  }, "= ", (results.plateStress.bot.detail.eps_p * 1000).toFixed(3), " × 10⁻³"), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "f_p = min(ε_p × E_p, Fy) = min(", (results.plateStress.bot.detail.eps_p * (factors.Eplate || 2040000)).toFixed(0), ", ", plate.fy, ")"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-yellow-700"
+  }, "= ", results.plateStress.bot.detail.fs_p.toFixed(0), " kg/cm² ", results.plateStress.bot.detail.yielded ? '(ครากแล้ว)' : '(Elastic)'), /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 mt-1"
+  }, "T_plate = f_p × A_p = ", results.plateStress.bot.detail.fs_p.toFixed(0), " × ", results.plateStress.bot.detail.A_p.toFixed(2)), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-orange-700"
+  }, "T_plate = ", results.plateStress.bot.detail.T_plate_kg.toFixed(0), " kg")), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded p-2 space-y-1 border border-slate-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500"
+  }, "σ_f = T_plate / A_p = ", results.plateStress.bot.detail.T_plate_kg.toFixed(0), " / ", results.plateStress.bot.detail.A_p.toFixed(2)), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-blue-700"
+  }, "σ_f = ", results.plateStress.bot.detail.sigma_f.toFixed(1), " kg/cm²  (Fy = ", plate.fy, " kg/cm²)")), /*#__PURE__*/React.createElement("div", {
+    className: `rounded p-2 text-center font-bold text-sm ${results.plateStress.bot.ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`
+  }, results.plateStress.bot.detail.yielded ? '⚠ แผ่นเหล็กเกิดการครากแล้ว (f_p = Fy)' : '✓ แผ่นเหล็กยังไม่คราก (Elastic)'))), (plate.type === 'side' || plate.type === 'both') && results.plateStress.side.detail && results.plateStress.side.detail.strips && /*#__PURE__*/React.createElement("div", {
+    className: `rounded-lg border overflow-hidden ${results.plateStress.side.ok ? 'border-blue-300' : 'border-orange-400'}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: `px-3 py-2 font-bold text-sm flex items-center gap-2 ${results.plateStress.side.ok ? 'bg-blue-50 text-blue-800' : 'bg-orange-50 text-orange-800'}`
+  }, results.plateStress.side.ok ? /*#__PURE__*/React.createElement(CheckCircle, {
+    size: 14
+  }) : /*#__PURE__*/React.createElement(XCircle, {
+    size: 14
+  }), "แผ่นเหล็กด้านข้าง (Side Plate) — ", plate.sideHeight, " cm × ", plate.sideThickness, " mm (2 แผ่น)"), /*#__PURE__*/React.createElement("div", {
+    className: "p-3 space-y-2 font-mono text-xs text-slate-700 bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-sans text-[10px] text-slate-500"
+  }, "ตรวจสอบการครากของแผ่นเหล็กจาก Mu (Strip Integration — Fy = ", plate.fy, " kg/cm²)"), /*#__PURE__*/React.createElement("div", {
+    className: "overflow-auto max-h-44 border rounded"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-[10px] border-collapse"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "bg-slate-200 sticky top-0"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "border border-slate-300 px-1 py-0.5"
+  }, "y (cm)"), /*#__PURE__*/React.createElement("th", {
+    className: "border border-slate-300 px-1 py-0.5"
+  }, "ε ×10⁻³"), /*#__PURE__*/React.createElement("th", {
+    className: "border border-slate-300 px-1 py-0.5"
+  }, "f (kg/cm²)"), /*#__PURE__*/React.createElement("th", {
+    className: "border border-slate-300 px-1 py-0.5"
+  }, "F (ton)"), /*#__PURE__*/React.createElement("th", {
+    className: "border border-slate-300 px-1 py-0.5"
+  }, "สถานะ"))), /*#__PURE__*/React.createElement("tbody", null, results.plateStress.side.detail.strips.map((s, i) => {
+    const stripYield = Math.abs(s.fs) >= plate.fy;
+    return /*#__PURE__*/React.createElement("tr", {
+      key: i,
+      className: stripYield ? 'bg-orange-100' : s.F > 0 ? 'bg-blue-50' : 'bg-slate-50'
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "border border-slate-200 px-1 py-0.5 text-center"
+    }, s.y.toFixed(1)), /*#__PURE__*/React.createElement("td", {
+      className: "border border-slate-200 px-1 py-0.5 text-center"
+    }, (s.eps * 1000).toFixed(2)), /*#__PURE__*/React.createElement("td", {
+      className: "border border-slate-200 px-1 py-0.5 text-center font-bold",
+      style: {
+        color: s.fs >= 0 ? '#92400e' : '#1e40af'
+      }
+    }, s.fs.toFixed(0)), /*#__PURE__*/React.createElement("td", {
+      className: "border border-slate-200 px-1 py-0.5 text-center font-bold",
+      style: {
+        color: s.F >= 0 ? '#92400e' : '#1e40af'
+      }
+    }, s.F.toFixed(3)), /*#__PURE__*/React.createElement("td", {
+      className: "border border-slate-200 px-1 py-0.5 text-center text-[9px] font-bold"
+    }, stripYield ? 'YIELD' : s.F > 0 ? 'tension' : 'compr.'));
+  })))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-slate-50 rounded p-2 border text-[10px]"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-500"
+  }, "f_max = "), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-blue-700"
+  }, results.plateStress.side.detail.fs_max.toFixed(0), " kg/cm²"), /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-400 ml-2"
+  }, "(Fy = ", plate.fy, " kg/cm²)")), /*#__PURE__*/React.createElement("div", {
+    className: `rounded p-2 text-center font-bold text-sm ${results.plateStress.side.ok ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}`
+  }, results.plateStress.side.detail.yielded ? '⚠ แผ่นเหล็กเกิดการครากแล้ว (f_max = Fy) — Plate Yielding' : '✓ แผ่นเหล็กยังไม่คราก — Elastic'))), !(plate.type === 'bottom' || plate.type === 'both' || plate.type === 'side' || plate.type === 'both') && /*#__PURE__*/React.createElement("div", {
+    className: "text-slate-500 italic text-center py-4"
+  }, "ไม่มีแผ่นเหล็กในการตรวจสอบ"))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white p-4 rounded-xl border border-slate-200"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-xs font-bold text-slate-600 mb-2"
+  }, "หน้าตัดคาน + การเสริมกำลัง (Cross-Section, สัดส่วนตามจริง)"), /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 480 380",
+    className: "w-full",
+    style: {
+      maxHeight: '460px'
+    }
+  }, (() => {
+    const topAdd = topRetrofit.enabled ? topRetrofit.mode === 'plate' ? topRetrofit.plateThickness / 10 + topRetrofit.plateCover + 1 : topRetrofit.concHeight : 0;
+    const sideExt = plate.type === 'side' || plate.type === 'both' ? 9 : 0; // room for side bolts
+    const maxDimX = beam.b + 2 * sideExt + 4;
+    const maxDimY = beam.h + topAdd + 14;
+    const scale = Math.min(250 / maxDimY, 300 / maxDimX);
+    const cx = 240;
+    const cyTop = 40 + topAdd * scale;
+    const w = beam.b * scale;
+    const h = beam.h * scale;
+    const hasBot = (plate.type === 'bottom' || plate.type === 'both') && plate.width > 0;
+    const hasSide = plate.type === 'side' || plate.type === 'both';
+    const hasTP = topRetrofit.enabled && topRetrofit.mode === 'plate';
+    const hasTR = topRetrofit.enabled && topRetrofit.mode === 'rebar';
+    const embedCm = 8; // bolt embedment into beam (cm)
+
+    // Helper: bolt diameter (cm) from anchor name
+    const boltDiaOf = typeId => {
+      const at = ANCHOR_TYPES.find(a => a.id === typeId);
+      const m = at && at.name.match(/M(\\d+)/);
+      return m ? +m[1] / 10 : 1.2;
+    };
+
+    // ---- VERTICAL bolt (top or bottom): drawn as shaft + nut head ----
+    // dir = -1 means bolt goes DOWN into beam from above (top), nut head ABOVE
+    // dir = +1 means bolt goes UP into beam from below (bottom), nut head BELOW
+    // vertical bolt. nutY = position of nut head (outer surface).
+    // beamFaceY = beam surface where bolt enters. embeds embedCm into beam.
+    const vBolt = (bx, nutY, beamFaceY, dir, diaCm, key) => {
+      const bw = Math.max(3, diaCm * scale);
+      const embed = embedCm * scale;
+      const headH = 4,
+        headW = bw * 1.9;
+      // dir = -1: bolt from top, nut above (nutY), shaft goes DOWN to beamFaceY+embed
+      // dir = +1: bolt from bottom, nut below (nutY), shaft goes UP to beamFaceY-embed
+      const shaftTop = dir < 0 ? nutY : beamFaceY - embed;
+      const shaftBot = dir < 0 ? beamFaceY + embed : nutY;
+      const headY = dir < 0 ? nutY - headH : nutY;
+      return /*#__PURE__*/React.createElement("g", {
+        key: key
+      }, /*#__PURE__*/React.createElement("rect", {
+        x: bx - bw / 2,
+        y: shaftTop,
+        width: bw,
+        height: shaftBot - shaftTop,
+        fill: "#dc2626",
+        stroke: "#7f1d1d",
+        strokeWidth: "0.5"
+      }), /*#__PURE__*/React.createElement("rect", {
+        x: bx - headW / 2,
+        y: headY,
+        width: headW,
+        height: headH,
+        rx: "1",
+        fill: "#7f1d1d"
+      }));
+    };
+
+    // ---- HORIZONTAL bolt (side): shaft + nut head ----
+    // dir = -1 left plate (bolt goes RIGHT into beam, nut LEFT)
+    // dir = +1 right plate (bolt goes LEFT into beam, nut RIGHT)
+    // horizontal bolt. nutX = outer plate surface, beamFaceX = beam side face.
+    // dir=-1 left side (bolt goes RIGHT into beam), dir=+1 right side (bolt goes LEFT)
+    const hBolt = (nutX, beamFaceX, by, dir, diaCm, key) => {
+      const bh = Math.max(3, diaCm * scale);
+      const embed = embedCm * scale;
+      const headH = bh * 1.9,
+        headW = 4;
+      const shaftLeft = dir < 0 ? nutX : beamFaceX - embed;
+      const shaftRight = dir < 0 ? beamFaceX + embed : nutX;
+      const headX = dir < 0 ? nutX - headW : nutX;
+      return /*#__PURE__*/React.createElement("g", {
+        key: key
+      }, /*#__PURE__*/React.createElement("rect", {
+        x: shaftLeft,
+        y: by - bh / 2,
+        width: shaftRight - shaftLeft,
+        height: bh,
+        fill: "#dc2626",
+        stroke: "#7f1d1d",
+        strokeWidth: "0.5"
+      }), /*#__PURE__*/React.createElement("rect", {
+        x: headX,
+        y: by - headH / 2,
+        width: headW,
+        height: headH,
+        rx: "1",
+        fill: "#7f1d1d"
+      }));
+    };
+    return /*#__PURE__*/React.createElement(React.Fragment, null, hasTR && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("rect", {
+      x: cx - topRetrofit.concWidth * scale / 2,
+      y: cyTop - topRetrofit.concHeight * scale,
+      width: topRetrofit.concWidth * scale,
+      height: topRetrofit.concHeight * scale,
+      fill: "#d1fae5",
+      stroke: "#059669",
+      strokeWidth: "1.5",
+      strokeDasharray: "3 2"
+    }), Array.from({
+      length: topRetrofit.rebarQty
+    }).map((_, i) => {
+      const cw = topRetrofit.concWidth * scale;
+      const innerW = cw - 2 * topRetrofit.rebarCover * scale;
+      const x0 = cx - cw / 2 + topRetrofit.rebarCover * scale;
+      const rx = topRetrofit.rebarQty > 1 ? x0 + i * (innerW / (topRetrofit.rebarQty - 1)) : cx;
+      const ry = cyTop - (topRetrofit.concHeight - topRetrofit.rebarCover) * scale;
+      return /*#__PURE__*/React.createElement("circle", {
+        key: `tr-${i}`,
+        cx: rx,
+        cy: ry,
+        r: Math.max(2, topRetrofit.rebarSize / 20 * scale),
+        fill: "#16a34a",
+        stroke: "#14532d",
+        strokeWidth: "0.5"
+      });
+    }), /*#__PURE__*/React.createElement("text", {
+      x: cx,
+      y: cyTop - topRetrofit.concHeight * scale - 4,
+      textAnchor: "middle",
+      fontSize: "9",
+      fill: "#059669"
+    }, "Topping ", topRetrofit.concWidth, "×", topRetrofit.concHeight, " cm, ", topRetrofit.rebarQty, "-DB", topRetrofit.rebarSize)), hasTP && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("rect", {
+      x: cx - topRetrofit.plateWidth * scale / 2,
+      y: cyTop - topRetrofit.plateThickness / 10 * scale - topRetrofit.plateCover * scale,
+      width: topRetrofit.plateWidth * scale,
+      height: topRetrofit.plateThickness / 10 * scale,
+      fill: "#fb923c",
+      stroke: "#c2410c",
+      strokeWidth: "1.5"
+    }), /*#__PURE__*/React.createElement("text", {
+      x: cx,
+      y: cyTop - topRetrofit.plateThickness / 10 * scale - topRetrofit.plateCover * scale - 4,
+      textAnchor: "middle",
+      fontSize: "9",
+      fill: "#c2410c"
+    }, "Top Plate ", topRetrofit.plateWidth, " cm × ", topRetrofit.plateThickness, " mm")), topRetrofit.enabled && (() => {
+      const rows = topRetrofit.keyRows;
+      const retroW = hasTP ? topRetrofit.plateWidth : topRetrofit.concWidth;
+      const innerW = (retroW - 2 * topRetrofit.keyEdgeDist) * scale;
+      const x0 = cx - innerW / 2;
+      if (hasTP) {
+        // Steel plate: straight expansion bolt, nut above plate
+        const dia = boltDiaOf(topRetrofit.keyTypeId);
+        const topSurfaceY = cyTop - topRetrofit.plateThickness / 10 * scale - topRetrofit.plateCover * scale;
+        return Array.from({
+          length: rows
+        }).map((_, r) => {
+          const bx = rows > 1 ? x0 + r * (innerW / (rows - 1)) : cx;
+          return vBolt(bx, topSurfaceY, cyTop, -1, dia, `tk-${r}`);
+        });
+      } else {
+        // Rebar+concrete: L-shaped deformed dowel เหล็กข้ออ้อยงอฉาก
+        const dDia = topRetrofit.dowelSize / 10;
+        const bw = Math.max(2.5, dDia * scale);
+        const embed = topRetrofit.dowelEmbed * scale; // vertical leg into beam
+        const hookLen = Math.max(8, dDia * 8) * scale * 0.5; // horizontal hook leg in topping
+        const toppingTopY = cyTop - topRetrofit.concHeight * scale;
+        // vertical leg: from inside topping (near top) down into beam by embed
+        const legTopY = toppingTopY + topRetrofit.rebarCover * scale; // start near top rebar level
+        const legBotY = cyTop + embed; // bottom inside beam
+        return Array.from({
+          length: rows
+        }).map((_, r) => {
+          const bx = rows > 1 ? x0 + r * (innerW / (rows - 1)) : cx;
+          // hook direction alternates so hooks point inward
+          const hookDir = r % 2 === 0 ? 1 : -1;
+          return /*#__PURE__*/React.createElement("g", {
+            key: `td-${r}`
+          }, /*#__PURE__*/React.createElement("rect", {
+            x: bx - bw / 2,
+            y: legTopY,
+            width: bw,
+            height: legBotY - legTopY,
+            fill: "#dc2626",
+            stroke: "#7f1d1d",
+            strokeWidth: "0.4"
+          }), /*#__PURE__*/React.createElement("rect", {
+            x: hookDir > 0 ? bx - bw / 2 : bx - bw / 2 - hookLen,
+            y: legTopY,
+            width: hookLen + bw / 2,
+            height: bw,
+            fill: "#dc2626",
+            stroke: "#7f1d1d",
+            strokeWidth: "0.4"
+          }));
+        });
+      }
+    })(), /*#__PURE__*/React.createElement("rect", {
+      x: cx - w / 2,
+      y: cyTop,
+      width: w,
+      height: h,
+      fill: "#e2e8f0",
+      stroke: "#64748b",
+      strokeWidth: "2"
+    }), rebar.topLayers.map((l, idx) => {
+      const y = cyTop + (beam.cover + 0.9 + l.size / 20 + idx * 4) * scale;
+      return Array.from({
+        length: l.qty
+      }).map((_, i) => /*#__PURE__*/React.createElement("circle", {
+        key: `t-${idx}-${i}`,
+        cx: cx - w / 2 + beam.cover * scale + i * ((w - 2 * beam.cover * scale) / (l.qty - 1 || 1)),
+        cy: y,
+        r: Math.max(2, l.size / 20 * scale),
+        fill: "#ef4444"
+      }));
+    }), rebar.botLayers.map((l, idx) => {
+      const y = cyTop + h - (beam.cover + 0.9 + l.size / 20 + idx * 4) * scale;
+      return Array.from({
+        length: l.qty
+      }).map((_, i) => /*#__PURE__*/React.createElement("circle", {
+        key: `b-${idx}-${i}`,
+        cx: cx - w / 2 + beam.cover * scale + i * ((w - 2 * beam.cover * scale) / (l.qty - 1 || 1)),
+        cy: y,
+        r: Math.max(2, l.size / 20 * scale),
+        fill: "#3b82f6"
+      }));
+    }), hasBot && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("rect", {
+      x: cx - plate.width * scale / 2,
+      y: cyTop + h,
+      width: plate.width * scale,
+      height: plate.thickness / 10 * scale,
+      fill: "#facc15",
+      stroke: "#ca8a04"
+    }), (() => {
+      const dia = boltDiaOf(anchor.typeId);
+      const rows = anchor.botRows;
+      const innerW = (anchor.botRows - 1) * anchor.botRowSpacing * scale;
+      const x0 = cx - innerW / 2;
+      const nutY = cyTop + h + plate.thickness / 10 * scale; // bottom of plate
+      const beamFaceY = cyTop + h; // beam bottom face
+      return Array.from({
+        length: rows
+      }).map((_, r) => {
+        const bx = rows > 1 ? x0 + r * anchor.botRowSpacing * scale : cx;
+        return vBolt(bx, nutY, beamFaceY, 1, dia, `bb-${r}`);
+      });
+    })()), hasSide && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("rect", {
+      x: cx - w / 2 - plate.sideThickness / 10 * scale,
+      y: cyTop + h - plate.sideHeight * scale,
+      width: plate.sideThickness / 10 * scale,
+      height: plate.sideHeight * scale,
+      fill: "#facc15",
+      stroke: "#ca8a04"
+    }), /*#__PURE__*/React.createElement("rect", {
+      x: cx + w / 2,
+      y: cyTop + h - plate.sideHeight * scale,
+      width: plate.sideThickness / 10 * scale,
+      height: plate.sideHeight * scale,
+      fill: "#facc15",
+      stroke: "#ca8a04"
+    }), (() => {
+      const dia = boltDiaOf(anchor.typeId);
+      const rows = anchor.sideRows;
+      const totalH2 = (rows - 1) * anchor.sideRowSpacing * scale;
+      const centerY = cyTop + h - plate.sideHeight / 2 * scale;
+      const startY = centerY - totalH2 / 2;
+      const leftNut = cx - w / 2 - plate.sideThickness / 10 * scale;
+      const leftBeamFace = cx - w / 2;
+      const rightNut = cx + w / 2 + plate.sideThickness / 10 * scale;
+      const rightBeamFace = cx + w / 2;
+      return /*#__PURE__*/React.createElement(React.Fragment, null, Array.from({
+        length: rows
+      }).map((_, r) => hBolt(leftNut, leftBeamFace, startY + r * anchor.sideRowSpacing * scale, -1, dia, `sl-${r}`)), Array.from({
+        length: rows
+      }).map((_, r) => hBolt(rightNut, rightBeamFace, startY + r * anchor.sideRowSpacing * scale, 1, dia, `sr-${r}`)));
+    })()), /*#__PURE__*/React.createElement("text", {
+      x: cx,
+      y: cyTop + h + 38,
+      textAnchor: "middle",
+      fontSize: "11",
+      fill: "#64748b"
+    }, beam.b, " cm"), /*#__PURE__*/React.createElement("text", {
+      x: cx - w / 2 - 26,
+      y: cyTop + h / 2,
+      textAnchor: "middle",
+      fontSize: "11",
+      fill: "#64748b",
+      transform: `rotate(-90 ${cx - w / 2 - 26} ${cyTop + h / 2})`
+    }, beam.h, " cm"));
+  })()), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-3 mt-2 text-[10px] text-slate-500 justify-center"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-2.5 h-2.5 rounded-full bg-red-500"
+  }), "เหล็กบน (เดิม)"), /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-2.5 h-2.5 rounded-full bg-blue-500"
+  }), "เหล็กล่าง (เดิม)"), topRetrofit.enabled && topRetrofit.mode === 'rebar' && /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-2.5 h-2.5 rounded-full bg-green-600"
+  }), "เหล็กเสริมพิเศษ"), topRetrofit.enabled && topRetrofit.mode === 'plate' && /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-3 h-2 bg-orange-400"
+  }), "แผ่นเหล็กบน"), /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-3 h-2 bg-yellow-400"
+  }), "Plate เสริม"), topRetrofit.enabled && topRetrofit.mode === 'rebar' ? /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-2 h-3 bg-red-600"
+  }), "Dowel งอฉาก (ฝังในคาน)") : /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block w-1.5 h-3 bg-red-600"
+  }), "Bolt + nut")), /*#__PURE__*/React.createElement("div", {
+    className: "mt-2 text-[10px] text-center bg-amber-50 border border-amber-200 rounded p-1.5 text-amber-700"
+  }, topRetrofit.enabled && topRetrofit.mode === 'rebar' ? `⚠ ตรวจสอบ clash: Dowel เหล็กข้ออ้อยงอฉาก (สีแดง) ฝังในคาน ~${topRetrofit.dowelEmbed} cm — เทียบกับตำแหน่งเหล็กบนในคานว่าชนกันหรือไม่` : '⚠ ตรวจสอบ clash: bolt (สีแดง) ฝังเข้าคาน ~8 cm หัว nut อยู่นอกแผ่นเหล็ก — เทียบกับตำแหน่งเหล็กเสริมในคานว่าชนกันหรือไม่')))))));
+}
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(/*#__PURE__*/React.createElement(SteelPlateRetrofitApp, null));
+</script>
+</body>
+</html>

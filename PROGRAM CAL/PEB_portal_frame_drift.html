@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEB Portal Frame — Column Design + Wind Drift (AISC DG25) · kg·cm·ksc</title>
+<style>
+  :root{
+    --ink:#1a1d21; --paper:#f7f5ef; --line:#c9c3b4; --line2:#e4dfd2;
+    --accent:#1f5c4d; --accent2:#8a4b1f; --warn:#9a2a2a; --ok:#1f6b3a; --blue:#2b4b6f;
+    --mono:'Courier New',ui-monospace,monospace;
+    --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;}
+  header{background:var(--ink);color:#f7f5ef;padding:20px 26px;border-bottom:4px solid var(--accent);}
+  header h1{margin:0;font-size:20px;letter-spacing:.4px;font-weight:600;}
+  header .sub{font-size:12px;opacity:.75;margin-top:3px;font-family:var(--mono);}
+  .wrap{display:grid;grid-template-columns:380px 1fr;gap:0;min-height:calc(100vh - 70px);}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr;}}
+  .panel{background:#fff;border-right:1px solid var(--line);padding:20px;overflow-y:auto;}
+  .out{padding:24px 30px;overflow-y:auto;}
+  fieldset{border:1px solid var(--line);border-radius:5px;padding:12px 14px;margin:0 0 16px;}
+  legend{font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);padding:0 6px;}
+  fieldset.wind legend{color:var(--blue);}
+  label{display:block;font-size:12px;margin:8px 0 3px;font-weight:500;}
+  input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:4px;font-family:var(--mono);font-size:13px;background:#fdfdfb;}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent);}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .hint{font-size:11px;color:#6d6858;margin-top:3px;line-height:1.35;}
+  button{width:100%;margin-top:6px;padding:11px;background:var(--accent);color:#fff;border:0;border-radius:5px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.4px;}
+  button:hover{background:#164539;}
+  .btn2{background:#5a5344;margin-top:8px;} .btn2:hover{background:#433e33;}
+  h2.rep{font-size:16px;border-bottom:2px solid var(--ink);padding-bottom:5px;margin:26px 0 12px;color:var(--ink);}
+  h3.rep{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent2);margin:20px 0 8px;border-left:3px solid var(--accent2);padding-left:8px;}
+  h3.rep.blue{color:var(--blue);border-left-color:var(--blue);}
+  .eq{font-family:var(--mono);font-size:13px;background:#f2efe6;border:1px solid var(--line2);border-left:3px solid var(--accent);padding:8px 12px;margin:6px 0;border-radius:3px;white-space:pre-wrap;overflow-x:auto;}
+  .eq.blue{border-left-color:var(--blue);}
+  .step{margin:4px 0 14px;} .step .desc{font-size:13px;margin-bottom:2px;}
+  table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:12.5px;}
+  th,td{border:1px solid var(--line);padding:5px 8px;text-align:right;font-family:var(--mono);}
+  th{background:var(--ink);color:#fff;font-family:var(--sans);font-weight:600;text-align:center;}
+  td.lbl{text-align:left;font-family:var(--sans);font-weight:500;}
+  .verdict{padding:12px 16px;border-radius:6px;margin:14px 0;font-weight:600;font-size:15px;}
+  .pass{background:#e5f2e9;border:1px solid var(--ok);color:var(--ok);}
+  .fail{background:#f7e6e6;border:1px solid var(--warn);color:var(--warn);}
+  .ratio{font-family:var(--mono);font-weight:700;}
+  .placeholder{color:#8a8577;font-style:italic;padding:40px;text-align:center;}
+  .note{background:#fbf6ea;border:1px solid #e0d3a8;border-radius:5px;padding:10px 14px;font-size:12.5px;margin:10px 0;}
+  .note b{color:var(--accent2);}
+  .note.blue{background:#eef3f8;border-color:#b8cadd;} .note.blue b{color:var(--blue);}
+  .foot{font-size:11px;color:#8a8577;border-top:1px solid var(--line);margin-top:30px;padding-top:12px;font-family:var(--mono);}
+  svg{background:#fff;border:1px solid var(--line);border-radius:5px;}
+  .flag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:600;font-family:var(--sans);}
+  .flag.g{background:#e5f2e9;color:var(--ok);} .flag.r{background:#f7e6e6;color:var(--warn);} .flag.y{background:#fbf3dd;color:#8a6d1f;}
+  .unit{color:#8a4b1f;font-weight:600;}
+  .tabs{display:flex;gap:4px;margin-bottom:14px;}
+  .tab{flex:1;text-align:center;padding:7px;border:1px solid var(--line);border-radius:5px 5px 0 0;cursor:pointer;font-size:12px;font-weight:600;background:#efece3;}
+  .tab.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+</style>
+</head>
+<body>
+<header>
+  <h1>PEB Portal Frame — Column Design + Wind Drift</h1>
+  <div class="sub">AISC DG25 (web-tapered) · Direct Stiffness frame analysis · หน่วย kg · cm · ksc · Offline</div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <fieldset>
+      <legend>แรงกระทำที่หัวเสา (Column design)</legend>
+      <label>Mu — Moment ที่ knee <span class="unit">(kg·m)</span></label>
+      <input id="Mu" type="number" value="18000" step="100">
+      <label>Pu — Axial ลงหัวเสา <span class="unit">(kg)</span></label>
+      <input id="Pu" type="number" value="12000" step="100">
+      <label>Vu — Shear ที่หัวเสา <span class="unit">(kg)</span></label>
+      <input id="Vu" type="number" value="6000" step="100">
+    </fieldset>
+
+    <fieldset>
+      <legend>เรขาคณิตเสา taper — cm</legend>
+      <label>H — ความสูงเสา (eave) <span class="unit">(cm)</span></label>
+      <input id="H" type="number" value="600" step="10">
+      <div class="row">
+        <div><label>d_knee <span class="unit">(cm)</span></label><input id="dknee" type="number" value="60" step="1"></div>
+        <div><label>d_base/d_knee</label><input id="dr" type="number" value="0.40" step="0.05"></div>
+      </div>
+      <div class="hint">Default depth ratio: <b>0.30–0.40 (pinned)</b>, <b>0.50–0.60 (fixed)</b>.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>หน้าตัด plate เสา — cm</legend>
+      <div class="row">
+        <div><label>b_f <span class="unit">(cm)</span></label><input id="bf" type="number" value="20" step="0.5"></div>
+        <div><label>t_f <span class="unit">(cm)</span></label><input id="tf" type="number" value="1.2" step="0.1"></div>
+      </div>
+      <label>t_w <span class="unit">(cm)</span></label>
+      <input id="tw" type="number" value="0.6" step="0.1">
+      <div class="hint">ปีกคงที่ตลอดความสูง; เฉพาะ web depth เรียวลง.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>ฐานเสา & วัสดุ</legend>
+      <label>เงื่อนไขฐาน</label>
+      <select id="base">
+        <option value="pin">Pinned</option>
+        <option value="fix">Fixed</option>
+        <option value="spring" selected>Rotational spring</option>
+      </select>
+      <label>k_θ — Rotational stiffness <span class="unit">(kg·m/rad)</span></label>
+      <input id="ktheta" type="number" value="2000000" step="10000">
+      <div class="hint">ใช้ทั้งใน column design และช่วยต้าน sidesway ในการวิเคราะห์ drift.</div>
+      <label>Grade — Fy <span class="unit">(ksc)</span></label>
+      <select id="grade">
+        <option value="2400">SS400 / A36 — 2400</option>
+        <option value="2500">SM490 — 2500</option>
+        <option value="3500" selected>A572 Gr.50 — 3500</option>
+        <option value="4600">A572 Gr.65 — 4600</option>
+      </select>
+      <label>E — Modulus <span class="unit">(ksc)</span></label>
+      <input id="E" type="number" value="2040000" step="10000">
+      <label>L_b — Unbraced length ปีกอัด <span class="unit">(cm)</span></label>
+      <input id="Lb" type="number" value="600" step="10">
+    </fieldset>
+
+    <fieldset class="wind">
+      <legend>แรงลม & Drift (Portal frame)</legend>
+      <label>Span — ระยะห่างเสา (center-center) <span class="unit">(cm)</span></label>
+      <input id="span" type="number" value="1800" step="10">
+      <label>Rise — ความสูงจั่วเหนือ eave <span class="unit">(cm)</span></label>
+      <input id="rise" type="number" value="180" step="10">
+      <div class="hint">Rise = 0 คือหลังคาแบน. Apex อยู่กึ่งกลาง span.</div>
+      <div class="row">
+        <div><label>w ลมเสาซ้าย <span class="unit">(kg/m)</span></label><input id="wL" type="number" value="150" step="5"></div>
+        <div><label>w ลมเสาขวา <span class="unit">(kg/m)</span></label><input id="wR" type="number" value="-90" step="5"></div>
+      </div>
+      <div class="hint">+ = ดันเข้าหาเฟรม (→). windward ปกติ +, leeward (suction) ใส่ค่าลบเพื่อดูดออก. หน่วย kg/m ต่อความสูงเสา.</div>
+      <label>หน้าตัดคาน rafter (I เฉลี่ย) — ใช้ค่าเสาที่ knee?</label>
+      <select id="beamMode">
+        <option value="knee" selected>ใช้หน้าตัดเสาที่ knee เป็นคาน</option>
+        <option value="custom">กำหนด I คานเอง</option>
+      </select>
+      <label>I_beam (ถ้ากำหนดเอง) <span class="unit">(cm⁴)</span></label>
+      <input id="Ibeam" type="number" value="50000" step="1000" disabled>
+      <div class="row">
+        <div><label>จำนวน segment/เสา</label><input id="nseg" type="number" value="8" step="1" min="2" max="20"></div>
+        <div><label>เกณฑ์ drift = H/</label><input id="driftLim" type="number" value="180" step="10"></div>
+      </div>
+      <div class="hint">เกณฑ์ทั่วไป: metal building H/180 · มี cladding เปราะ H/240–H/400.</div>
+    </fieldset>
+
+    <button onclick="run()">▶ คำนวณ (ออกแบบเสา + ตรวจ drift)</button>
+    <button class="btn2" onclick="window.print()">🖨 พิมพ์ / บันทึก PDF</button>
+  </div>
+
+  <div class="out" id="out">
+    <div class="placeholder">กรอกค่าทางซ้ายแล้วกด "คำนวณ"<br>
+    โปรแกรมจะ (1) ออกแบบหน้าตัดเสา taper ตาม AISC DG25 และ<br>
+    (2) วิเคราะห์ portal frame ทั้งหมดด้วย direct stiffness method<br>
+    เพื่อหา lateral drift จากแรงลม พร้อมแสดงรายการคำนวณ<br>
+    หน่วยทั้งหมด: kg · cm · ksc (kg/cm²) · Moment kg·m</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   PEB Portal Frame calculator — internal units kg, cm, ksc(kg/cm2)
+   Part A: web-tapered column design (AISC DG25 / 360 Ch.F,E,H)
+   Part B: lateral wind drift via 2D direct stiffness method
+           - each tapered column split into N stepped-prismatic segments
+           - rafters (two halves) connect eaves to apex
+           - base = rotational spring k_theta (or pin/fix)
+           - wind = distributed lateral load on columns (kg/m), left & right
+   ============================================================================ */
+
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value);
+const f2=x=>Number(x).toFixed(2), f0=x=>Number(x).toFixed(0), f1=x=>Number(x).toFixed(1);
+const f3=x=>Number(x).toFixed(3), f4=x=>Number(x).toFixed(4);
+const sep=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:0});
+const sep1=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:1});
+
+/* ---------- section properties at web depth d (cm), flanges bf×tf constant ---------- */
+function sectionProps(d,bf,tf,tw){
+  const hw=d-2*tf, Aw=hw*tw, Af=bf*tf, A=2*Af+Aw;
+  const Iweb=tw*Math.pow(hw,3)/12, dfc=(d-tf)/2;
+  const Iflg=2*(bf*Math.pow(tf,3)/12+Af*dfc*dfc), Ix=Iweb+Iflg;
+  const Sx=Ix/(d/2), Zx=bf*tf*(d-tf)+tw*hw*hw/4;
+  const Iy=2*(tf*Math.pow(bf,3)/12)+hw*Math.pow(tw,3)/12;
+  const ry=Math.sqrt(Iy/A), rx=Math.sqrt(Ix/A);
+  const J=(2*bf*Math.pow(tf,3)+hw*Math.pow(tw,3))/3, ho=d-tf, Cw=Iy*ho*ho/4;
+  const rts=Math.sqrt(Math.sqrt(Iy*Cw)/Sx);
+  return {d,hw,Aw,Af,A,Ix,Sx,Zx,Iy,ry,rx,J,ho,Cw,rts};
+}
+function braced_K(a,b){return (3*a*b+1.4*(a+b)+0.64)/(3*a*b+2.0*(a+b)+1.28);}
+
+/* ---------- 2D frame element stiffness (local), transform, solver ---------- */
+function beamK(E,A,I,L){const EA=E*A/L,EI=E*I;return[
+  [EA,0,0,-EA,0,0],
+  [0,12*EI/L**3,6*EI/L**2,0,-12*EI/L**3,6*EI/L**2],
+  [0,6*EI/L**2,4*EI/L,0,-6*EI/L**2,2*EI/L],
+  [-EA,0,0,EA,0,0],
+  [0,-12*EI/L**3,-6*EI/L**2,0,12*EI/L**3,-6*EI/L**2],
+  [0,6*EI/L**2,2*EI/L,0,-6*EI/L**2,4*EI/L]];}
+function mT(M){const r=M.length,c=M[0].length,R=[];for(let j=0;j<c;j++){R[j]=[];for(let i=0;i<r;i++)R[j][i]=M[i][j];}return R;}
+function mm(A,B){const r=A.length,c=B[0].length,n=B.length,R=[];for(let i=0;i<r;i++){R[i]=[];for(let j=0;j<c;j++){let s=0;for(let k=0;k<n;k++)s+=A[i][k]*B[k][j];R[i][j]=s;}}return R;}
+function transform(k,c,s){const T=[[c,s,0,0,0,0],[-s,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,s,0],[0,0,0,-s,c,0],[0,0,0,0,0,1]];return mm(mm(mT(T),k),T);}
+function solve(A,b){const n=A.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const pv=M[c][c];if(Math.abs(pv)<1e-30)continue;for(let j=c;j<=n;j++)M[c][j]/=pv;for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];for(let j=c;j<=n;j++)M[r][j]-=f*M[c][j];}}return M.map(r=>r[n]);}
+
+function run(){
+  /* ---------- read inputs -> internal kg,cm,ksc ---------- */
+  const Mu=num('Mu')*100, Pu=num('Pu'), Vu=num('Vu');   // kg·m->kg·cm ; kg
+  const H=num('H'), dknee=num('dknee'), dr=num('dr');
+  const bf=num('bf'), tf=num('tf'), tw=num('tw');
+  const base=$('base').value, kth=num('ktheta')*100;    // kg·m/rad -> kg·cm/rad
+  const Fy=num('grade'), E=num('E'), Lb=num('Lb');
+  const dbase=dr*dknee;
+  const phib=0.9,phic=0.9,phiv=0.9;
+  const kgm=x=>sep(x/100);
+
+  /* ================= PART A: COLUMN DESIGN ================= */
+  const slope=(dknee-dbase)/H, slopeInv=slope>0?1/slope:Infinity;
+  let slopeFlag='g',slopeMsg='OK — taper อยู่ในเกณฑ์ (1:6 ถึง 1:10)';
+  if(slopeInv<6){slopeFlag='r';slopeMsg='WARNING — taper ชันกว่า 1:6 ต้องตรวจ local flange bending';}
+  else if(slopeInv>12){slopeFlag='y';slopeMsg='NOTE — taper ราบมาก (>1:12) เกือบ prismatic';}
+
+  const sTop=sectionProps(dknee,bf,tf,tw), sBot=sectionProps(dbase,bf,tf,tw);
+
+  let Gbase,baseTxt;
+  if(base==='pin'){Gbase=10;baseTxt='Pinned (G≈10)';}
+  else if(base==='fix'){Gbase=1;baseTxt='Fixed (G≈1)';}
+  else{Gbase=6*E*sBot.Ix/(H*kth);baseTxt='Spring k_θ='+sep(kth/100)+' kg·m/rad → G='+f2(Gbase);}
+  const K=braced_K(10,Gbase), KLr=K*H/sTop.ry;
+
+  const lam_f=(bf/2)/tf, lam_pf=0.38*Math.sqrt(E/Fy), lam_rf=Math.sqrt(E/Fy);
+  const hw=sTop.hw, lam_w=hw/tw, lam_pw=3.76*Math.sqrt(E/Fy), lam_rw=5.70*Math.sqrt(E/Fy);
+  const flangeClass=lam_f<=lam_pf?'compact':(lam_f<=lam_rf?'noncompact':'slender');
+  const webClass=lam_w<=lam_pw?'compact':(lam_w<=lam_rw?'noncompact':'slender');
+
+  const Mp=Fy*sTop.Zx, Lp=1.76*sTop.ry*Math.sqrt(E/Fy), c=1.0;
+  const sq=Math.sqrt(Math.pow(sTop.J*c/(sTop.Sx*sTop.ho),2)+6.76*Math.pow(0.7*Fy/E,2));
+  const Lr=1.95*sTop.rts*(E/(0.7*Fy))*Math.sqrt(sTop.J*c/(sTop.Sx*sTop.ho)+sq);
+
+  let Mbase;
+  if(base==='pin')Mbase=0; else if(base==='fix')Mbase=-0.5*Mu;
+  else{const cs=4*E*sBot.Ix/H;Mbase=-(kth/(kth+cs))*0.5*Mu;}
+  const Mmax=Math.abs(Mu),MA=Math.abs(.75*Mu+.25*Mbase),MB=Math.abs(.5*Mu+.5*Mbase),MC=Math.abs(.25*Mu+.75*Mbase);
+  const Cb=Math.min(3,12.5*Mmax/(2.5*Mmax+3*MA+4*MB+3*MC));
+
+  let Mn,ltbState;
+  if(Lb<=Lp){Mn=Mp;ltbState='Lb ≤ Lp → yielding (Mn=Mp)';}
+  else if(Lb<=Lr){Mn=Math.min(Cb*(Mp-(Mp-0.7*Fy*sTop.Sx)*((Lb-Lp)/(Lr-Lp))),Mp);ltbState='Lp<Lb≤Lr → inelastic LTB';}
+  else{const Fcr=(Cb*Math.PI**2*E/Math.pow(Lb/sTop.rts,2))*Math.sqrt(1+0.078*(sTop.J*c/(sTop.Sx*sTop.ho))*Math.pow(Lb/sTop.rts,2));Mn=Math.min(Fcr*sTop.Sx,Mp);ltbState='Lb>Lr → elastic LTB';}
+  const phiMn=phib*Mn;
+
+  const Fe=Math.PI**2*E/KLr**2;
+  let Fcr; if(Fy/Fe<=2.25)Fcr=Math.pow(0.658,Fy/Fe)*Fy; else Fcr=0.877*Fe;
+  const Pn=Fcr*sBot.A, phiPn=phic*Pn;
+  const Vn=0.6*Fy*(sBot.d*tw)*1.0, phiVn=phiv*Vn;
+
+  const pr=Pu/phiPn; let inter,interEq;
+  if(pr>=0.2){inter=pr+(8/9)*(Mu/phiMn);interEq='Pr/φPn + (8/9)(Mr/φMn)';}
+  else{inter=pr/2+(Mu/phiMn);interEq='Pr/(2φPn) + (Mr/φMn)';}
+  const okA=inter<=1.0;
+
+  /* ================= PART B: WIND DRIFT (direct stiffness) ================= */
+  const span=num('span'), rise=num('rise');
+  const wL=num('wL')*1e-2;  // kg/m -> kg/cm  (1 kg/m = 0.01 kg/cm)
+  const wR=num('wR')*1e-2;
+  const nseg=Math.max(2,Math.min(20,Math.round(num('nseg'))));
+  const driftLim=num('driftLim');
+  const beamMode=$('beamMode').value;
+  const Ibeam = beamMode==='custom'? num('Ibeam') : sTop.Ix;
+  const Abeam = beamMode==='custom'? sTop.A : sTop.A;
+
+  // depth as function of height y (0=base, H=knee): linear taper
+  const depthAt=y=>dbase+(dknee-dbase)*(y/H);
+
+  /* Build nodes.
+     Left column: nodes 0..nseg (0=base, nseg=left eave)
+     Right column: mirror. Apex node at top center.
+     Node indexing:
+       L base = 0, up to L eave = nseg
+       R base, up to R eave
+       apex
+  */
+  const nodes=[]; // {x,y}
+  // left column nodes
+  const Lidx=[]; for(let i=0;i<=nseg;i++){nodes.push({x:0,y:H*i/nseg});Lidx.push(nodes.length-1);}
+  // right column nodes
+  const Ridx=[]; for(let i=0;i<=nseg;i++){nodes.push({x:span,y:H*i/nseg});Ridx.push(nodes.length-1);}
+  // apex
+  nodes.push({x:span/2,y:H+rise}); const apex=nodes.length-1;
+  const nN=nodes.length, ndof=nN*3;
+
+  // elements
+  const elems=[];
+  // column segments (each = prismatic with avg depth of its ends)
+  function addCol(idxArr){
+    for(let i=0;i<nseg;i++){
+      const y1=nodes[idxArr[i]].y, y2=nodes[idxArr[i+1]].y;
+      const dseg=depthAt((y1+y2)/2);
+      const sp=sectionProps(dseg,bf,tf,tw);
+      elems.push({nodes:[idxArr[i],idxArr[i+1]],E,A:sp.A,I:sp.Ix,tag:'col'});
+    }
+  }
+  addCol(Lidx); addCol(Ridx);
+  // rafters: left-eave -> apex, apex -> right-eave
+  elems.push({nodes:[Lidx[nseg],apex],E,A:Abeam,I:Ibeam,tag:'beam'});
+  elems.push({nodes:[apex,Ridx[nseg]],E,A:Abeam,I:Ibeam,tag:'beam'});
+
+  // assemble global K
+  let Kg=Array.from({length:ndof},()=>Array(ndof).fill(0));
+  for(const e of elems){
+    const [n1,n2]=e.nodes;
+    const dx=nodes[n2].x-nodes[n1].x, dy=nodes[n2].y-nodes[n1].y;
+    const L=Math.hypot(dx,dy), cc=dx/L, ss=dy/L;
+    const kg=transform(beamK(e.E,e.A,e.I,L),cc,ss);
+    const map=[n1*3,n1*3+1,n1*3+2,n2*3,n2*3+1,n2*3+2];
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++)Kg[map[i]][map[j]]+=kg[i][j];
+    e._L=L;
+  }
+  // base rotational springs (spring case) — added to theta DOF of base nodes
+  if(base==='spring'){
+    Kg[Lidx[0]*3+2][Lidx[0]*3+2]+=kth;
+    Kg[Ridx[0]*3+2][Ridx[0]*3+2]+=kth;
+  }
+
+  // load vector: distributed lateral (global-x) UDL on each column segment
+  let F=Array(ndof).fill(0);
+  function applyColWind(idxArr,w){
+    for(let i=0;i<nseg;i++){
+      const L=H/nseg;
+      // global horizontal UDL on a vertical member -> transverse load
+      // equiv nodal: shear w L/2 each end (global x), FEM moments ±wL^2/12
+      F[idxArr[i]*3+0]+=w*L/2;
+      F[idxArr[i+1]*3+0]+=w*L/2;
+      // moment sign: for vertical member (local x = +y), positive global-x load
+      F[idxArr[i]*3+2]+= w*L*L/12;
+      F[idxArr[i+1]*3+2]+= -w*L*L/12;
+    }
+  }
+  applyColWind(Lidx,wL); applyColWind(Ridx,wR);
+
+  // BCs: base translations fixed. rotation: pin->free, fix->fixed, spring->free(+spring)
+  const fixedDofs=new Set();
+  [Lidx[0],Ridx[0]].forEach(nb=>{
+    fixedDofs.add(nb*3+0); fixedDofs.add(nb*3+1); // u,v fixed
+    if(base==='fix') fixedDofs.add(nb*3+2);       // theta fixed
+  });
+  const free=[...Array(ndof).keys()].filter(i=>!fixedDofs.has(i));
+  const Kff=free.map(i=>free.map(j=>Kg[i][j]));
+  const Ff=free.map(i=>F[i]);
+  const df=solve(Kff,Ff);
+  const D=Array(ndof).fill(0); free.forEach((idx,k)=>D[idx]=df[k]);
+
+  const driftL=D[Lidx[nseg]*3+0], driftR=D[Ridx[nseg]*3+0];
+  const driftMax=Math.max(Math.abs(driftL),Math.abs(driftR));
+  const apexU=D[apex*3+0], apexV=D[apex*3+1];
+  const allowable=H/driftLim;
+  const okB=driftMax<=allowable;
+  const totalH=Math.abs((wL+wR>=0? (wL*H+wR*H):(wL*H+wR*H))); // net base shear approx
+  const Hnet=(wL+wR)*H;
+
+  /* ================= REPORT ================= */
+  let R='';
+  R+=`<h2 class="rep">PART A — ออกแบบหน้าตัดเสา Web-Tapered (AISC DG25)</h2>`;
+
+  R+=`<h3 class="rep">A1. Taper</h3>
+  <div class="eq">d_base = ${f2(dr)}×${f1(dknee)} = ${f1(dbase)} cm ; slope = ${f4(slope)} → 1:${slopeInv===Infinity?'∞':f2(slopeInv)}</div>
+  <span class="flag ${slopeFlag}">${slopeMsg}</span>`;
+
+  R+=`<h3 class="rep">A2. คุณสมบัติหน้าตัด (ปีก ${f1(bf)}×${f2(tf)}, t_w=${f2(tw)} cm)</h3>
+  <table><tr><th>Prop</th><th>Knee d=${f1(dknee)}</th><th>Base d=${f1(dbase)}</th><th>Unit</th></tr>
+  <tr><td class="lbl">A</td><td>${f1(sTop.A)}</td><td>${f1(sBot.A)}</td><td>cm²</td></tr>
+  <tr><td class="lbl">I_x</td><td>${sep(sTop.Ix)}</td><td>${sep(sBot.Ix)}</td><td>cm⁴</td></tr>
+  <tr><td class="lbl">S_x</td><td>${sep(sTop.Sx)}</td><td>${sep(sBot.Sx)}</td><td>cm³</td></tr>
+  <tr><td class="lbl">Z_x</td><td>${sep(sTop.Zx)}</td><td>${sep(sBot.Zx)}</td><td>cm³</td></tr>
+  <tr><td class="lbl">r_y</td><td>${f2(sTop.ry)}</td><td>${f2(sBot.ry)}</td><td>cm</td></tr>
+  <tr><td class="lbl">J</td><td>${f1(sTop.J)}</td><td>${f1(sBot.J)}</td><td>cm⁴</td></tr>
+  <tr><td class="lbl">r_ts</td><td>${f2(sTop.rts)}</td><td>${f2(sBot.rts)}</td><td>cm</td></tr></table>`;
+
+  R+=`<h3 class="rep">A3. Compactness (knee)</h3>
+  <div class="eq">λ_f=${f2(lam_f)} vs λ_pf=${f2(lam_pf)} → ${flangeClass}
+λ_w=${f2(lam_w)} vs λ_pw=${f2(lam_pw)} → ${webClass}</div>
+  ${webClass!=='compact'?'<span class="flag y">Web ไม่ compact — พิจารณา R_pg หรือเพิ่ม t_w / stiffener</span>':''}`;
+
+  R+=`<h3 class="rep">A4. Effective length K</h3>
+  <div class="eq">${baseTxt} ; G_top=10 → K=${f3(K)} ; KL/r_y=${f2(KLr)}</div>`;
+
+  R+=`<h3 class="rep">A5. φP_n (small end)</h3>
+  <div class="eq">F_e=${sep1(Fe)} ksc ; F_cr=${sep1(Fcr)} ksc
+P_n=${sep1(Fcr)}×${f1(sBot.A)}=${sep(Pn)} kg ; φP_n=<b>${sep(phiPn)} kg</b></div>`;
+
+  R+=`<h3 class="rep">A6. φM_n & LTB (knee)</h3>
+  <div class="eq">M_p=${kgm(Mp)} kg·m ; L_p=${f1(Lp)} , L_r=${f1(Lr)} , L_b=${f0(Lb)} cm
+C_b=${f3(Cb)} ; ${ltbState}
+M_n=${kgm(Mn)} kg·m ; φM_n=<b>${kgm(phiMn)} kg·m</b></div>`;
+
+  R+=`<h3 class="rep">A7. φV_n & Interaction H1-1</h3>
+  <div class="eq">φV_n=${sep(phiVn)} kg (V_u=${sep(Vu)} → ${Vu<=phiVn?'OK':'NG'})
+P_r/φP_n=${f3(pr)} ${pr>=0.2?'≥0.2 (H1-1a)':'<0.2 (H1-1b)'}
+${interEq} = <span class="ratio">${f3(inter)}</span></div>
+  <div class="verdict ${okA?'pass':'fail'}">${okA?'✔ เสาผ่าน':'✘ เสาไม่ผ่าน'} — Interaction=${f3(inter)} ${okA?'≤1.00':'>1.00'}</div>`;
+
+  /* ---------- PART B report ---------- */
+  R+=`<h2 class="rep">PART B — ตรวจสอบ Lateral Drift จากแรงลม (Direct Stiffness)</h2>`;
+
+  R+=`<h3 class="rep blue">B1. แบบจำลองโครงข้อแข็ง (Portal frame)</h3>
+  <div class="note blue"><b>วิธีวิเคราะห์:</b> Direct Stiffness Method 2D (3 DOF/node: u, v, θ). 
+  เสา taper แต่ละต้นถูกแบ่งเป็น <b>${nseg} segment</b> (stepped-prismatic) โดยแต่ละ segment ใช้ I_x ที่ความลึกเฉลี่ยของช่วงนั้น 
+  จึงจับ stiffness ที่เปลี่ยนตามความลึกของ web ได้. คาน rafter สองท่อน (eave→apex→eave) ทำหน้าที่ผูกหัวเสาสองต้นเข้าด้วยกัน 
+  ถ่าย shear และ moment ข้ามไปเสาอีกฝั่ง. ฐานเป็น ${base==='spring'?'rotational spring k_θ ที่ช่วยต้านการหมุน/โยกตัว':(base==='fix'?'fixed':'pinned')}.</div>
+  <div class="eq blue">Geometry: span=${f0(span)} cm , H_eave=${f0(H)} cm , rise=${f0(rise)} cm (apex สูง ${f0(H+rise)} cm)
+Nodes รวม=${nN} , DOF รวม=${ndof} , elements=${elems.length}
+I คาน rafter = ${sep(Ibeam)} cm⁴ ${beamMode==='knee'?'(= I_x เสาที่ knee)':'(กำหนดเอง)'}
+k_θ ฐาน = ${base==='spring'?sep(kth/100)+' kg·m/rad':(base==='fix'?'∞ (fixed)':'0 (pinned)')}</div>`;
+
+  R+=`<h3 class="rep blue">B2. แรงลม (นำเข้าเป็น distributed load บนเสา)</h3>
+  <div class="eq blue">w ซ้าย = ${f1(wL*100)} kg/m (${wL>=0?'ดันเข้า →':'ดูดออก ←'}) , w ขวา = ${f1(wR*100)} kg/m
+แรงลัพธ์แนวราบสุทธิ H_net = (w_L + w_R)·H = (${f1(wL*100)}${wR>=0?'+':''}${f1(wR*100)})×${f0(H/100)} = ${sep1(Hnet)} kg
+แต่ละ segment รับ UDL แปลงเป็น nodal: F = wL_seg/2 ต่อปลาย, FEM moment = ±wL_seg²/12</div>`;
+
+  R+=`<h3 class="rep blue">B3. ผลการวิเคราะห์ — Drift</h3>
+  <table><tr><th>ตำแหน่ง</th><th>u (แนวราบ)</th><th>หมายเหตุ</th></tr>
+  <tr><td class="lbl">หัวเสาซ้าย (eave L)</td><td>${f3(driftL)} cm</td><td>= ${f2(driftL*10)} mm</td></tr>
+  <tr><td class="lbl">หัวเสาขวา (eave R)</td><td>${f3(driftR)} cm</td><td>= ${f2(driftR*10)} mm</td></tr>
+  <tr><td class="lbl">Apex (ยอดจั่ว) u</td><td>${f3(apexU)} cm</td><td>แนวราบ</td></tr>
+  <tr><td class="lbl">Apex (ยอดจั่ว) v</td><td>${f3(apexV)} cm</td><td>แนวดิ่ง</td></tr>
+  </table>
+  <div class="note blue">หัวเสาทั้งสองโยกใกล้เคียงกันเพราะคาน rafter (แกน axial แข็ง) ผูกไว้ — 
+  แรงลมที่ลงเสาต้นเดียวจึงถูกถ่ายผ่านคานไปให้เสาอีกต้นช่วยรับ (frame action).</div>`;
+
+  R+=`<h3 class="rep blue">B4. ตรวจสอบเกณฑ์</h3>
+  <div class="eq blue">Drift สูงสุด Δ = ${f3(driftMax)} cm = ${f2(driftMax*10)} mm
+เกณฑ์ยอมให้ Δ_allow = H/${f0(driftLim)} = ${f0(H)}/${f0(driftLim)} = ${f3(allowable)} cm = ${f2(allowable*10)} mm
+อัตราส่วน Δ/Δ_allow = ${f3(driftMax/allowable)}
+Drift index = H/${f0(H/driftMax)} </div>
+  <div class="verdict ${okB?'pass':'fail'}">
+  ${okB?'✔ Drift ผ่าน':'✘ Drift ไม่ผ่าน'} — Δ=${f2(driftMax*10)} mm ${okB?'≤':'>'} Δ_allow=${f2(allowable*10)} mm (H/${f0(driftLim)})
+  ${okB?'':' → เพิ่ม k_θ ที่ฐาน, เพิ่ม d_knee/I เสา, หรือเพิ่ม I คาน'}</div>`;
+
+  R+=`<h3 class="rep blue">B5. รูปการโยกตัว (scaled, ขยาย)</h3>`+drawFrame(nodes,elems,D,Lidx,Ridx,apex,nseg);
+
+  R+=`<div class="note blue"><b>บทบาทของ stiffness แต่ละส่วนต่อการต้าน drift:</b><br>
+  • <b>k_θ ที่ฐานเสา</b> — ยิ่งสูง ยิ่งลด drift มาก (เปลี่ยนพฤติกรรมจาก pin ไปหา fixed). ลองปรับดูผลได้ทันที.<br>
+  • <b>I เสา (taper)</b> — segment ล่างที่ลึกน้อย (base) จะอ่อนกว่า; การเพิ่ม d_base ช่วย drift โดยตรง.<br>
+  • <b>I คาน rafter</b> — คานแข็งช่วย distribute moment ไปเสาทั้งสอง ทำให้เฟรมทำงานร่วมกัน (portal action) และลด drift.<br>
+  • ผลนี้เป็น first-order elastic. สำหรับ P-Δ (second-order) ต้องคูณ amplification B2 หรือทำ 2nd-order analysis เพิ่ม.</div>`;
+
+  R+=`<div class="foot">Direct Stiffness 2D · เสา taper แบ่ง ${nseg} segments · ฐาน ${base} · AISC DG25 (Part A) · หน่วย kg·cm·ksc · ผลเป็น preliminary — วิศวกรผู้ออกแบบต้องตรวจสอบ.</div>`;
+
+  $('out').innerHTML=R;
+}
+
+/* ---------- deformed-shape drawing ---------- */
+function drawFrame(nodes,elems,D,Lidx,Ridx,apex,nseg){
+  const W=640,Ht=380,pad=40;
+  const xs=nodes.map(n=>n.x), ys=nodes.map(n=>n.y);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const sx=(W-2*pad)/(xmax-xmin||1), sy=(Ht-2*pad)/(ymax-ymin||1);
+  const s=Math.min(sx,sy);
+  const X=x=>pad+(x-xmin)*s;
+  const Y=y=>Ht-pad-(y-ymin)*s; // flip
+  // amplify displacement for visibility
+  const dmax=Math.max(...D.filter((_,i)=>i%3!==2).map(Math.abs),1e-9);
+  const amp=(0.15*(xmax-xmin))/dmax;
+  let g='';
+  // undeformed (light) + deformed (accent)
+  for(const e of elems){
+    const [a,b]=e.nodes;
+    g+=`<line x1="${X(nodes[a].x)}" y1="${Y(nodes[a].y)}" x2="${X(nodes[b].x)}" y2="${Y(nodes[b].y)}" stroke="#cfc9ba" stroke-width="1.5"/>`;
+  }
+  for(const e of elems){
+    const [a,b]=e.nodes;
+    const ax=nodes[a].x+D[a*3]*amp, ay=nodes[a].y+D[a*3+1]*amp;
+    const bx=nodes[b].x+D[b*3]*amp, by=nodes[b].y+D[b*3+1]*amp;
+    const col=e.tag==='beam'?'#2b4b6f':'#1f5c4d';
+    g+=`<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(bx)}" y2="${Y(by)}" stroke="${col}" stroke-width="2.5"/>`;
+  }
+  // base supports
+  [Lidx[0],Ridx[0]].forEach(nb=>{
+    g+=`<polygon points="${X(nodes[nb].x)-7},${Y(nodes[nb].y)+12} ${X(nodes[nb].x)+7},${Y(nodes[nb].y)+12} ${X(nodes[nb].x)},${Y(nodes[nb].y)}" fill="none" stroke="#8a4b1f" stroke-width="1.5"/>`;
+  });
+  // wind arrows on left
+  for(let i=1;i<=4;i++){const yy=pad+(Ht-2*pad)*i/5;g+=`<line x1="12" y1="${yy}" x2="30" y2="${yy}" stroke="#2b4b6f" stroke-width="1.5" marker-end="url(#ah)"/>`;}
+  return `<svg viewBox="0 0 ${W} ${Ht}" width="100%" height="${Ht}">
+    <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2b4b6f"/></marker></defs>
+    ${g}
+    <text x="14" y="24" font-size="12" fill="#2b4b6f" font-family="monospace">Wind</text>
+    <text x="${W-140}" y="${Ht-10}" font-size="11" fill="#8a8577" font-family="monospace">— เดิม  — โยกตัว(×${f0(amp)})</text>
+  </svg>`;
+}
+
+/* ---------- toggles ---------- */
+$('base').addEventListener('change',e=>{
+  $('ktheta').disabled=e.target.value!=='spring';
+  $('dr').value=e.target.value==='fix'?0.55:(e.target.value==='pin'?0.35:0.40);
+});
+$('beamMode').addEventListener('change',e=>{$('Ibeam').disabled=e.target.value!=='custom';});
+</script>
+</body>
+</html>

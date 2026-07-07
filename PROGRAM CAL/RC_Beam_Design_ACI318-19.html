@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RC Beam Design (USD) — ACI318-19</title>
+<style>
+  :root{
+    --ink:#0f1b2d; --paper:#f5f2e9; --line:#c9c0ac; --line2:#e3ddcb;
+    --blue:#1a4f8a; --bluefill:#2563b6; --steel:#c0392b; --rebar:#1f5fbf;
+    --accent:#b8862a; --ok:#1a7a4c; --ng:#b02a1f; --shade:#ece4d2;
+    --mono:"SF Mono",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+    --serif:"Times New Roman",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink); font-family:var(--serif);
+    font-size:14px; line-height:1.5;
+    background-image:
+      linear-gradient(var(--line2) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line2) 1px,transparent 1px);
+    background-size:26px 26px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 20px 80px}
+
+  /* ---------- Top toolbar ---------- */
+  .toolbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    background:var(--ink); color:#f5f2e9;
+    padding:10px 14px; border-radius:8px; margin-bottom:16px;
+    box-shadow:0 3px 14px rgba(15,27,45,.28);
+  }
+  .toolbar .brand{font-weight:700;letter-spacing:.5px;font-size:15px;margin-right:auto;
+    display:flex;align-items:center;gap:10px}
+  .toolbar .brand small{font-weight:400;opacity:.7;font-size:11px;font-family:var(--mono)}
+  .btn{
+    font-family:var(--mono); font-size:12px; cursor:pointer;
+    border:1px solid #3a5170; background:#1b2b45; color:#eef2f8;
+    padding:7px 12px; border-radius:6px; transition:.12s;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:hover{background:#26558f;border-color:#4d7ac0}
+  .btn.primary{background:var(--bluefill);border-color:var(--bluefill)}
+  .btn.primary:hover{background:#2e72cf}
+  .btn.warn{background:#7a3520;border-color:#7a3520}
+  .btn.warn:hover{background:#93412a}
+  .btn svg{width:14px;height:14px;fill:currentColor}
+
+  /* ---------- Header card ---------- */
+  .titlecard{
+    background:#fff; border:1.5px solid var(--ink); border-radius:6px;
+    padding:0; margin-bottom:16px; overflow:hidden;
+  }
+  .titlecard .band{
+    background:var(--ink); color:#f5f2e9; padding:10px 16px;
+    font-size:15px; font-weight:700; letter-spacing:.4px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .titlecard .band small{font-family:var(--mono);font-weight:400;opacity:.75;font-size:11px}
+  .projgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .projgrid .f{border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:8px 12px}
+  .projgrid .f:nth-child(4n){border-right:none}
+  .projgrid label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.5px;
+    text-transform:uppercase;color:#7a7460;margin-bottom:3px}
+  .projgrid input{width:100%;border:none;background:transparent;font-family:var(--serif);
+    font-size:14px;color:var(--ink);outline:none;border-bottom:1px dashed transparent;padding:2px 0}
+  .projgrid input:focus{border-bottom-color:var(--blue)}
+
+  /* ---------- Layout ---------- */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media(max-width:920px){.cols{grid-template-columns:1fr}}
+
+  .panel{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;overflow:hidden}
+  .panel > h3{
+    margin:0; padding:8px 14px; font-size:13px; letter-spacing:.5px;
+    background:var(--shade); border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel > h3 .sec{font-family:var(--mono);font-weight:700;color:var(--blue);
+    background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:11px}
+  .panel > h3 .code{margin-left:auto;font-family:var(--mono);font-size:10px;
+    font-weight:400;color:#8a8266}
+  .panel .body{padding:12px 14px}
+
+  /* input rows */
+  .row{display:grid;grid-template-columns:1fr 92px 42px;gap:8px;align-items:center;
+    padding:3px 0;border-bottom:1px dotted var(--line2)}
+  .row:last-child{border-bottom:none}
+  .row label{font-size:13.5px}
+  .row .u{font-family:var(--mono);font-size:11px;color:#8a8266}
+  .row input,.row select{
+    font-family:var(--mono);font-size:13px;text-align:right;
+    border:1px solid var(--line);border-radius:4px;padding:5px 7px;background:#fffdf7;
+    color:var(--blue);font-weight:600;width:100%;outline:none;
+  }
+  .row select{text-align:left}
+  .row input:focus,.row select:focus{border-color:var(--blue);background:#fff;
+    box-shadow:0 0 0 2px rgba(26,79,138,.12)}
+  .subhdr{font-family:var(--mono);font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;
+    color:#8a8266;margin:10px 0 4px;border-bottom:1px solid var(--line2);padding-bottom:3px}
+
+  /* bar arrangement table */
+  table.bars{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+  table.bars th,table.bars td{border:1px solid var(--line2);padding:3px 5px;text-align:center}
+  table.bars th{background:var(--shade);font-family:var(--mono);font-size:10px;
+    letter-spacing:.4px;text-transform:uppercase;color:#6e6752;font-weight:600}
+  table.bars td.lbl{text-align:left;font-size:12px;background:#faf8f1}
+  table.bars input,table.bars select{width:100%;border:1px solid transparent;background:transparent;
+    font-family:var(--mono);font-size:12.5px;text-align:center;color:var(--blue);font-weight:600;
+    outline:none;border-radius:3px;padding:2px}
+  table.bars input:focus,table.bars select:focus{border-color:var(--blue);background:#fff}
+
+  /* ---------- section drawing ---------- */
+  .drawpanel{position:sticky;top:70px;z-index:10;max-height:calc(100vh - 90px);overflow:auto;
+    box-shadow:0 2px 12px rgba(15,27,45,.08)}
+  #sectionSVG{width:100%;max-width:380px;height:auto;background:#fff;display:block;margin:6px auto}
+  .legend{font-family:var(--mono);font-size:10.5px;color:#5a5445;padding:8px 14px;
+    border-top:1px solid var(--line2);display:flex;gap:16px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .swatch{width:11px;height:11px;border-radius:2px;display:inline-block}
+
+  /* ---------- results ---------- */
+  .result-sec{margin-bottom:18px}
+  .result-sec h4{
+    font-size:13.5px;margin:0 0 6px;padding:6px 12px;background:var(--ink);color:#f5f2e9;
+    border-radius:5px 5px 0 0;display:flex;align-items:center;gap:8px;letter-spacing:.3px;
+  }
+  .result-sec h4 .sec{font-family:var(--mono);background:rgba(255,255,255,.15);
+    padding:1px 6px;border-radius:3px;font-size:11px}
+  .result-sec h4 .code{margin-left:auto;font-family:var(--mono);font-size:10px;opacity:.7;font-weight:400}
+  .rbody{border:1px solid var(--line);border-top:none;border-radius:0 0 5px 5px;
+    background:#fff;padding:2px 0;overflow:hidden}
+  .line{display:grid;grid-template-columns:1fr auto;gap:10px;padding:4px 14px;
+    border-bottom:1px dotted var(--line2);align-items:baseline}
+  .line:last-child{border-bottom:none}
+  .line .desc{font-size:13px}
+  .line .desc .eq{font-family:var(--mono);font-size:11.5px;color:#6a6350}
+  .line .val{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right;white-space:nowrap}
+  .line .val u{ text-decoration:none;color:#8a8266;font-weight:400;font-size:11px;margin-left:3px}
+  .tag{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:3px;margin-left:6px}
+  .tag.ok{background:#e2f2e8;color:var(--ok);border:1px solid #b9dcc7}
+  .tag.ng{background:#f7e2df;color:var(--ng);border:1px solid #e6bcb6}
+  .tag.info{background:#e6eef8;color:var(--blue);border:1px solid #bcd0ec}
+  .note{background:#fbf7ea;border-left:3px solid var(--accent);padding:6px 12px;margin:6px 14px;
+    font-size:12px;color:#6a5c34;font-family:var(--serif)}
+  .mode-banner{padding:6px 14px;font-size:13px;background:#f0f4fa;border-bottom:1px solid var(--line2);
+    font-weight:600;color:var(--blue)}
+
+  .foothint{text-align:center;font-family:var(--mono);font-size:11px;color:#8a8266;margin-top:24px}
+  .status{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#f5f2e9;padding:9px 18px;border-radius:8px;font-family:var(--mono);
+    font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.3);opacity:0;pointer-events:none;
+    transition:.25s;z-index:100}
+  .status.show{opacity:1}
+  .status.err{background:#7a2016}
+  .divhdr{grid-column:1/-1;font-family:var(--mono);font-size:10px;letter-spacing:.6px;
+    text-transform:uppercase;color:#a49a7e;padding:6px 14px 2px}
+  details.rawblk{margin:8px 14px}
+  details.rawblk summary{font-family:var(--mono);font-size:11px;color:var(--blue);cursor:pointer}
+  .kv{font-family:var(--mono);font-size:11px;color:#6a6350;padding:2px 0}
+  @media print{
+    @page { margin: 12mm; size: auto; }
+    .toolbar{display:none}
+    .drawpanel{position:static}
+    body{background:#fff}
+    /* ซ่อนองค์ประกอบที่ไม่ต้องการตอนพิมพ์ */
+    .status,.foothint{display:none}
+    /* พื้นหลังขาวทั้งหมด เหลือเฉพาะสีตัวอักษร + เส้นขอบ */
+    *{ -webkit-print-color-adjust:economy; print-color-adjust:economy; }
+    .titlecard .band{
+      background:#fff !important; color:var(--ink) !important;
+      border-bottom:2px solid var(--ink);
+    }
+    .titlecard .band small{color:#555 !important}
+    .panel > h3{ background:#fff !important; border-bottom:1.5px solid var(--ink); }
+    .result-sec h4{
+      background:#fff !important; color:var(--ink) !important;
+      border:1.5px solid var(--ink); border-bottom:none;
+    }
+    .result-sec h4 .sec{ background:#fff !important; color:var(--ink) !important; border:1px solid var(--ink); }
+    .result-sec h4 .code{ color:#555 !important; }
+    .mode-banner{ background:#fff !important; border-bottom:1px solid var(--ink); }
+    .note{ background:#fff !important; }
+    /* tag OK/NG เหลือแต่สีตัวอักษร+ขอบ ไม่เติมพื้น */
+    .tag.ok,.tag.ng,.tag.info{ background:#fff !important; }
+    /* กราฟิกหน้าตัด: พื้นขาว */
+    .drawpanel .panel, .drawpanel h3{ background:#fff !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Toolbar ===== -->
+  <div class="toolbar">
+    <div class="brand">
+      RC BEAM · USD
+      <small>ACI318-19 · ACI224R-01 · Metric · Offline</small>
+    </div>
+    <button class="btn" id="btnNew" title="เริ่มงานใหม่ (ล้างค่า)">
+      <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8 1.5V8h4.5L14 3.5z"/></svg>NEW</button>
+    <button class="btn" id="btnOpen" title="เปิดไฟล์ .json ที่สำรองไว้">
+      <svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>OPEN</button>
+    <button class="btn primary" id="btnSave" title="บันทึกทับไฟล์เดิม (ถ้ามี)">
+      <svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>SAVE</button>
+    <button class="btn" id="btnSaveAs" title="เลือกโฟลเดอร์/ตั้งชื่อไฟล์ใหม่">
+      <svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>SAVE AS…</button>
+    <button class="btn" id="btnPrint" title="พิมพ์ / บันทึกเป็น PDF">
+      <svg viewBox="0 0 24 24"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/></svg>PRINT</button>
+  </div>
+
+  <!-- ===== Project header ===== -->
+  <div class="titlecard">
+    <div class="band">
+      Design of Reinforced Beam — Bending · Shear · Torsion (ACI318-19)
+      <small id="fileTag">— unsaved —</small>
+    </div>
+    <div class="projgrid">
+      <div class="f"><label>Project</label><input id="p_project" placeholder="ชื่อโครงการ"></div>
+      <div class="f"><label>Beam / Title</label><input id="p_title" placeholder="ชื่อคาน เช่น Bx midspan(ชั้น1)"></div>
+      <div class="f"><label>Designed By</label><input id="p_engineer" placeholder="ชื่อวิศวกรผู้ออกแบบ"></div>
+      <div class="f"><label>License เลขที่ กว.</label><input id="p_license" placeholder="วย.xxxx"></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <!-- ===================== LEFT: INPUTS ===================== -->
+    <div>
+      <div class="panel">
+        <h3><span class="sec">B</span> Design Location &amp; Parameters</h3>
+        <div class="body">
+          <div class="row"><label>Beam ID</label><input id="beamID" type="text" value="B1" style="grid-column:2/4;text-align:left"><span class="u"></span></div>
+          <div class="row"><label><b>Design at</b></label>
+            <select id="location" style="grid-column:2/4">
+              <option value="end">End-support (1)</option>
+              <option value="midspan" selected>Mid-span (2)</option>
+              <option value="cont">Continuous (3)</option>
+              <option value="cantilever">Cantilever (4)</option>
+              <option value="allspan">All span</option>
+            </select>
+          </div>
+          <div class="row" id="tensionFaceRow"><label>เหล็กรับแรงดึงอยู่</label>
+            <select id="tensionSel" style="grid-column:2/4">
+              <option value="bottom" selected>ด้านล่าง (Bottom = tension)</option>
+              <option value="top">ด้านบน (Top = tension)</option>
+            </select>
+          </div>
+          <div class="note" id="locHint" style="margin:2px 0;font-size:11px">—</div>
+          <div class="row"><label>Max aggregate size</label><input id="dagg" type="number" value="20"><span class="u">mm</span></div>
+          <div class="row"><label>Truss angle θ</label><input id="theta" type="number" value="45"><span class="u">deg</span></div>
+          <div class="row"><label>Torsion redistribution</label>
+            <select id="torRedist" style="grid-column:2/4">
+              <option value="equilibrium" selected>Equilibrium (not reducible)</option>
+              <option value="compatibility">Compatibility (Tu → φTcr)</option>
+            </select>
+          </div>
+          <div class="subhdr">Deep Beam — Strut-and-Tie (ACI318-19 §23)</div>
+          <div class="row"><label>Clear span, ln</label><input id="ln" type="number" step="0.1" value="0"><span class="u">m</span></div>
+          <div class="note" style="margin:2px 0;font-size:11px">ln=0 → ใช้ L เป็น clear span · ตรวจคานลึกอัตโนมัติเมื่อ ln ≤ 4h</div>
+          <div class="row"><label>STM model</label>
+            <select id="stmModel" style="grid-column:2/4">
+              <option value="single" selected>Single strut (จุดกลาง)</option>
+              <option value="udl">Distributed load (UDL)</option>
+            </select>
+          </div>
+          <div class="row"><label>Point load, P (STM)</label><input id="stmP" type="number" value="0"><span class="u">kg</span></div>
+          <div class="row"><label>Reaction ซ้าย, R₁</label><input id="stmR1" type="number" value="0"><span class="u">kg</span></div>
+          <div class="row"><label>Reaction ขวา, R₂</label><input id="stmR2" type="number" value="0"><span class="u">kg</span></div>
+          <div class="note" style="margin:2px 0;font-size:11px">R₁,R₂=0 → ใช้ P/2 · โปรแกรมเลือก R สูงสุด → θ น้อยสุด → T สูงสุด</div>
+          <div class="row"><label>Shear span, a</label><input id="stmA" type="number" step="0.05" value="0"><span class="u">m</span></div>
+          <div class="note" style="margin:2px 0;font-size:11px">a=0 → ใช้ ln/2 · P=0 → ใช้ 2·Vu</div>
+          <div class="row"><label>Support width</label><input id="stmBrg" type="number" step="0.05" value="0.30"><span class="u">m</span></div>
+          <div class="row"><label>φ (STM)</label><input id="stmPhi" type="number" step="0.05" value="0.85"><span class="u"></span></div>
+          <div class="note" style="margin:2px 0;font-size:11px">ค่าเริ่มต้น 0.85 · ตาม ACI318-19 §21.2 แนะนำ 0.75</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span class="sec">A</span> Material Properties</h3>
+        <div class="body">
+          <div class="subhdr">Concrete</div>
+          <div class="row"><label>Comp. strength, f′c</label><input id="fc" type="number" value="280"><span class="u">ksc</span></div>
+          <div class="row"><label>Unit weight, wc</label><input id="wc" type="number" value="2400"><span class="u">kg/m³</span></div>
+          <div class="subhdr">Steel</div>
+          <div class="row"><label>Yield (main), fy</label><input id="fy" type="number" value="4000"><span class="u">ksc</span></div>
+          <div class="row"><label>Yield (stirrup), fyv</label><input id="fyv" type="number" value="2400"><span class="u">ksc</span></div>
+          <div class="row"><label>Elastic mod. steel, Es</label><input id="Es" type="number" value="2040000"><span class="u">ksc</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span class="sec">C</span> Dimension &amp; Loading</h3>
+        <div class="body">
+          <div class="row"><label>Width, b</label><input id="b" type="number" step="0.01" value="0.25"><span class="u">m</span></div>
+          <div class="row"><label>Depth, h</label><input id="h" type="number" step="0.01" value="0.60"><span class="u">m</span></div>
+          <div class="row"><label>Length, L</label><input id="L" type="number" step="0.1" value="8"><span class="u">m</span></div>
+          <div class="row"><label>Covering, cov</label><input id="cov" type="number" step="0.005" value="0.03"><span class="u">m</span></div>
+          <div class="row"><label>Spacer (ช่องว่างสุทธิระหว่าง layer)</label><input id="spacer" type="number" step="0.005" value="0.025"><span class="u">m</span></div>
+          <div class="row"><label>Support type</label>
+            <select id="support" style="grid-column:2/4">
+              <option>Simply Supported</option>
+              <option selected>One End Continuous</option>
+              <option>Both End Continuous</option>
+              <option>Cantilever</option>
+            </select>
+          </div>
+          <div class="row"><label>Exposure (crack)</label>
+            <select id="exposure" style="grid-column:2/4">
+              <option selected>Exterior</option><option>Interior</option>
+            </select>
+          </div>
+          <div class="subhdr">Factored loads</div>
+          <div class="row"><label>Moment, Mu</label><input id="Mu" type="number" value="25000"><span class="u">kg·m</span></div>
+          <div class="row"><label>Shear, Vu</label><input id="Vu" type="number" value="13500"><span class="u">kg</span></div>
+          <div class="row"><label>Torsion, Tu</label><input id="Tu" type="number" value="2500"><span class="u">kg·m</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span class="sec">C</span> Reinforcing Bar Arrangement</h3>
+        <div class="body">
+          <div id="barFaceHint" class="note" style="margin:0 0 8px">—</div>
+          <table class="bars">
+            <thead><tr><th>Face</th><th>Layer</th><th>N</th><th>DB (mm)</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl" rowspan="3" id="topLbl">Top</td><td>1</td>
+                <td><input id="cN1" type="number" value="2"></td><td><input id="cD1" type="number" value="25"></td></tr>
+              <tr><td>2</td><td><input id="cN2" type="number" value="0"></td><td><input id="cD2" type="number" value="0"></td></tr>
+              <tr><td>3</td><td><input id="cN3" type="number" value="0"></td><td><input id="cD3" type="number" value="0"></td></tr>
+              <tr><td class="lbl" rowspan="3" id="botLbl">Bottom</td><td>3</td>
+                <td><input id="tN3" type="number" value="0"></td><td><input id="tD3" type="number" value="0"></td></tr>
+              <tr><td>2</td><td><input id="tN2" type="number" value="0"></td><td><input id="tD2" type="number" value="0"></td></tr>
+              <tr><td>1</td><td><input id="tN1" type="number" value="4"></td><td><input id="tD1" type="number" value="25"></td></tr>
+            </tbody>
+          </table>
+          <div class="subhdr">Stirrup (ปลอกปิด — 1 loop = 2 ขา)</div>
+          <table class="bars">
+            <thead><tr><th>Set</th><th>Loops</th><th>Bar</th><th>Spacing s (m)</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl">Main</td><td><input id="sN1" type="number" value="1"></td>
+                <td><select id="sBar1"><option value="RB6">RB6</option><option value="RB9" selected>RB9</option><option value="DB10">DB10</option><option value="DB12">DB12</option><option value="DB16">DB16</option><option value="DB20">DB20</option></select></td>
+                <td><input id="sS1" type="number" step="0.025" value="0.15"></td></tr>
+            </tbody>
+          </table>
+          <div class="note" style="margin:4px 0 0;font-size:11px">Loops = จำนวนปลอกปิดซ้อน · Av = 2 ขา × จำนวน loop</div>
+          <div class="subhdr">Side / Skin bar</div>
+          <div class="row"><label>Side/Skin bar DB</label><input id="sideDB" type="number" value="12"><span class="u">mm</span></div>
+          <div class="note" id="sideDBhint" style="margin:4px 0;font-size:11px">แนะนำให้สัมพันธ์กับเหล็ก main</div>
+          <div class="row"><label>จำนวน side bar (ใส่เอง)</label><input id="sideN" type="number" value="0"><span class="u">bars</span></div>
+          <div class="note" style="margin:6px 0 0;font-size:11px">0 = ใช้ค่าที่โปรแกรมคำนวณ · ใส่มากกว่าค่าคำนวณได้เพื่อเพิ่มความปลอดภัย</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== RIGHT: DRAWING + RESULTS ===================== -->
+    <div>
+      <div class="panel drawpanel">
+        <h3><span class="sec">▦</span> Section — <span id="drawTitle">Beam</span></h3>
+        <svg id="sectionSVG" viewBox="0 0 480 430" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend">
+          <span><i class="swatch" style="background:#1f1f1f"></i>concrete</span>
+          <span><i class="swatch" style="background:#c0392b"></i>tension / stirrup</span>
+          <span><i class="swatch" style="background:#1f5fbf"></i>compression</span>
+          <span><i class="swatch" style="background:#b8862a"></i>side bar (Al)</span>
+          <span><i class="swatch" style="background:#2e8b57"></i>skin (crack)</span>
+        </div>
+      </div>
+
+      <div id="results"></div>
+    </div>
+  </div>
+
+  <div class="foothint">— END OF CALCULATION — · ทำงานแบบ offline · สำรองข้อมูลเป็นไฟล์ .json</div>
+</div>
+
+<div class="status" id="status"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   RC BEAM DESIGN (USD) — replicates RC_BEAM_USD.xlsx logic
+   Standard: ACI318-99 / E.I.T.1008-38 (Metric, kg-cm-m)
+   Torsion: pre-1995 skew-bending method (Tc, interaction Vc)
+   ========================================================================= */
+
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value) || 0;
+const txt = id => $(id).value;
+
+/* ---- list of all input ids (for save/load/bind) ---- */
+const INPUT_IDS = [
+  'p_project','p_title','p_engineer','p_license',
+  'beamID','location','tensionSel','dagg','theta','torRedist',
+  'ln','stmModel','stmP','stmR1','stmR2','stmA','stmBrg','stmPhi',
+  'fc','wc','fy','fyv','Es',
+  'b','h','L','cov','spacer','support','exposure','Mu','Vu','Tu',
+  'cN1','cD1','cN2','cD2','cN3','cD3','tN3','tD3','tN2','tD2','tN1','tD1',
+  'sN1','sBar1','sS1','sideDB','sideN'
+];
+
+/* diameter (mm) from stirrup bar string, e.g. "RB9 mm." -> 9 */
+function barMM(str){
+  const m = String(str).match(/(\d+)/);
+  return m ? parseFloat(m[1]) : 0;
+}
+
+/* ρmax สำหรับหน้าตัดเสริมเหล็กเดี่ยว (tension-controlled, εt=0.005 → ACI318-19) */
+function rho_max_singly(fc,fy,b1){
+  return 0.85*b1*(fc/fy)*(0.003/0.008);
+}
+
+/* centroid ของกลุ่มเหล็กจากผิวคอนกรีต (mm)
+   layers: [{n, db}] เรียงจากนอกสุด(layer1)→ใน · cov,stir,spacer หน่วย mm
+   คืน { ybar, ys:[...], As:[...], AsTotal } */
+function centroidDepth(layers, cov_mm, stir_mm, spacer_mm){
+  const L = layers.filter(x=>x.n>0 && x.db>0);
+  if(L.length===0) return { ybar: cov_mm+stir_mm+12.5, ys:[], As:[], AsTotal:0, layers:[] };
+  const ys=[]; let cum = cov_mm + stir_mm + L[0].db/2;
+  ys.push(cum);
+  for(let i=1;i<L.length;i++){
+    cum += L[i-1].db/2 + spacer_mm + L[i].db/2;
+    ys.push(cum);
+  }
+  let sumAy=0, sumA=0; const As=[];
+  L.forEach((ly,i)=>{
+    const A = ly.n*Math.PI*ly.db*ly.db/4;   // mm²
+    As.push(A); sumAy += A*ys[i]; sumA += A;
+  });
+  return { ybar: sumAy/sumA, ys, As, AsTotal:sumA, layers:L };
+}
+
+/* ======================= CORE CALCULATION ======================= */
+function calc(){
+  const o = {};
+  // materials
+  const fc=num('fc'), wc=num('wc'), fy=num('fy'), fyv=num('fyv'), Es=num('Es');
+  // geometry (m)
+  const b=num('b'), h=num('h'), L=num('L'), cov=num('cov'), spacer=num('spacer');
+  const support=txt('support'), exposure=txt('exposure');
+  const Mu=num('Mu'), Vu=num('Vu'), Tu=num('Tu');
+  // design location & params
+  const location=txt('location');           // end|midspan|cont|cantilever|allspan
+  const tensionSel=txt('tensionSel');       // bottom|top (ผู้ใช้เลือก)
+  const dagg=num('dagg'), theta=num('theta')||45;
+  const torRedist=txt('torRedist');
+  // กำหนดหน้ารับแรงดึงตาม location:
+  //  midspan → bottom (fixed) · cantilever → top (fixed)
+  //  end/cont/allspan → ตามที่ผู้ใช้เลือก (tensionSel)
+  let tensionIsTop;
+  if(location==='midspan') tensionIsTop=false;
+  else if(location==='cantilever') tensionIsTop=true;
+  else tensionIsTop = (tensionSel==='top');
+  o.location=location; o.tensionSel=tensionSel; o.dagg=dagg; o.theta=theta;
+  o.tensionIsTop=tensionIsTop;
+  o.tensionFace = tensionIsTop ? 'top' : 'bottom';
+  o.beamID = txt('beamID');
+  // ป้ายชื่อ location
+  o.locLabel = {end:'End-support',midspan:'Mid-span',cont:'Continuous',cantilever:'Cantilever',allspan:'All span'}[location]||location;
+  o.locUserSelectable = (location==='end'||location==='cont'||location==='allspan');
+
+  // design factors (ACI318-10.2.7 in sheet)
+  const b1 = fc<=280 ? 0.85 : (fc<560 ? 0.85-0.05*(fc-280)/70 : 0.65);
+  const phiB=0.9, phiV=0.85;
+  o.b1=b1;
+
+  // Ec (sheet D10 uses wc^1.5*4270*fc^0.5 /1000^1.5 form -> standard)
+  const Ec = Math.pow(wc/1000,1.5)*4270*Math.pow(fc,0.5);
+  o.Ec=Ec;
+
+  // ===== Effective depth จาก centroid ของกลุ่มเหล็กจริง (mm) =====
+  const cov_mm = cov*1000, stir_mm = barMM(txt('sBar1')), spacer_mm = spacer*1000, h_mm = h*1000;
+  // layer เหล็ก (physical top/bottom) เรียง layer1 = นอกสุด
+  const topL = [ {n:num('cN1'),db:num('cD1')}, {n:num('cN2'),db:num('cD2')}, {n:num('cN3'),db:num('cD3')} ];
+  const botL = [ {n:num('tN1'),db:num('tD1')}, {n:num('tN2'),db:num('tD2')}, {n:num('tN3'),db:num('tD3')} ];
+  // map เป็น tension/compression ตาม tensionIsTop
+  const tenL  = tensionIsTop ? topL : botL;   // เหล็กรับแรงดึง
+  const compL = tensionIsTop ? botL : topL;   // เหล็กรับแรงอัด
+  // centroid เหล็กดึง → d ; centroid เหล็กอัด → d'
+  const tenC  = centroidDepth(tenL,  cov_mm, stir_mm, spacer_mm);
+  const compC = centroidDepth(compL, cov_mm, stir_mm, spacer_mm);
+  o.tenCentroid = tenC; o.compCentroid = compC;
+  const dEff   = +((h_mm - tenC.ybar)/1000).toFixed(4);   // m
+  const dpModel= +(compC.ybar/1000).toFixed(4);           // m (d' จาก centroid เหล็กอัด)
+  o.d = dEff; o.dprime = dpModel;
+  o.ybarTen_mm = tenC.ybar; o.ybarComp_mm = compC.ybar;
+  // main bar dia (representative = layer1 นอกสุด ฝั่งดึง)
+  const tenDiaSrc = (tenC.layers[0] && tenC.layers[0].db) || 25;
+  const mainTenDia = tenDiaSrc/1000; // m
+  const mainCompDia= ((compC.layers[0] && compC.layers[0].db) || 25)/1000;
+  const stirDia = barMM(txt('sBar1'))/1000;
+  let dprime = dpModel;
+
+  // steel areas (cm2): As = N*pi*(DB/10)^2/4  (DB in mm -> cm via /10)
+  const area = (N,DB)=> N*Math.PI*Math.pow(DB/10,2)/4;
+  // physical faces: c* = TOP bars, t* = BOTTOM bars
+  const AsTop = area(num('cN1'),num('cD1'))+area(num('cN2'),num('cD2'))+area(num('cN3'),num('cD3'));
+  const AsBot = area(num('tN1'),num('tD1'))+area(num('tN2'),num('tD2'))+area(num('tN3'),num('tD3'));
+  const AsTen  = tensionIsTop ? AsTop : AsBot;
+  const AsComp = tensionIsTop ? AsBot : AsTop;
+  // representative tension-bar diameter & count for spacing/crack
+  const tenBars = tensionIsTop
+      ? [['cN1','cD1'],['cN2','cD2'],['cN3','cD3']]
+      : [['tN1','tD1'],['tN2','tD2'],['tN3','tD3']];
+  o.AsTen=AsTen; o.AsComp=AsComp; o.AsTop=AsTop; o.AsBot=AsBot;
+  o.tenBars=tenBars;
+
+  // ---- E. Flexural ----
+  const bcm=b*100, dcm=dEff*100, hcm=h*100, dpcm=dpModel*100;
+  const m = fy/(0.85*fc);
+  const Rn = Mu*100/(phiB*bcm*dcm*dcm);            // kg-cm units: Mu[kg-m]*100 -> kg-cm
+  const rho_req = (1/m)*(1-Math.sqrt(Math.max(0,1-2*m*Rn/fy)));
+  const rho_b = 0.85*b1*(fc/fy)*(6120/(6120+fy));
+  const rho_max = 0.5*rho_b + AsComp/(bcm*dcm);
+  const rho_min = Math.max(14/fy, Math.sqrt(fc)/(4*fy));
+  const rho_use = AsTen/(bcm*dcm);
+  const AsReq = (0.85*fc/fy)*bcm*dcm*(1-Math.sqrt(Math.max(0,1-(2/(0.85*fc))*Rn)));
+  o.m=m; o.Rn=Rn; o.rho_req=rho_req; o.rho_b=rho_b; o.rho_max=rho_max; o.rho_min=rho_min;
+  o.rho_use=rho_use; o.AsReq=AsReq;
+
+  // a per Excel F38 = (As_ten·fy − As_comp·f′s)/(0.85·fc·bcm)   [f′s set after compYield below]
+  o.a=0; // placeholder, set after fsp known
+  // comp steel yield check
+  const lhs = rho_use - AsComp/(bcm*dcm);
+  const rhs = 0.85*fc*b1/fy*(dpcm/dcm)*(6120/(6120-fy));
+  const compYield = lhs>=rhs;
+  o.rhoMinusRhoP = rho_use - AsTen/(bcm*hcm); o.rhoPlimit=rhs;
+  const rhoEff = rho_use - AsComp/(bcm*hcm);
+
+  // ===== φMn — กลศาสตร์ที่ถูกต้อง (under-reinforced, tension yields) =====
+  // แรงดึง T = As·fy (เหล็กดึงคราก) คงที่
+  const T_tension = AsTen*fy;                          // kg
+  // สมดุลแรง: T = Cc + Cs  →  Cc = 0.85fc·b·a , Cs = As'·f's
+  // แก้หา a และ f's พร้อมกัน (f's ขึ้นกับ a: f's = Es·0.003·(a−β₁d')/a·? ) — ใช้วิธี iterate
+  // สมมติ comp yields ก่อน: Cs = As'·fy → Cc = T − As'fy
+  let a, fsp, compYieldFinal;
+  const Cs_ifyield = AsComp*fy;
+  if(AsComp<=0){
+    // singly
+    a = T_tension/(0.85*fc*bcm);
+    fsp = 0; compYieldFinal = false;
+  } else {
+    // ลองสมมติเหล็กอัดคราก
+    let a_try = (T_tension - Cs_ifyield)/(0.85*fc*bcm);
+    if(a_try>0){
+      // เช็คว่าเหล็กอัดครากจริงหรือไม่: ε's = 0.003·(c−d')/c ≥ εy ; c=a/β₁
+      const c = a_try/b1;
+      const eps_s = c>0 ? 0.003*(c - dpcm)/c : -1;
+      const eps_y = fy/Es;
+      if(eps_s >= eps_y && c>dpcm){
+        a = a_try; fsp = fy; compYieldFinal = true;
+      } else {
+        // เหล็กอัดไม่คราก — แก้สมการกำลังสอง: 0.85fc·b·a + As'·Es·0.003·(a−β₁d')/a = T
+        // → 0.85fc·b·a² + As'·Es·0.003·(a−β₁d') − T·a = 0
+        const A=0.85*fc*bcm, B=AsComp*Es*0.003 - T_tension, Cc=-AsComp*Es*0.003*b1*dpcm;
+        const disc=B*B-4*A*Cc;
+        a = disc>0 ? (-B+Math.sqrt(disc))/(2*A) : T_tension/(0.85*fc*bcm);
+        const c2=a/b1;
+        fsp = Math.max(0, Math.min(fy, Es*0.003*(c2-dpcm)/c2));
+        compYieldFinal = false;
+      }
+    } else {
+      // เหล็กอัดมากเกิน (a<0 ถ้าคราก) → เหล็กดึงไม่พอทำให้เหล็กอัดคราก
+      // เหล็กอัดรับเท่าที่จำเป็น: Cs = T (คอนกรีตแทบไม่ต้องรับ), a→0
+      a = Math.max(0, T_tension/(0.85*fc*bcm));  // ค่าน้อย ๆ จากเหล็กดึง
+      // f's ที่แท้จริงเมื่อ comp ไม่คราก
+      const c3 = Math.max(a/b1, dpcm*1.01);
+      fsp = Math.max(0, Math.min(fy, Es*0.003*(c3-dpcm)/c3));
+      compYieldFinal = false;
+    }
+  }
+  o.a=a; o.fsp=Math.round(fsp); o.compYield=compYieldFinal;
+  const Cc = 0.85*fc*bcm*a;                            // แรงอัดคอนกรีต
+  const Cs = AsComp*fsp;                               // แรงอัดเหล็ก
+  o.compNeeded = rho_req > rho_max_singly(fc,fy,b1);
+  // φMn = φ[Cc·(d−a/2) + Cs·(d−d')]   (โมเมนต์รอบแนวเหล็กดึง)
+  const phiMn = phiB*( Cc*(dcm - a/2) + Cs*(dcm - dpcm) )/100;  // kg·m
+  o.phiMn=phiMn;
+  o.T_tension_disp=T_tension; o.Cc_disp=Cc; o.Cs_disp=Cs;
+  // ===== φMn,max = โมเมนต์สูงสุดหน้าตัดรับได้ (tension-controlled limit εt=0.005) =====
+  // As,max,tension ที่ยัง tension-controlled + ผลของเหล็กอัด
+  const rho_max_s = rho_max_singly(fc,fy,b1);
+  const As_ten_max = rho_max_s*bcm*dcm + AsComp*fsp/fy; // เหล็กดึงสูงสุด (รวมผลเหล็กอัดช่วย)
+  const a_max = rho_max_s*fy*dcm/(0.85*fc);            // a ที่ ρmax
+  o.phiMnMax = phiB*( 0.85*fc*bcm*a_max*(dcm - a_max/2) + AsComp*fsp*(dcm-dpcm) )/100;
+  o.a_max_disp=a_max; o.As_ten_max_disp=As_ten_max;
+  o.flexOK = phiMn>=Mu; o.MuRatio = phiMn>0 ? Mu/phiMn : 999;
+  o.singly = AsReq<=AsTen;
+  o.rho_max_s_disp = rho_max_s;
+  o.compExcess = AsComp*fy > T_tension;   // เหล็กอัด (ถ้าคราก) เกินแรงดึง
+  // ρmax (doubly) = ρmax(singly) + ρ'·(f′s/fy)   [ρ' = As_comp/(b·d)]
+  const rho_comp = AsComp/(bcm*dcm);
+  o.rho_comp = rho_comp;
+  o.rho_max_doubly = rho_max_s + rho_comp*(fsp/fy);
+  o.rho_use_OK = rho_use <= o.rho_max_doubly;   // ตรวจว่ายัง tension-controlled
+
+  // ================= F. SHEAR — ACI318-19 §22.5 =================
+  const phi = 0.75;                    // ACI318-19 φ (shear & torsion)
+  const AsvBar = barMM(txt('sBar1'));
+  const Av2 = 2*num('sN1')*Math.PI*Math.pow(AsvBar/10,2)/4;  // 2-leg closed stirrup, cm²
+  o.Av = Av2;
+  const s_used = num('sS1');
+  const lam = 1.0;                     // normal-weight concrete
+  // Vc = 0.53√f′c·bw·d  (metric equiv of 0.17λ√f′c[MPa]bwd)
+  // ===== Vc — ACI318-19 Table 22.5.5.1 (non-prestressed, Nu=0) =====
+  // ρw = As(tension)/(bw·d)
+  const rho_w = AsTen/(bcm*dcm);
+  o.rho_w = rho_w;
+  // กรณีมีเหล็กปลอก ≥ Av,min : Vc = 0.53λ√f′c·bw·d  (metric ของ 0.17λ√f′c MPa)
+  const Vc_a = 0.53*lam*Math.sqrt(fc)*bcm*dcm;   // kg
+  // กรณีไม่มีเหล็กปลอกขั้นต่ำ : Vc = 0.53λ(ρw)^⅓√f′c·bw·d  (metric ของ 0.66λρw^⅓√f′c... จริง ๆ 0.17→size effect)
+  // ACI 22.5.5.1(b): Vc = [0.66λs·λ·(ρw)^(1/3)·√f′c]·bw·d  (MPa) → metric ksc ≈ 2.12·λs·λ·ρw^⅓·√f′c... 
+  // ใช้รูปแบบมาตรฐาน: มีเหล็กปลอก → Vc = 0.53√f′c·bw·d (นิยมสุด, conservative)
+  const Vc = Vc_a;
+  const phiVc = phi*Vc;
+  o.Vc=Vc; o.phiVc=phiVc; o.phiVc2=phiVc/2; o.VumVc=Vu-phiVc;
+  // Vs required = Vu/φ − Vc
+  const Vs_req = Math.max(0, Vu/phi - Vc);
+  o.Vs_req = Vs_req;
+  // Vs,max = 0.66√f′c·bw·d (metric ของ 0.66√f′c MPa) — §22.5.1.2
+  const VsMax = 2.1*Math.sqrt(fc)*bcm*dcm;
+  o.VsMax=VsMax; o.dimOK = Vs_req <= VsMax;
+  o.needShear = Vu > phiVc/2;
+  o.needMinShear = Vu>phiVc/2 && Vu<=phiVc;
+  // Av/s ที่ต้องการรับแรงเฉือน (cm²/cm) : Vs = Av·fyv·d/s → Av/s = Vs/(fyv·d)
+  o.AvsShear = Vs_req/(fyv*dcm);   // cm²/cm
+  // ===== Av,min §9.6.3.4 = max[0.062√f′c·bw/fyv , 3.5bw/fyv] (metric: 0.2√f′c... ) =====
+  // ACI SI: Av,min/s = max(0.062√f′c·bw/fyt, 0.35bw/fyt)  [MPa,mm]
+  // metric ksc,cm: 0.062√f′c(MPa)→ 0.2√f′c(ksc) ; 0.35bw/fyt(MPa)→ 3.5bw/fyt(ksc)
+  o.AvMin_s = Math.max(0.2*Math.sqrt(fc)*bcm/fyv, 3.5*bcm/fyv);  // cm²/cm
+  // เหล็กปลอกที่ต้องใช้จริง = max(ที่รับแรงเฉือน, ขั้นต่ำ) ถ้าต้องมีปลอก
+  o.AvsShearUse = o.needShear ? Math.max(o.AvsShear, o.AvMin_s) : 0;
+  // spacing สูงสุด §9.7.6.2.2: Vs≤0.33√f′c·bwd → min(d/2,60cm) ; มากกว่า → min(d/4,30cm)
+  const VsLimit = 1.06*Math.sqrt(fc)*bcm*dcm;   // 0.33√f′c(MPa) metric
+  o.smaxShear = Vs_req <= VsLimit ? Math.min(dcm/2,60) : Math.min(dcm/4,30);  // cm
+
+  // ================= G. TORSION — ACI318-19 §22.7 (space truss) =================
+  const stirDiaCm = AsvBar/10;                 // cm
+  const Acp = bcm*hcm;                         // gross area
+  const pcp = 2*(bcm+hcm);                     // gross perimeter
+  // outermost closed stirrup — centerline
+  const xoh = bcm - 2*cov*100 - stirDiaCm;     // cm (to stirrup centerline)
+  const yoh = hcm - 2*cov*100 - stirDiaCm;
+  const Aoh = xoh*yoh;                         // area enclosed by stirrup CL
+  const ph  = 2*(xoh+yoh);                     // perimeter of stirrup CL
+  const Ao  = 0.85*Aoh;                        // ACI 22.7.6.1.1
+  const th  = theta*Math.PI/180, cot=1/Math.tan(th);
+  o.Acp=Acp; o.pcp=pcp; o.Aoh=Aoh; o.ph=ph; o.Ao=Ao; o.xoh=xoh; o.yoh=yoh; o.cot=cot;
+
+  // Threshold torsion Tth (kg·cm) = φ·0.27λ√f′c·(Acp²/pcp)   [metric of 0.083λ√f′c MPa]
+  const Tth_kgcm = phi*0.27*lam*Math.sqrt(fc)*Acp*Acp/pcp;
+  o.Tth = Tth_kgcm/100;                        // kg·m
+  // Cracking torsion Tcr = 0.99λ√f′c·(Acp²/pcp)  (metric of 0.33√f′c MPa) — for compatibility cap
+  const Tcr_kgcm = 0.99*lam*Math.sqrt(fc)*Acp*Acp/pcp;
+  o.Tcr = phi*Tcr_kgcm/100;                    // φTcr kg·m
+  o.torsionNeeded = Tu > o.Tth;
+
+  const Tu_kgcm = Tu*100;
+  // compatibility redistribution: Tu may be reduced to φTcr
+  let TuDesign = Tu;
+  if(torRedist==='compatibility' && Tu > o.Tcr){ TuDesign = o.Tcr; o.redistributed=true; }
+  o.TuDesign=TuDesign;
+  const TuD_kgcm = TuDesign*100;
+
+  if(o.torsionNeeded){
+    // adequacy of cross-section §22.7.7.1
+    const combStress = Math.sqrt(Math.pow(Vu/(bcm*dcm),2) + Math.pow(TuD_kgcm*ph/(1.7*Aoh*Aoh),2));
+    const stressCap  = phi*(Vc/(bcm*dcm) + 2.1*Math.sqrt(fc));
+    o.combStress=combStress; o.stressCap=stressCap; o.sectionOK = combStress<=stressCap;
+
+    // transverse torsion reinf: At/s = Tu/(2·φ·Ao·fyv·cotθ)
+    const Ats = TuD_kgcm/(2*phi*Ao*fyv*cot);    // cm²/cm  (one leg)
+    o.Ats=Ats;
+    // combined transverse: (Av + 2At)/s
+    o.Avs = o.AvsShear;
+    o.AvPlus2At = o.AvsShear + 2*Ats;
+    // minimum transverse §9.6.4.2: (Av+2At)/s ≥ max(0.2√f′c·bw/fyv , 3.5bw/fyv)
+    const minTrans = Math.max(0.2*Math.sqrt(fc)*bcm/fyv, 3.5*bcm/fyv);
+    o.minTrans=minTrans; o.transOK = o.AvPlus2At>=minTrans;
+    o.AvPlus2At_use = Math.max(o.AvPlus2At, minTrans);
+
+    // longitudinal torsion steel Al = (At/s)·ph·(fyv/fyl)·cot²θ
+    const Al = Ats*ph*(fyv/fy)*cot*cot;         // cm²
+    // Al,min §9.6.4.3 = 0.42√f′c·Acp/fyl − (At/s)·ph·(fyv/fyl)   [metric of 0.175]
+    const AtsForMin = Math.max(Ats, 0.175*bcm/fyv);  // At/s not less than 0.175bw/fyv
+    const Almin = 0.42*Math.sqrt(fc)*Acp/fy - AtsForMin*ph*(fyv/fy);
+    o.Al=Math.max(Al,Almin); o.AlRaw=Al; o.Almin=Almin;
+
+    // max stirrup spacing §9.7.6.3.2 = min(ph/8, 30cm)
+    o.smaxTor = Math.min(ph/8/100, 0.30);
+    o.spacingTorOK = o.smaxTor >= s_used;
+  } else {
+    o.Avs = o.AvsShear;
+    o.Al = 0;
+  }
+
+  // ================= SIDE / SKIN BAR (Al torsion + skin เมื่อ h>90cm) =================
+  // เงื่อนไขต้องมี side bar: torsion ต้องการ Al, หรือ h>90cm (§9.7.2.3 skin), หรือผู้ใช้กำหนด
+  o.hDeepSkin = hcm > 90;                    // §9.7.2.3: h>90cm ต้องมี skin reinforcement
+  o.sideRequired = o.torsionNeeded || o.hDeepSkin;
+  // ขนาด side/skin bar แนะนำ — สัมพันธ์กับเหล็ก main (ปกติ ≈ main หรือเล็กกว่า 1 เบอร์)
+  // ACI §24.3.2: skin bar ไม่จำเป็นต้องใหญ่; นิยม DB10–DB16 แต่ควร ≥ main/3
+  const mainDiaMM = mainTenDia*1000;                         // เหล็ก main tension (mm)
+  const stdBars = [10,12,16,20,25,28,32];
+  // แนะนำ = เบอร์มาตรฐานที่ ≥ max(main/2, 10mm) และ ≤ main
+  const sideDBsuggest = stdBars.find(d=> d>=Math.max(mainDiaMM/2,10)) || 12;
+  o.sideDBsuggest = Math.min(sideDBsuggest, Math.max(mainDiaMM,12));
+  o.mainDiaMM = mainDiaMM;
+  {
+    const sideDB = num('sideDB');
+    o.sideDBmismatch = (sideDB < mainDiaMM/3) || (sideDB > mainDiaMM);  // เตือนถ้าไม่สัมพันธ์
+    const sideDBarea = Math.PI*Math.pow(sideDB/10,2)/4;
+    o.sideDBarea = sideDBarea;
+    // Al ที่ต้องการ (จาก torsion; ถ้าไม่มี torsion = 0 แต่ยังต้อง skin)
+    const AlReq = o.Al || 0;
+    let sideBarCalc = AlReq>0 ? Math.max(2, Math.ceil(AlReq/(sideDBarea*2))) : 0;
+    if(sideBarCalc % 2 !== 0) sideBarCalc++;
+    // ===== ระยะเรียงสูงสุด (Maximum Spacing) =====
+    // fs = 2/3·fy (ksc)
+    const fs_sp = (2/3)*fy;
+    // Cc = clear cover ถึงผิวนอกเหล็กด้านรับแรงดึง (mm) = (cov + stirrup ถึงผิวเหล็กหลัก)
+    // clear cover สุทธิ = ระยะจากผิวคอนกรีตถึงผิวนอกเหล็ก = cov (ถ้าวัดถึงผิว) → ใช้ cov+ไม่รวมเหล็ก
+    const Cc_mm = cov*1000;                          // clear cover (mm) จากผิวถึงเหล็ก (ปลอก)
+    o.Cc_mm = Cc_mm; o.fs_sp = fs_sp;
+    // สูตร §24.3.2 (Skin/Crack spacing) — เฉพาะคานลึก
+    const s1 = 380*(2855/fs_sp) - 2.5*Cc_mm;         // mm
+    const s2 = 300*(2855/fs_sp);                     // mm
+    o.smax_s1 = s1/10;  o.smax_s2 = s2/10;           // cm (เก็บไว้แสดง)
+    // ph/8 (torsion stirrup spacing, cm) — มีเมื่อ torsion
+    const phOver8 = o.torsionNeeded ? (o.ph/8) : Infinity;   // cm
+    o.smax_ph8 = o.torsionNeeded ? phOver8 : null;
+    // เลือกระยะสูงสุดตามกรณี
+    if(o.isDeep){
+      // คานลึก: min[ s1, s2, 300mm(=30cm), ph/8(ถ้ามี torsion) ]
+      o.sideSpacingMax = Math.min(s1/10, s2/10, 30, phOver8);
+    } else {
+      // ทั่วไป: min[ ph/8, 30cm ] เท่านั้น
+      o.sideSpacingMax = Math.min(phOver8, 30);
+    }
+    const covcmS = cov*100, dvS = AsvBar/10;
+    o.sideZoneTop = hcm - covcmS - dvS;
+    o.sideZoneBot = covcmS + dvS;
+    o.sideZoneH = o.sideZoneTop - o.sideZoneBot;
+    // จำนวน skin ขั้นต่ำต่อข้างจากระยะสูงสุด
+    const skinMinPerSide = o.hDeepSkin ? Math.max(1, Math.ceil(o.sideZoneH/o.sideSpacingMax)-1) : 0;
+    const skinMinTotal = skinMinPerSide*2;
+    let sideBarUser = num('sideN');
+    if(sideBarUser>0 && sideBarUser%2!==0) sideBarUser++;
+    // ค่าที่โปรแกรมแนะนำ = max(torsion Al bars, skin min)
+    o.sideBarCalc = Math.max(sideBarCalc, skinMinTotal);
+    if(o.sideBarCalc%2!==0) o.sideBarCalc++;
+    o.sideBarN = sideBarUser>0 ? sideBarUser : o.sideBarCalc;
+    o.sideUserOverride = num('sideN')>0;
+    o.sideUserRoundedUp = num('sideN')>0 && num('sideN')%2!==0;
+    o.AlProvided = o.sideBarN * sideDBarea;
+    o.sideBarOK = AlReq>0 ? o.AlProvided >= AlReq : true;   // ถ้าไม่มี torsion แค่ต้องมี skin
+    o.AlPerFace = AlReq/4;
+    o.sidePerSide = o.sideBarN/2;
+    o.sideSpacingActual = o.sidePerSide>0 ? o.sideZoneH/(o.sidePerSide+1) : o.sideZoneH;
+    o.sideSpacingOK = o.sidePerSide>0 ? o.sideSpacingActual <= o.sideSpacingMax : true;
+    o.sideSkinReason = o.torsionNeeded ? 'torsion Al' : (o.hDeepSkin ? 'skin h>90cm' : 'user');
+    const sidePos=[];
+    for(let i=1;i<=o.sidePerSide;i++) sidePos.push(o.sideZoneBot + i*o.sideSpacingActual);
+    o.sidePositions=sidePos;
+  }
+
+  // ================= I. DEEP BEAM — STRUT-AND-TIE (ACI318-19 §23) =================
+  const lnUser = num('ln');
+  const ln = (lnUser>0 ? lnUser : L);              // clear span (m)
+  o.ln = ln; o.lnh = ln/h;
+  o.isDeep = (ln <= 4*h);                          // §9.9.1.1: ln ≤ 4h
+  if(o.isDeep){
+    const stmModel = txt('stmModel');
+    const brg = num('stmBrg');                     // support bearing width (m)
+    // shear span a
+    const a_stm = (num('stmA')>0 ? num('stmA') : ln/2);   // m
+    // applied load & reactions
+    const P_stm = (num('stmP')>0 ? num('stmP') : 2*Vu);   // kg (total)
+    const R1 = num('stmR1'), R2 = num('stmR2');
+    // ใช้ reaction สูงสุด → θ น้อยสุด → T สูงสุด (critical)
+    const R = (R1>0 || R2>0) ? Math.max(R1,R2) : P_stm/2;
+    o.stmModel=stmModel; o.a_stm=a_stm; o.P_stm=P_stm; o.brg=brg;
+    o.R1=R1; o.R2=R2; o.R_stm=R; o.Rcrit=(R1>0||R2>0)?(R1>=R2?'R₁':'R₂'):'P/2';
+    const phiStm = num('stmPhi')>0 ? num('stmPhi') : 0.85;
+    o.phiStm=phiStm;
+    // geometry in cm
+    const acm=a_stm*100, hcm2=h*100, covcm=cov*100, dvcm=AsvBar/10;
+    const tenDia = mainTenDia*100;
+    const ytie = covcm + dvcm + tenDia/2;          // tie centroid from tension face
+    const ynode = hcm2 - covcm - dvcm - tenDia/2;  // top node (compression)
+    const jd = ynode - ytie;                       // internal lever arm (cm)
+    o.jd_stm=jd; o.ytie_stm=ytie; o.ynode_stm=ynode;
+    // strut angle (จาก R สูงสุด → a คงที่ → θ)
+    const theta_s = Math.atan2(jd, acm);
+    o.theta_stm = theta_s*180/Math.PI;
+    o.thetaOK = o.theta_stm >= 25;                 // §23.2.7
+    // a/jd = tanθ → Tie force T = R/tanθ = R·a/jd (max เมื่อ R max, θ min)
+    const T = R/Math.tan(theta_s);                 // kg  = R·a/jd
+    o.T_stm=T;
+    // tie steel Ast = T/(φ·fy), φ ปรับได้
+    o.Ast_stm = T/(phiStm*fy);                     // cm² required
+    // strut force & capacity
+    const C = R/Math.sin(theta_s);                 // kg
+    o.C_stm=C;
+    const bs=0.75;                                 // bottle strut w/ crack-control reinf §23.4.3
+    const fce_strut = 0.85*bs*fc;                  // ksc
+    o.fce_strut=fce_strut;
+    const wt = 2*ytie, lb = brg*100;
+    const ws = wt*Math.cos(theta_s) + lb*Math.sin(theta_s);
+    o.ws_stm=ws;
+    const Fns = phiStm*fce_strut*ws*bcm;           // strut capacity kg
+    o.Fns_stm=Fns; o.strutOK = Fns>=C;
+    // node CCT check: fce_node = 0.85*βn*fc, βn=0.80
+    const bn=0.80, fce_node=0.85*bn*fc;
+    o.fce_node=fce_node;
+    const Fnn = phiStm*fce_node*lb*bcm;            // bearing capacity at node
+    o.Fnn_stm=Fnn; o.nodeOK = Fnn>=R;
+    // distributed reinforcement §23.5: ρ ≥ 0.0025 each direction
+    o.rhoDistMin = 0.0025;
+    o.AvDistReq = 0.0025*bcm*(s_used*100);         // per spacing s (vertical), cm²
+    o.AhDistReq = 0.0025*bcm;                      // per cm height (horizontal)
+    o.AstProvided = AsTen;                         // main tension steel provided
+    o.tieSteelOK = AsTen >= o.Ast_stm;
+
+    // ---- เหล็กกันร้าวด้านข้าง (crack-control / skin) กระจายเต็มหน้าตัด (D-region) ----
+    // แนวนอน (horizontal) กระจายทั้งความสูง web — คุมรอยร้าวเฉียง
+    const webH = hcm2 - 2*(covcm+dvcm);            // ความสูง web ระหว่างเหล็กบน-ล่าง
+    o.webH_stm = webH;
+    // ระยะเรียง skin สูงสุด — §24.3.2: min[380(2855/fs)−2.5Cc, 300(2855/fs), 300mm, ph/8]
+    // ใช้ค่าที่คำนวณไว้แล้วใน o.sideSpacingMax (deep beam)
+    o.skinSpacingMax = o.sideSpacingMax;
+    // เหล็ก skin ที่ต้องการต่อข้าง: As,h,req = ρ·b·webH กระจายเป็นชั้น
+    o.AhTotalReq = 0.0025*bcm*webH;               // เหล็กแนวนอนรวมทั้ง 2 ผิว (cm²)
+    const skinDBarea = Math.PI*Math.pow(num('sideDB')/10,2)/4;
+    // จำนวนชั้น skin แต่ละข้าง = ceil(webH / skinSpacingMax) - 1, บังคับให้ระยะ ≤ max
+    o.skinLayers = Math.max(1, Math.ceil(webH/o.skinSpacingMax) - 1);
+    o.skinSpacingActual = webH/(o.skinLayers+1);
+    o.skinBarsPerLayer = 2;                        // 2 เส้น (ข้างละ 1) ต่อชั้น
+    o.skinBarsTotal = o.skinLayers*o.skinBarsPerLayer;
+    o.AhProvided = o.skinBarsTotal*skinDBarea;
+    o.skinOK = o.AhProvided >= o.AhTotalReq && o.skinSpacingActual <= o.skinSpacingMax;
+    o.skinDBarea = skinDBarea;
+    // ตำแหน่ง y ของ skin bars (จากล่าง, cm) กระจายเต็มหน้าตัด
+    const skinPos=[];
+    for(let i=1;i<=o.skinLayers;i++) skinPos.push(covcm+dvcm + i*o.skinSpacingActual);
+    o.skinPositions=skinPos;
+  }
+
+  // ================= H. SERVICEABILITY =================
+  const minDepthDiv = {'Simply Supported':16,'One End Continuous':18.5,'Both End Continuous':21,'Cantilever':8}[support]||18.5;
+  o.minDepth = L/minDepthDiv; o.depthOK = h>=o.minDepth;
+
+  // ---- Crack width, ACI 224R-01 (Gergely–Lutz) ----
+  // fs = 2/3·fy (service stress, ACI 224R practice)
+  const fsService = (2/3)*fy;
+  o.fsCap=0;
+  const covcm=cov*100, stirCm=AsvBar/10, tenDiaCm=mainTenDia*100;
+  const dc = covcm + stirCm + tenDiaCm/2;      // cm to centroid of extreme tension bar
+  const nTenOuter = tensionIsTop? (num('cN1')||1) : (num('tN1')||1);
+  const beta_gl = (h*100 - dc)/(dEff*100 - dc); // (h−dc)/(d−dc) ratio, ~1.2
+  const A_eff = 2*dc*bcm/(nTenOuter||1);        // effective tension area per bar (cm²)
+  o.crackW = 0.011*beta_gl*fsService*Math.pow(dc*A_eff,1/3)*1e-3;  // mm
+  o.crackWAllow = (exposure==='Exterior')?0.30:0.40;
+  o.crackOK = o.crackW<=o.crackWAllow;
+  o.fsService=fsService; o.dc=dc; o.beta_gl=beta_gl; o.A_eff=A_eff;
+
+  // ---- Bar spacing check, ACI318-19 §25.2.1 (both tension & compression layers) ----
+  const sMinReq = Math.max(25, tenDiaCm*10, (4/3)*dagg);   // mm
+  o.sMinReq = sMinReq;
+  // helper: clear spacing + positions for a layer
+  function layerSpacing(nb, dbmm){
+    const clearW = bcm*10 - 2*covcm*10 - 2*stirCm*10 - nb*dbmm;
+    const clear = nb>1 ? clearW/(nb-1) : clearW;
+    const pos=[];
+    if(nb>0){
+      const innerStart = covcm*10 + stirCm*10 + dbmm/2;
+      const gap = nb>1 ? clear + dbmm : 0;
+      for(let i=0;i<nb;i++) pos.push(innerStart + i*gap);
+    }
+    return {clear, pos, ok: clear>=sMinReq && clear>0};
+  }
+  // TENSION layer
+  const tenId = tensionIsTop? ['cN1','cD1'] : ['tN1','tD1'];
+  const nb = num(tenId[0]), dbmm = num(tenId[1]);
+  o.tenLayerN=nb; o.tenLayerDB=dbmm;
+  const ten = layerSpacing(nb, dbmm);
+  o.clearSpacing=ten.clear; o.spacingBarsOK=ten.ok; o.barPositions=ten.pos;
+  // COMPRESSION layer
+  const compId = tensionIsTop? ['tN1','tD1'] : ['cN1','cD1'];
+  const cnb = num(compId[0]), cdbmm = num(compId[1]);
+  o.compLayerN=cnb; o.compLayerDB=cdbmm;
+  const comp = layerSpacing(cnb, cdbmm);
+  o.compClearSpacing=comp.clear; o.compSpacingOK=comp.ok; o.compBarPositions=comp.pos;
+  o.compFace = tensionIsTop?'bottom':'top';
+
+  return o;
+}
+
+/* ======================= RENDER RESULTS ======================= */
+function fnum(x,d=2){ if(x===undefined||x===null||isNaN(x))return '—'; return Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function tag(ok){ return ok?'<span class="tag ok">OK</span>':'<span class="tag ng">NG</span>'; }
+
+function render(){
+  const o = calc();
+  $('drawTitle').textContent = (o.beamID?o.beamID+' · ':'')+(txt('p_title')||'Beam')+' — '+o.locLabel;
+  // แสดง/ซ่อนปุ่มเลือกหน้ารับแรงดึง (เฉพาะ end/cont/allspan)
+  $('tensionFaceRow').style.display = o.locUserSelectable ? '' : 'none';
+  // dynamic face labels ตาม tensionIsTop
+  const isTop = o.tensionIsTop;
+  $('topLbl').innerHTML = isTop ? 'Top<br><small style="color:#b02a1f">TENS</small>' : 'Top<br><small style="color:#8a8266">comp</small>';
+  $('botLbl').innerHTML = isTop ? 'Bottom<br><small style="color:#8a8266">comp</small>' : 'Bottom<br><small style="color:#b02a1f">TENS</small>';
+  const faceTxt = isTop
+    ? 'เหล็กรับแรงดึงอยู่<b>ด้านบน</b> (Top) · เหล็กล่างรับแรงอัด — กรอกเหล็กบนในแถว Top'
+    : 'เหล็กรับแรงดึงอยู่<b>ด้านล่าง</b> (Bottom) · เหล็กบนรับแรงอัด — กรอกเหล็กล่างในแถว Bottom';
+  $('barFaceHint').innerHTML = `<b>${o.locLabel}:</b> ${faceTxt}`;
+  // hint ของ location
+  const lh=$('locHint');
+  if(lh){
+    const fixed = (o.location==='midspan')?' (บังคับล่าง)':(o.location==='cantilever')?' (บังคับบน)':'';
+    lh.innerHTML = o.locUserSelectable
+      ? `<b>${o.locLabel}</b> — เลือกได้ว่าเหล็กบนหรือล่างรับแรงดึง`
+      : `<b>${o.locLabel}</b>${fixed} — หน้ารับแรงดึงถูกกำหนดอัตโนมัติ`;
+  }
+  // side/skin bar size hint สัมพันธ์กับ main
+  const shint=$('sideDBhint');
+  if(shint){
+    const mm=Math.round(o.mainDiaMM||25);
+    shint.innerHTML = `main = DB${mm} · แนะนำ side/skin ≈ <b>DB${o.sideDBsuggest}</b> (ช่วง DB${Math.max(Math.round(mm/3),10)}–DB${mm})`
+      + (o.sideDBmismatch?' · <span style="color:#b02a1f">ขนาดปัจจุบันไม่สัมพันธ์กับ main</span>':'');
+    shint.style.borderColor = o.sideDBmismatch ? '#b02a1f' : '#b8862a';
+  }
+  drawSection(o);
+
+  let H='';
+  // ---- E ----
+  H+=`<div class="result-sec"><h4><span class="sec">E</span> Flexural Reinforcement <span class="code">ACI318-19 §22.2 / §9.3</span></h4><div class="rbody">`;
+  H+=`<div class="mode-banner">Mode: Tension-controlled (εt≥0.005) · ${o.compNeeded?'ต้องเสริมเหล็กรับแรงอัด (Doubly)':'ไม่จำเป็นต้องเสริมเหล็กรับแรงอัด (Singly)'}</div>`;
+  if(!o.compNeeded){
+    H+=`<div class="note">ρ,req = ${fnum(o.rho_req,4)} ≤ ρmax,singly = ${fnum(o.rho_max_s_disp,4)} → <b>ไม่จำเป็นต้องเสริมเหล็กรับแรงอัด</b> เหล็กอัดที่ใส่ทำหน้าที่ยึดปลอก/ลด creep เท่านั้น (คิด φMn ที่เหล็กดึงควบคุม)</div>`;
+  }
+  // แสดงการคำนวณ centroid / effective depth
+  H+=`<div class="divhdr">Effective depth จาก centroid เหล็กจริง</div>`;
+  if(o.tenCentroid.layers.length>1){
+    H+=centroidTable(o.tenCentroid,'tension (d)');
+    H+=L3('ȳ,ten = Σ(Aᵢyᵢ)/ΣAᵢ (centroid เหล็กดึง)','',`weighted`,fnum(o.ybarTen_mm,1),'mm');
+  } else {
+    H+=L3('ȳ,ten = cov + dᵥ + db/2','',`${(num('cov')*1000).toFixed(0)}+${barMM(txt('sBar1'))}+${(o.tenCentroid.layers[0]?o.tenCentroid.layers[0].db/2:12.5).toFixed(1)}`,fnum(o.ybarTen_mm,1),'mm');
+  }
+  H+=L3('d = h − ȳ,ten','',`${(num('h')*1000).toFixed(0)} − ${fnum(o.ybarTen_mm,1)}`,fnum(o.d*1000,1),'mm ('+fnum(o.d,3)+' m)');
+  if(o.compCentroid.layers.length>0){
+    H+=L3("d′ = ȳ,comp (centroid เหล็กอัด)",'',o.compCentroid.layers.length>1?'weighted':`${(num('cov')*1000).toFixed(0)}+${barMM(txt('sBar1'))}+${(o.compCentroid.layers[0].db/2).toFixed(1)}`,fnum(o.dprime*1000,1),'mm');
+  }
+  H+=`<div class="divhdr">การออกแบบดัด</div>`;
+  H+=L2('m = fy/(0.85f′c)', fnum(o.m,3));
+  H+=L3('Rn = Mu/(φb·b·d²)','',`${fnum(num('Mu')*100,0)}/(0.9·${num('b')*100}·${(o.d*100).toFixed(1)}²)`,fnum(o.Rn,3),'ksc');
+  H+=L3('ρ,req = (1/m)[1−√(1−2m·Rn/fy)]','',`(1/${fnum(o.m,2)})[1−√(1−2·${fnum(o.m,2)}·${fnum(o.Rn,2)}/${num('fy')})]`,fnum(o.rho_req,5),'');
+  H+=L3('ρmax (singly) = 0.85β₁(f′c/fy)(0.003/0.008)','',`0.85·${fnum(o.b1,2)}·(${num('fc')}/${num('fy')})·0.375`,fnum(o.rho_max_s_disp,5),'');
+  if(o.AsComp>0){
+    H+=L3("ρ′ = As′/(b·d)",'',`${fnum(o.AsComp,2)}/(${num('b')*100}·${(o.d*100).toFixed(1)})`,fnum(o.rho_comp,5),'');
+    H+=L3("ρmax (doubly) = ρmax,s + ρ′(f′s/fy)",'',`${fnum(o.rho_max_s_disp,5)}+${fnum(o.rho_comp,5)}·(${o.fsp}/${num('fy')})`,fnum(o.rho_max_doubly,5),'');
+  }
+  H+=L2('ρmin = max[14/fy, √f′c/(4fy)]', fnum(o.rho_min,5));
+  H+=L3('ρ used = As(tension)/(b·d)','',`${fnum(o.AsTen,2)}/(${num('b')*100}·${(o.d*100).toFixed(1)})`,fnum(o.rho_use,5),'',o.rho_use>=o.rho_min && (o.AsComp>0?o.rho_use_OK:o.rho_use<=o.rho_max_s_disp));
+  if(o.AsComp>0){
+    H+=L2('ตรวจ ρ used ≤ ρmax(doubly)', (o.rho_use_OK?'ผ่าน':'เกิน — over-reinforced'), o.rho_use_OK);
+  }
+  H+=L2('As required', fnum(o.AsReq,2)+'<u>cm²</u>');
+  H+=L2('As provided (tension)', fnum(o.AsTen,2)+'<u>cm²</u>', o.AsTen>=o.AsReq);
+  if(o.compExcess){
+    H+=`<div class="note" style="border-color:#b8862a">เหล็กอัดที่ใส่ (As′=${fnum(o.AsComp,2)} cm²) <b>มากเกินสมดุลแรง</b> — เหล็กดึงเป็นตัวควบคุมกำลัง (เพิ่มเหล็กอัดไม่ช่วยเพิ่ม φMn)</div>`;
+  }
+  H+=L3('a = (T − Cs)/(0.85f′c·b)','equilibrium',`(${fnum(o.T_tension_disp,0)}−${fnum(o.Cs_disp,0)})/(0.85·${num('fc')}·${num('b')*100})`,fnum(o.a,2),'cm');
+  if(o.AsComp>0){
+    const compTxt = o.compYield ? "yields, f′s=fy" : "not yield, f′s";
+    H+=L2("Comp. reinf. "+compTxt, fnum(o.fsp,0)+'<u>ksc</u>');
+  }
+  H+=L3('φMn = φ[Cc(d−a/2) + Cs(d−d′)]','',`0.9[${fnum(o.Cc_disp,0)}(${(o.d*100).toFixed(1)}−${(o.a/2).toFixed(1)})+${fnum(o.Cs_disp,0)}(${(o.d*100).toFixed(1)}−${(o.dprime*100).toFixed(1)})]`,fnum(o.phiMn,0),'kg·m',o.flexOK);
+  H+=L3('φMn,max = φ[0.85f′c·b·amax(d−amax/2)+Cs(d−d′)]','amax@ρmax',`amax=${fnum(o.a_max_disp,1)}cm`,fnum(o.phiMnMax,0),'kg·m');
+  H+=L2('Mu / φMn', fnum(o.MuRatio,3), o.MuRatio<=1);
+  if(o.MuRatio>1) H+=`<div class="note" style="border-color:#b02a1f">Mu &gt; φMn → <b style="color:#b02a1f">หน้าตัดไม่พอ</b> เพิ่มเหล็กดึง/ขยายหน้าตัด/เพิ่ม f′c</div>`;
+  H+=`</div></div>`;
+
+  // ---- F. Shear (ACI318-19 §22.5) ----
+  H+=`<div class="result-sec"><h4><span class="sec">F</span> Shear Reinforcement <span class="code">ACI318-19 §22.5 · Table 22.5.5.1 · φ=0.75</span></h4><div class="rbody">`;
+  H+=L3('Closed stirrup Av (2 legs)','2·n·πdᵥ²/4',`2·${num('sN1')}·π(${(barMM(txt('sBar1'))/10).toFixed(2)})²/4`,fnum(o.Av,3),'cm²');
+  H+=L3('ρw = As/(bw·d)','',`${fnum(o.AsTen,2)}/(${num('b')*100}·${(o.d*100).toFixed(1)})`,fnum(o.rho_w,4),'');
+  H+=`<div class="note" style="font-size:11px">Table 22.5.5.1(a): มีเหล็กปลอก ≥ Av,min → Vc = 0.53λ√f′c·bw·d (Nu=0, λ=1.0)</div>`;
+  H+=L3('Vc = 0.53λ√f′c·bw·d','',`0.53·1.0·√${num('fc')}·${(num('b')*100)}·${(o.d*100).toFixed(1)}`,fnum(o.Vc,0),'kg');
+  H+=L2('φVc',fnum(o.phiVc,0)+'<u>kg</u>');
+  H+=L2('φVc/2',fnum(o.phiVc2,0)+'<u>kg</u>');
+  H+=`<div class="divhdr">ความต้องการเหล็กปลอก</div>`;
+  // classify
+  let scls;
+  if(o.needMinShear) scls='φVc/2 < Vu ≤ φVc → ใช้เหล็กปลอกขั้นต่ำ';
+  else if(o.needShear) scls='Vu > φVc → ต้องคำนวณเหล็กปลอกรับเฉือน';
+  else scls='Vu ≤ φVc/2 → ไม่ต้องการเหล็กปลอก (คานลึกยกเว้น)';
+  H+=`<div class="mode-banner" style="font-size:12px">${scls}</div>`;
+  H+=L3('Vs,req = Vu/φ − Vc','',`${num('Vu')}/0.75 − ${fnum(o.Vc,0)}`,fnum(o.Vs_req,0),'kg');
+  H+=L3('Vs,max = 2.1√f′c·bw·d (§22.5.1.2)','',`2.1·√${num('fc')}·${num('b')*100}·${(o.d*100).toFixed(1)}`,fnum(o.VsMax,0),'kg',o.dimOK);
+  if(!o.dimOK) H+=`<div class="note" style="color:#b02a1f">Vs,req > Vs,max → หน้าตัดเล็กเกินไป ต้องขยายหน้าตัด/เพิ่ม f′c</div>`;
+  if(o.needShear){
+    H+=L3('Av/s = Vs,req/(fyv·d)','× 100 → cm²/m',`${fnum(o.Vs_req,0)}/(${num('fyv')}·${(o.d*100).toFixed(1)})×100`,fnum(o.AvsShear*100,2),'cm²/m');
+  }
+  H+=`<div class="divhdr">เหล็กปลอกขั้นต่ำ §9.6.3.4</div>`;
+  H+=L3('Av,min/s = max[0.2√f′c·bw/fyv, 3.5bw/fyv]','× 100',`max[0.2√${num('fc')}·${num('b')*100}/${num('fyv')}, 3.5·${num('b')*100}/${num('fyv')}]×100`,fnum(o.AvMin_s*100,2),'cm²/m');
+  if(o.needShear){
+    H+=L2('Av/s ที่ใช้ = max(รับเฉือน, ขั้นต่ำ)',fnum(o.AvsShearUse*100,2)+'<u>cm²/m</u>');
+  }
+  H+=L3('Max spacing §9.7.6.2.2','',(o.Vs_req<=1.06*Math.sqrt(num('fc'))*num('b')*100*o.d*100?'min(d/2,60)':'min(d/4,30)'),fnum(o.smaxShear,1),'cm',num('sS1')*100<=o.smaxShear);
+  H+=`</div></div>`;
+
+  // ---- G. Torsion (ACI318-19 §22.7 Space Truss) ----
+  H+=`<div class="result-sec"><h4><span class="sec">G</span> Torsion — Space Truss <span class="code">ACI318-19 §22.7 · θ=${o.theta}°</span></h4><div class="rbody">`;
+  H+=L3('Acp (gross area) = b·h','',`${num('b')*100}·${num('h')*100}`,fnum(o.Acp,0),'cm²');
+  H+=L3('pcp = 2(b+h)','',`2(${num('b')*100}+${num('h')*100})`,fnum(o.pcp,0),'cm');
+  H+=L3('Threshold Tth = φ·0.27√f′c·Acp²/pcp','',`0.75·0.27√${num('fc')}·${fnum(o.Acp,0)}²/${fnum(o.pcp,0)}`,fnum(o.Tth,1),'kg·m');
+  if(!o.torsionNeeded){
+    H+=`<div class="note">Tu = ${fnum(num('Tu'),0)} kg·m ≤ φTth = ${fnum(o.Tth,1)} → <b>ตัดผลของ torsion ได้ (§22.7.1)</b> ออกแบบเหล็กปลอกรับแรงเฉือนอย่างเดียว</div>`;
+  } else {
+    H+=`<div class="mode-banner">Tu &gt; φTth → ต้องออกแบบรับ torsion (space truss)</div>`;
+    if(o.redistributed) H+=`<div class="note">Compatibility torsion: ลด Tu → φTcr = ${fnum(o.Tcr,1)} kg·m (§22.7.3)</div>`;
+    H+=L3('x_oh, y_oh (stirrup CL)','b−2cov−dᵥ , h−2cov−dᵥ',`${fnum(o.xoh,1)} , ${fnum(o.yoh,1)}`,'','cm');
+    H+=L3('Aoh = x_oh·y_oh','',`${fnum(o.xoh,1)}·${fnum(o.yoh,1)}`,fnum(o.Aoh,0),'cm²');
+    H+=L3('ph = 2(x_oh+y_oh)','',`2(${fnum(o.xoh,1)}+${fnum(o.yoh,1)})`,fnum(o.ph,1),'cm');
+    H+=L3('Ao = 0.85·Aoh','',`0.85·${fnum(o.Aoh,0)}`,fnum(o.Ao,0),'cm²');
+    H+=`<div class="divhdr">Cross-section adequacy §22.7.7.1</div>`;
+    H+=L3('√[(Vu/bwd)²+(Tu·ph/1.7Aoh²)²] ≤ φ(Vc/bwd+2.1√f′c)','',`${fnum(o.combStress,2)} ≤ ${fnum(o.stressCap,2)}`,'',o.sectionOK?'OK':'NG');
+    H+=`<div class="line"><div class="desc"></div><div class="val">${tag(o.sectionOK)}</div></div>`;
+    H+=`<div class="divhdr">Transverse reinforcement</div>`;
+    H+=L3('At/s = Tu/(2·φ·Ao·fyv·cotθ)','× 100 → cm²/m',`${fnum(o.TuDesign*100,0)}/(2·0.75·${fnum(o.Ao,0)}·${num('fyv')}·${fnum(o.cot,2)})×100`,fnum(o.Ats*100,2),'cm²/m');
+    H+=L2('Av/s (shear)',fnum(o.AvsShear*100,2)+'<u>cm²/m</u>');
+    H+=L3('(Av+2At)/s required','',`${fnum(o.AvsShear*100,2)}+2·${fnum(o.Ats*100,2)}`,fnum(o.AvPlus2At*100,2),'cm²/m');
+    H+=L3('min (Av+2At)/s = max[0.2√f′c·bw/fyv, 3.5bw/fyv]','× 100',`× 100`,fnum(o.minTrans*100,2),'cm²/m');
+    H+=L2('(Av+2At)/s provided ≥ min',fnum(o.AvPlus2At_use*100,2)+'<u>cm²/m</u>',o.transOK);
+    H+=`<div class="divhdr">Longitudinal reinforcement</div>`;
+    H+=L3('Al = (At/s)·ph·(fyv/fyl)·cot²θ','',`${fnum(o.Ats,4)}·${fnum(o.ph,1)}·(${num('fyv')}/${num('fy')})·${fnum(o.cot*o.cot,2)}`,fnum(o.AlRaw,2),'cm²');
+    H+=L3('Al,min = 0.42√f′c·Acp/fyl − (At/s)ph(fyv/fyl)','',`0.42√${num('fc')}·${fnum(o.Acp,0)}/${num('fy')} − ...`,fnum(o.Almin,2),'cm²');
+    if(o.Almin < 0){
+      H+=`<div class="note">Al,min = ${fnum(o.Almin,2)} cm² (ติดลบ) → <b>เหล็กดัดที่มีอยู่เพียงพอแล้ว ไม่ต้องเพิ่มเหล็กตามยาวสำหรับแรงบิด</b> (ใช้ Al จากสมการหลัก = ${fnum(o.AlRaw,2)} cm²)</div>`;
+    }
+    H+=L2('USE Al (torsion required)',fnum(o.Al,2)+'<u>cm²</u>');
+    H+=L2('Distribute Al on 4 faces (Al/4)',fnum(o.AlPerFace,2)+'<u>cm²/face</u>');
+    H+=L3('Max stirrup spacing = min[ph/8, 30cm]','',`min[${fnum(o.ph,1)}/8, 30]`,fnum(o.smaxTor*100,1),'cm',o.spacingTorOK);
+  }
+  H+=`</div></div>`;
+
+  // ---- Side / Skin bar section (แสดงเมื่อ torsion หรือ h>90cm หรือกำหนดเอง) ----
+  if(o.sideRequired || o.sideUserOverride){
+    H+=`<div class="result-sec"><h4><span class="sec">S</span> Side / Skin Bar <span class="code">§9.7.2.3 (h&gt;90cm) / torsion Al</span></h4><div class="rbody">`;
+    let reasonTxt = o.torsionNeeded ? 'torsion ต้องการ Al' : (o.hDeepSkin ? `h=${fnum(o.hDeepSkin?num('h')*100:0,0)}cm > 90cm ต้องมี skin reinforcement` : 'ผู้ใช้กำหนด');
+    H+=`<div class="mode-banner">เหตุผล: ${reasonTxt}</div>`;
+    if(o.torsionNeeded) H+=L2('Al required (torsion)',fnum(o.Al,2)+'<u>cm²</u>');
+    H+=L2('Side bar DB'+num('sideDB')+' (คำนวณ, คู่)',o.sideBarCalc+' bars');
+    if(o.sideUserOverride){
+      if(o.sideUserRoundedUp) H+=`<div class="note" style="font-size:11px">ใส่จำนวนคี่ → ปัดขึ้นเป็นคู่ = ${o.sideBarN} เส้น (วางสมมาตร 2 ข้าง)</div>`;
+      H+=L3('Al provided = n·A_bar','',`${o.sideBarN}·${fnum(o.sideDBarea,2)}`,fnum(o.AlProvided,2),'cm²',o.sideBarOK);
+      H+=`<div class="note">กำหนดเอง ${o.sideBarN} เส้น (ข้างละ ${o.sidePerSide}) ${o.torsionNeeded?`· Al,prov ${fnum(o.AlProvided,2)} ${o.sideBarOK?'≥':'<'} Al,req ${fnum(o.Al,2)} cm² ${o.sideBarOK?'— พอเพียง':'— <b style="color:#b02a1f">ไม่พอ</b>'}`:'· กระจายผิวข้างเพื่อควบคุมรอยร้าว'}</div>`;
+    } else {
+      H+=L2('USE side bars (คู่, สมมาตร)',o.sideBarN+' bars (ข้างละ '+o.sidePerSide+')',o.sideBarOK);
+    }
+    H+=L3('ระยะเรียงจริง = zoneH/(n/2+1)','',`${fnum(o.sideZoneH,1)}/(${o.sidePerSide}+1)`,fnum(o.sideSpacingActual,1),'cm',o.sideSpacingOK);
+    if(o.isDeep){
+      H+=`<div class="divhdr">ระยะเรียงสูงสุด §24.3.2 (คานลึก) · fs=⅔fy=${fnum(o.fs_sp,0)} ksc · Cc=${fnum(o.Cc_mm,0)}mm</div>`;
+      H+=L3('s₁ = 380(2855/fs) − 2.5Cc','',`380(2855/${fnum(o.fs_sp,0)}) − 2.5·${fnum(o.Cc_mm,0)}`,fnum(o.smax_s1,1),'cm');
+      H+=L3('s₂ = 300(2855/fs)','',`300(2855/${fnum(o.fs_sp,0)})`,fnum(o.smax_s2,1),'cm');
+      H+=L2('s₃ = 300 mm','30.0<u>cm</u>');
+      if(o.smax_ph8) H+=L2('s₄ = ph/8 (torsion)',fnum(o.smax_ph8,1)+'<u>cm</u>');
+      H+=L2('ระยะสูงสุด = min[s₁,s₂,s₃'+(o.smax_ph8?',s₄':'')+']',fnum(o.sideSpacingMax,1)+'<u>cm</u>',o.sideSpacingOK);
+    } else {
+      H+=L2('ระยะสูงสุด = min[ph/8, 30]',fnum(o.sideSpacingMax,1)+'<u>cm</u>',o.sideSpacingOK);
+    }
+    H+=`</div></div>`;
+  }
+
+  // ---- H. Serviceability + Crack + Bar Spacing ----
+  H+=`<div class="result-sec"><h4><span class="sec">H</span> Serviceability &amp; Detailing <span class="code">ACI224R-01 · §25.2.1</span></h4><div class="rbody">`;
+  H+=L2('Min depth (L/'+ ({'Simply Supported':16,'One End Continuous':'18.5','Both End Continuous':21,'Cantilever':8}[txt('support')]) +')', fnum(o.minDepth,3)+'<u>m</u>');
+  H+=L2('h ≥ min depth', fnum(num('h'),3)+'<u>m</u>', o.depthOK);
+  H+=`<div class="divhdr">Crack width — ACI 224R-01 (Gergely–Lutz)</div>`;
+  H+=L3('fs = ⅔·fy (service stress)','',`(2/3)·${num('fy')}`,fnum(o.fsService,0),'ksc');
+  H+=L3('dc = cov + dᵥ + d_bar/2','',`${(num('cov')*100)}+${(barMM(txt('sBar1'))/10).toFixed(1)}+${(o.tenLayerDB/10/2).toFixed(2)}`,fnum(o.dc,2),'cm');
+  H+=L3('β = (h−dc)/(d−dc)','',`(${num('h')*100}−${fnum(o.dc,2)})/(${(o.d*100).toFixed(1)}−${fnum(o.dc,2)})`,fnum(o.beta_gl,3),'');
+  H+=L3('A = 2·dc·b/n','',`2·${fnum(o.dc,2)}·${num('b')*100}/${o.tenLayerN}`,fnum(o.A_eff,2),'cm²');
+  H+=L3('w = 0.011·β·fs·(dc·A)^⅓·10⁻³','',`0.011·${fnum(o.beta_gl,2)}·${fnum(o.fsService,0)}·(${fnum(o.dc,2)}·${fnum(o.A_eff,2)})^⅓·10⁻³`,fnum(o.crackW,3),'mm',o.crackOK);
+  H+=L2('w allowable ('+txt('exposure')+')',fnum(o.crackWAllow,2)+'<u>mm</u>');
+  // TENSION layer spacing
+  H+=`<div class="divhdr">Bar spacing — ${o.tensionFace} (tension) layer · §25.2.1</div>`;
+  H+=L3('min clear = max[25, d_b, 4/3·d_agg]','',`max[25, ${o.tenLayerDB}, 4/3·${num('dagg')}]`,fnum(o.sMinReq,1),'mm');
+  H+=L3('actual clear','(b−2cov−2dᵥ−n·d_b)/(n−1)',`(${num('b')*1000}−${2*num('cov')*1000}−${(2*barMM(txt('sBar1'))).toFixed(0)}−${o.tenLayerN}·${o.tenLayerDB})/(${o.tenLayerN}−1)`,fnum(o.clearSpacing,1),'mm',o.spacingBarsOK);
+  H+=barTable(o,'tension');
+  // COMPRESSION layer spacing
+  if(o.compLayerN>0 && o.compLayerDB>0){
+    H+=`<div class="divhdr">Bar spacing — ${o.compFace} (compression) layer · §25.2.1</div>`;
+    H+=L3('actual clear (comp)','(b−2cov−2dᵥ−n·d_b)/(n−1)',`(${num('b')*1000}−${2*num('cov')*1000}−${(2*barMM(txt('sBar1'))).toFixed(0)}−${o.compLayerN}·${o.compLayerDB})/(${o.compLayerN}−1)`,fnum(o.compClearSpacing,1),'mm',o.compSpacingOK);
+    H+=barTable(o,'compression');
+  }
+  H+=`</div></div>`;
+
+  // ---- I. Deep Beam — Strut-and-Tie ----
+  if(o.isDeep){
+    H+=`<div class="result-sec"><h4><span class="sec">I</span> Deep Beam — Strut-and-Tie <span class="code">ACI318-19 §23 · φ=0.75</span></h4><div class="rbody">`;
+    H+=`<div class="mode-banner">ln/h = ${fnum(o.lnh,2)} ≤ 4 → เป็นคานลึก · แรงไม่เชิงเส้น ใช้ Strut-and-Tie Model (${o.stmModel==='single'?'Single strut':'UDL'})</div>`;
+    H+=`<div class="mode-banner">ln/h = ${fnum(o.lnh,2)} ≤ 4 → เป็นคานลึก · แรงไม่เชิงเส้น ใช้ Strut-and-Tie Model (${o.stmModel==='single'?'Single strut':'UDL'}) · φ=${o.phiStm}</div>`;
+    if(o.R1>0||o.R2>0){
+      H+=L3('Reaction R₁, R₂','',`${fnum(o.R1,0)} , ${fnum(o.R2,0)}`,'','kg');
+      H+=L2('ใช้ R วิกฤต (สูงสุด) = '+o.Rcrit,fnum(o.R_stm,0)+'<u>kg</u> → θ min → T max');
+    } else {
+      H+=L3('Reaction R = P/2','',`${fnum(o.P_stm,0)}/2`,fnum(o.R_stm,0),'kg');
+    }
+    H+=L3('Lever arm jd = ynode − ytie','',`${fnum(o.ynode_stm,1)} − ${fnum(o.ytie_stm,1)}`,fnum(o.jd_stm,1),'cm');
+    H+=L3('a/jd = tanθ → θ = atan(jd/a)','',`atan(${fnum(o.jd_stm,1)}/${fnum(o.a_stm*100,1)})`,fnum(o.theta_stm,1),'°',o.thetaOK);
+    if(!o.thetaOK) H+=`<div class="note" style="color:#b02a1f">θ < 25° (§23.2.7) — ปรับเรขาคณิต/เพิ่มความลึก</div>`;
+    H+=`<div class="divhdr">Tie (เหล็กเสริมหลักรับแรงดึง)</div>`;
+    H+=L3('Tie force T = R/tanθ','= R·a/jd',`${fnum(o.R_stm,0)}/tan(${fnum(o.theta_stm,1)}°)`,fnum(o.T_stm,0),'kg');
+    H+=L3('Ast = T/(φ·fy)','',`${fnum(o.T_stm,0)}/(${o.phiStm}·${num('fy')})`,fnum(o.Ast_stm,2),'cm²');
+    H+=L2('As provided (main tension)',fnum(o.AstProvided,2)+'<u>cm²</u>',o.tieSteelOK);
+    H+=`<div class="divhdr">Strut (คอนกรีตรับแรงอัด)</div>`;
+    H+=L3('Strut force C = R/sinθ','',`${fnum(o.R_stm,0)}/sin(${fnum(o.theta_stm,1)}°)`,fnum(o.C_stm,0),'kg');
+    H+=L3('fce,strut = 0.85·βs·f′c (βs=0.75)','',`0.85·0.75·${num('fc')}`,fnum(o.fce_strut,1),'ksc');
+    H+=L3('Strut width ws = wt·cosθ+lb·sinθ','',`${fnum(2*o.ytie_stm,1)}·cos+${fnum(o.brg*100,0)}·sin`,fnum(o.ws_stm,1),'cm');
+    H+=L3('φFns = φ·fce·ws·b','',`${o.phiStm}·${fnum(o.fce_strut,1)}·${fnum(o.ws_stm,1)}·${num('b')*100}`,fnum(o.Fns_stm,0),'kg',o.strutOK);
+    H+=`<div class="divhdr">Node (CCT) &amp; Bearing</div>`;
+    H+=L3('fce,node = 0.85·βn·f′c (βn=0.80)','',`0.85·0.80·${num('fc')}`,fnum(o.fce_node,1),'ksc');
+    H+=L3('φFnn = φ·fce·lb·b','',`${o.phiStm}·${fnum(o.fce_node,1)}·${fnum(o.brg*100,0)}·${num('b')*100}`,fnum(o.Fnn_stm,0),'kg',o.nodeOK);
+    H+=`<div class="divhdr">Distributed reinforcement §23.5 (ρ ≥ 0.0025 ทั้ง 2 ทิศ)</div>`;
+    H+=L3('Av (vertical) ≥ 0.0025·b·s','',`0.0025·${num('b')*100}·${(num('sS1')*100).toFixed(0)}`,fnum(o.AvDistReq,3),'cm²');
+    H+=L3('Ah (horizontal) ≥ 0.0025·b','× 100 → cm²/m',`0.0025·${num('b')*100}×100`,fnum(o.AhDistReq*100,2),'cm²/m');
+    H+=`<div class="divhdr">เหล็กกันร้าวด้านข้าง (Skin/Crack-control) — กระจายเต็มหน้าตัด D-region</div>`;
+    H+=L2('ความสูง web (ระหว่างเหล็กบน-ล่าง)',fnum(o.webH_stm,1)+'<u>cm</u>');
+    H+=L3('Ah,req รวม = 0.0025·b·webH','',`0.0025·${num('b')*100}·${fnum(o.webH_stm,1)}`,fnum(o.AhTotalReq,2),'cm²');
+    H+=L2('ระยะสูงสุด skin = min[s₁,s₂,300mm'+(o.smax_ph8?',ph/8':'')+']',fnum(o.skinSpacingMax,1)+'<u>cm</u>');
+    H+=L3('จำนวนชั้น skin (แต่ละข้าง)','ceil(webH/smax)−1',`ceil(${fnum(o.webH_stm,1)}/${fnum(o.skinSpacingMax,1)})−1`,o.skinLayers,'ชั้น');
+    H+=L3('ระยะเรียงจริง = webH/(ชั้น+1)','',`${fnum(o.webH_stm,1)}/(${o.skinLayers}+1)`,fnum(o.skinSpacingActual,1),'cm',o.skinSpacingActual<=o.skinSpacingMax);
+    H+=L3('Ah provided = n·A_bar (DB'+num('sideDB')+')','',`${o.skinBarsTotal}·${fnum(o.skinDBarea,2)}`,fnum(o.AhProvided,2),'cm²',o.skinOK);
+    H+=`<div class="note">เหล็ก skin DB${num('sideDB')} จำนวน ${o.skinBarsTotal} เส้น (${o.skinLayers} ชั้น × 2 ข้าง) กระจายเต็มความสูงหน้าตัด @ ${fnum(o.skinSpacingActual,1)} cm ${o.skinOK?'<b style="color:#1a7a4c">✓ ผ่าน</b>':'<b style="color:#b02a1f">✗ เพิ่มเหล็ก/ลดระยะ</b>'}</div>`;
+    H+=`<div class="note">Strut-and-Tie: เหล็กหลัก Ast=${fnum(o.Ast_stm,2)} cm² (tie) + distributed แนวตั้ง/นอน + skin กันร้าวเต็มหน้าตัด · ${o.strutOK&&o.nodeOK&&o.tieSteelOK&&o.skinOK?'<b style="color:#1a7a4c">ผ่านทุกเงื่อนไข</b>':'<b style="color:#b02a1f">ตรวจส่วนที่ NG</b>'}</div>`;
+    H+=`</div></div>`;
+  }
+
+  $('results').innerHTML=H;
+}
+/* equation line with substituted values */
+function L3(desc,eq,sub,val,unit,ok){
+  const subHtml = sub? `<div class="eq">= ${sub}${val!==''?' = <b>'+val+(unit?' '+unit:'')+'</b>':''}</div>` :
+                       (val!==''?`<div class="eq">= <b>${val}${unit?' '+unit:''}</b></div>`:'');
+  let t=(ok===undefined)?'':(' '+tag(ok));
+  const rightVal = val!=='' ? `${val}${unit?'<u>'+unit+'</u>':''}` : '';
+  return `<div class="line"><div class="desc">${desc}${eq?' <span class="eq">'+eq+'</span>':''}${subHtml}</div><div class="val">${rightVal}${t}</div></div>`;
+}
+/* per-bar spacing detail table */
+function centroidTable(c, title){
+  if(!c.layers||!c.layers.length) return '';
+  let rows='';
+  c.layers.forEach((L,i)=>{
+    const A=(L.n*Math.PI*Math.pow(L.db/10,2)/4).toFixed(2);
+    rows+=`<tr><td>L${i+1}</td><td>${L.n}-DB${L.db}</td><td>${A}</td><td>${c.ys[i].toFixed(1)}</td></tr>`;
+  });
+  return `<div style="padding:6px 14px">
+    <div style="font-family:var(--mono);font-size:10.5px;color:#8a8266;margin-bottom:4px">
+      layer เหล็ก ${title} · yᵢ = ระยะจากผิวถึง centroid layer (mm)</div>
+    <table class="bars"><thead><tr><th>Layer</th><th>Bars</th><th>A (cm²)</th><th>yᵢ (mm)</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+function barTable(o, which){
+  which = which || 'tension';
+  const isTen = which==='tension';
+  const positions = isTen ? o.barPositions : o.compBarPositions;
+  const nBars = isTen ? o.tenLayerN : o.compLayerN;
+  const db = isTen ? o.tenLayerDB : o.compLayerDB;
+  if(!positions || !positions.length) return '';
+  const faceName = isTen
+    ? (o.tensionFace+' ('+o.locLabel+', TENS)')
+    : (o.compFace+' (COMP)');
+  let rows='';
+  positions.forEach((p,i)=>{
+    const gap = i>0 ? (p - positions[i-1] - db) : null;
+    rows+=`<tr><td>#${i+1}</td><td>${p.toFixed(1)}</td><td>${gap!==null?gap.toFixed(1)+(gap>=o.sMinReq?' ✓':' ✗'):'—'}</td></tr>`;
+  });
+  return `<div style="padding:6px 14px">
+    <div style="font-family:var(--mono);font-size:10.5px;color:#8a8266;margin-bottom:4px">
+      ระยะเรียงเหล็ก ${faceName} — ${nBars}×DB${db} (clear ≥ ${o.sMinReq.toFixed(1)} mm)</div>
+    <table class="bars"><thead><tr><th>Bar</th><th>Center (mm)</th><th>Clear gap (mm)</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+function L2(desc,val,ok){
+  let t = (ok===undefined)?'':(' '+tag(ok));
+  // split eq part after '=' for mono styling
+  return `<div class="line"><div class="desc">${desc}</div><div class="val">${val}${t}</div></div>`;
+}
+
+/* ======================= SECTION DRAWING ======================= */
+function drawSection(o){
+  const b=num('b'), h=num('h'), cov=num('cov');
+  const svg=$('sectionSVG');
+  const W=480,Hh=430, mLeft=64, mRight=176, mTop=54, mBot=44;
+  const availW=W-mLeft-mRight, availH=Hh-mTop-mBot;
+  const scale=Math.min(availW/b, availH/h);
+  const bw=b*scale, bh=h*scale;
+  const x0=mLeft + (availW-bw)/2, y0=mTop + (availH-bh)/2;
+  const covPx=cov*scale;
+
+  const stirDia=barMM(txt('sBar1'));
+  let s='';
+  // concrete outline — ไม่ filled สีภายใน (โปร่ง)
+  s+=`<rect x="${x0}" y="${y0}" width="${bw}" height="${bh}" fill="none" stroke="#1f1f1f" stroke-width="2.5"/>`;
+  // ===== stirrup (closed) เส้นคู่ true-to-scale =====
+  // เส้นนอกอยู่ที่ขอบ cover ; เส้นในห่างเข้า = ขนาด DB ของเหล็กปลอก (แตะ main พอดี)
+  const mm2px = scale/1000;                     // px ต่อ 1 mm (ใช้ร่วมทั้งฟังก์ชัน)
+  const si=covPx;
+  const stirW = stirDia*mm2px;                  // ความหนาปลอก (px) = DB จริง
+  const rOut=7, rIn=Math.max(2,rOut-stirW);
+  // เส้นนอก (ที่ cover)
+  s+=`<rect x="${(x0+si).toFixed(1)}" y="${(y0+si).toFixed(1)}" width="${(bw-2*si).toFixed(1)}" height="${(bh-2*si).toFixed(1)}" fill="none" stroke="#c0392b" stroke-width="1.1" rx="${rOut}"/>`;
+  // เส้นใน (ห่างเข้า = stirW, ผิวในแตะ main)
+  s+=`<rect x="${(x0+si+stirW).toFixed(1)}" y="${(y0+si+stirW).toFixed(1)}" width="${(bw-2*si-2*stirW).toFixed(1)}" height="${(bh-2*si-2*stirW).toFixed(1)}" fill="none" stroke="#c0392b" stroke-width="1.1" rx="${rIn}"/>`;
+
+  // ===== bar placement — TRUE TO SCALE ตามระยะจริง =====
+  // ทุกระยะใช้ scale เดียวกัน (px per meter): cover, spacer, ขนาดเหล็ก, ระยะเรียง
+  const covMM = cov*1000, stirMM = barMM(txt('sBar1'));
+  // helper: วาดเหล็ก 1 layer ตามระยะจริง
+  //  cyPx = พิกัด y (px) ของ center layer, DBmm = ขนาดจริง
+  //  ระยะเรียงแนวนอน: clear spacing เท่ากันภายใน stirrup, center เริ่มที่ cov+stir+db/2
+  function barsReal(N, DBmm, cyPx, color){
+    if(N<=0||DBmm<=0) return '';
+    let r = (DBmm/2)*mm2px;                      // รัศมีจริง (px)
+    r = Math.max(2, r);                          // กันเล็กเกินมองไม่เห็น (ไม่ clamp บน)
+    // ขอบในของ stirrup (แกนเหล็ก layer แรกสุดวางที่ cover+stir+db/2 จากผิว)
+    const innerL = x0 + (covMM+stirMM)*mm2px + r;   // center เม็ดซ้ายสุด
+    const innerR = x0 + bw - (covMM+stirMM)*mm2px - r;
+    const spanX = innerR - innerL;
+    let out='';
+    for(let i=0;i<N;i++){
+      const cx = N===1 ? (innerL+innerR)/2 : innerL + spanX*i/(N-1);
+      out+=`<circle cx="${cx.toFixed(1)}" cy="${cyPx.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" stroke="#0d3574" stroke-width="0.7"/>`;
+    }
+    return out;
+  }
+  const isSup = o.tensionIsTop;
+  const TENS='#c0392b', COMP='#1f5fbf';
+  const topColor = isSup ? TENS : COMP;
+  const botColor = isSup ? COMP : TENS;
+  // ===== ตำแหน่งแนวตั้งจาก centroid จริง (mm จากผิว) =====
+  // top layers: physical top = c* ; ระยะจากผิวบน = ys ของ centroid ฝั่ง top
+  // ใช้ o.tenCentroid/o.compCentroid ที่ผูกกับ tension/comp → ต้อง map กลับเป็น top/bottom physical
+  const topCentroid = isSup ? o.tenCentroid : o.compCentroid;   // top physical
+  const botCentroid = isSup ? o.compCentroid : o.tenCentroid;   // bottom physical
+  const topLayers=[['cN1','cD1'],['cN2','cD2'],['cN3','cD3']];
+  const botLayers=[['tN1','tD1'],['tN2','tD2'],['tN3','tD3']];
+  // top: y (px) = y0 + ys_mm*mm2px
+  let ti=0;
+  topLayers.forEach(([nk,dk])=>{
+    const N=num(nk), DB=num(dk);
+    if(N>0&&DB>0){
+      const yMM = topCentroid.ys[ti] !== undefined ? topCentroid.ys[ti] : (covMM+stirMM+DB/2);
+      s+=barsReal(N,DB, y0 + yMM*mm2px, topColor); ti++;
+    }
+  });
+  // bottom: y (px) = y0 + bh − ys_mm*mm2px
+  let bi=0;
+  botLayers.forEach(([nk,dk])=>{
+    const N=num(nk), DB=num(dk);
+    if(N>0&&DB>0){
+      const yMM = botCentroid.ys[bi] !== undefined ? botCentroid.ys[bi] : (covMM+stirMM+DB/2);
+      s+=barsReal(N,DB, y0 + bh - yMM*mm2px, botColor); bi++;
+    }
+  });
+  // ---- side bars (torsion Al) — วางสมมาตร 2 ข้าง ตามตำแหน่งที่คำนวณ ----
+  // map y (cm from bottom) → SVG y
+  const hcm_d = h*100;
+  const yBottomPx = y0+bh;                     // SVG y ของขอบล่าง
+  const cmToPx = bh/hcm_d;                     // scale cm→px
+  const yFromBottom = ycm => yBottomPx - ycm*cmToPx;
+  const sideR = Math.max(2, (num('sideDB')/2)*mm2px);   // true-to-scale
+  const xL = x0 + (covMM+stirMM)*mm2px + sideR, xR = x0+bw - (covMM+stirMM)*mm2px - sideR;
+  if((o.sideRequired||o.sideUserOverride) && o.sidePositions && o.sidePositions.length){
+    o.sidePositions.forEach(ycm=>{
+      const cy=yFromBottom(ycm);
+      s+=`<circle cx="${xL.toFixed(1)}" cy="${cy.toFixed(1)}" r="${sideR.toFixed(1)}" fill="#b8862a" stroke="#7a5714" stroke-width="0.8"/>`;
+      s+=`<circle cx="${xR.toFixed(1)}" cy="${cy.toFixed(1)}" r="${sideR.toFixed(1)}" fill="#b8862a" stroke="#7a5714" stroke-width="0.8"/>`;
+    });
+  }
+  // ---- skin / crack-control bars (deep beam) — กระจายเต็มหน้าตัด 2 ข้าง ----
+  if(o.isDeep && o.skinPositions && o.skinPositions.length){
+    const skinR=Math.max(2, (num('sideDB')/2)*mm2px);
+    o.skinPositions.forEach(ycm=>{
+      const cy=yFromBottom(ycm);
+      s+=`<circle cx="${xL.toFixed(1)}" cy="${cy.toFixed(1)}" r="${skinR.toFixed(1)}" fill="#2e8b57" stroke="#1c5c38" stroke-width="0.8"/>`;
+      s+=`<circle cx="${xR.toFixed(1)}" cy="${cy.toFixed(1)}" r="${skinR.toFixed(1)}" fill="#2e8b57" stroke="#1c5c38" stroke-width="0.8"/>`;
+    });
+  }
+
+  // dimension lines
+  const dimc='#2a3a55';
+  // width top
+  s+=`<line x1="${x0}" y1="${y0-26}" x2="${x0+bw}" y2="${y0-26}" stroke="${dimc}" stroke-width="1"/>`;
+  s+=`<line x1="${x0}" y1="${y0-31}" x2="${x0}" y2="${y0-21}" stroke="${dimc}" stroke-width="1"/>`;
+  s+=`<line x1="${x0+bw}" y1="${y0-31}" x2="${x0+bw}" y2="${y0-21}" stroke="${dimc}" stroke-width="1"/>`;
+  s+=`<text x="${x0+bw/2}" y="${y0-32}" text-anchor="middle" font-family="monospace" font-size="12" fill="${dimc}">${b.toFixed(2)} m</text>`;
+  // height left
+  s+=`<line x1="${x0-30}" y1="${y0}" x2="${x0-30}" y2="${y0+bh}" stroke="${dimc}" stroke-width="1"/>`;
+  s+=`<line x1="${x0-35}" y1="${y0}" x2="${x0-25}" y2="${y0}" stroke="${dimc}" stroke-width="1"/>`;
+  s+=`<line x1="${x0-35}" y1="${y0+bh}" x2="${x0-25}" y2="${y0+bh}" stroke="${dimc}" stroke-width="1"/>`;
+  s+=`<text x="${x0-38}" y="${y0+bh/2}" text-anchor="middle" font-family="monospace" font-size="12" fill="${dimc}" transform="rotate(-90 ${x0-38} ${y0+bh/2})">${h.toFixed(2)} m</text>`;
+
+  // bar callout labels (right side) — ชี้ตำแหน่งจริง + รวมทุก layer
+  const rx=x0+bw+14;
+  const isSup2 = o.tensionIsTop;
+  // y จริงของ layer1 บน/ล่าง (px)
+  const topY1 = y0 + (topCentroid.ys[0]!==undefined ? topCentroid.ys[0] : (covMM+stirMM+12.5))*mm2px;
+  const botY1 = y0 + bh - (botCentroid.ys[0]!==undefined ? botCentroid.ys[0] : (covMM+stirMM+12.5))*mm2px;
+  // สรุปเหล็กรวมทุก layer: ถ้าขนาดเดียวกันหมด → "N-DBxx" ; ต่างขนาด → "n1-DBa+n2-DBb"
+  function sumBars(layers){
+    const L = layers.map(([nk,dk])=>({n:num(nk),db:num(dk)})).filter(x=>x.n>0&&x.db>0);
+    if(!L.length) return {total:0,text:''};
+    const total = L.reduce((s,x)=>s+x.n,0);
+    const dbs = [...new Set(L.map(x=>x.db))];
+    const text = dbs.length===1 ? `${total}-DB${dbs[0]}`
+                                : L.map(x=>`${x.n}-DB${x.db}`).join('+');
+    return {total,text};
+  }
+  const topSum = sumBars([['cN1','cD1'],['cN2','cD2'],['cN3','cD3']]);
+  const botSum = sumBars([['tN1','tD1'],['tN2','tD2'],['tN3','tD3']]);
+  function labelSum(sum,y,tag,isTens){
+    if(!sum.total) return '';
+    return `<line x1="${(x0+bw).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(rx-2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#c9c0ac" stroke-width="0.6"/>`
+      + `<text x="${rx}" y="${(y+4).toFixed(1)}" font-family="monospace" font-size="11" fill="${isTens?'#c0392b':'#1f5fbf'}">${sum.text} <tspan fill="#7a7460" font-size="10">${tag||''}</tspan></text>`;
+  }
+  s+=labelSum(topSum,topY1, isSup2?'(TENS)':'(comp)', isSup2);
+  s+=labelSum(botSum,botY1, isSup2?'(comp)':'(TENS)', !isSup2);
+  s+=`<text x="${rx}" y="${y0+bh*0.42}" font-family="monospace" font-size="11" fill="#c0392b">${num('sN1')}-${txt('sBar1').replace(' mm.','')}@${num('sS1')*100} <tspan font-size="9" fill="#7a7460">(2-leg)</tspan></text>`;
+  // side bar (Al / skin) callout
+  if((o.sideRequired||o.sideUserOverride) && o.sideBarN>0){
+    const lbl = o.torsionNeeded ? '(Al)' : '(skin)';
+    s+=`<text x="${rx}" y="${y0+bh*0.56}" font-family="monospace" font-size="11" fill="#b8862a">${o.sideBarN}-DB${num('sideDB')} side</text>`;
+    s+=`<text x="${rx}" y="${y0+bh*0.56+14}" font-family="monospace" font-size="9.5" fill="#7a7460">@${fnum(o.sideSpacingActual,0)}cm ${lbl}</text>`;
+  }
+  // skin bar callout (deep beam)
+  if(o.isDeep && o.skinBarsTotal>0){
+    s+=`<text x="${rx}" y="${y0+bh*0.72}" font-family="monospace" font-size="11" fill="#2e8b57">${o.skinBarsTotal}-DB${num('sideDB')} skin</text>`;
+    s+=`<text x="${rx}" y="${y0+bh*0.72+14}" font-family="monospace" font-size="9.5" fill="#7a7460">@${fnum(o.skinSpacingActual,0)}cm crack</text>`;
+  }
+
+  svg.innerHTML=s;
+}
+
+/* ======================= SAVE / OPEN (.json) ======================= */
+let fileHandle = null;      // File System Access API handle (for overwrite)
+let currentName = 'beam_design.json';
+
+function collect(){
+  const data={ _meta:{ app:'RC_BEAM_USD', version:2, savedAt:new Date().toISOString() }, inputs:{} };
+  INPUT_IDS.forEach(id=> data.inputs[id]=$(id).value);
+  // ===== beamData: block สรุป normalized สำหรับ Concrete Beam list =====
+  data.beamData = buildBeamData();
+  return data;
+}
+/* สร้างโครงสร้างข้อมูลสรุปที่โปรแกรมอื่นดึงไปใช้ได้ทันที (ไม่ต้องรู้ logic ภายใน) */
+function buildBeamData(){
+  const o = calc();
+  const barArea = (N,DB)=> N>0&&DB>0 ? +(N*Math.PI*Math.pow(DB/10,2)/4).toFixed(3) : 0;
+  // เก็บ layer เหล็ก (top/bottom physical) — ผู้ใช้กรอกจริง
+  const topLayers = [
+    {layer:1, n:+num('cN1'), db:+num('cD1')},
+    {layer:2, n:+num('cN2'), db:+num('cD2')},
+    {layer:3, n:+num('cN3'), db:+num('cD3')},
+  ].filter(L=>L.n>0&&L.db>0);
+  const botLayers = [
+    {layer:1, n:+num('tN1'), db:+num('tD1')},
+    {layer:2, n:+num('tN2'), db:+num('tD2')},
+    {layer:3, n:+num('tN3'), db:+num('tD3')},
+  ].filter(L=>L.n>0&&L.db>0);
+  // map tension/compression ตาม tensionIsTop
+  const tensionLayers = o.tensionIsTop ? topLayers : botLayers;
+  const compLayers    = o.tensionIsTop ? botLayers : topLayers;
+  const stirBarMM = barMM(txt('sBar1'));
+  return {
+    beamID: txt('beamID'),
+    location: o.location,                 // end|midspan|cont|cantilever|allspan
+    locationLabel: o.locLabel,
+    tensionFace: o.tensionFace,           // top|bottom
+    section: {
+      width_mm:+num('b')*1000, depth_mm:+num('h')*1000, cover_mm:+num('cov')*1000,
+      spacer_mm:+num('spacer')*1000,
+      effectiveDepth_mm:+(o.d*1000).toFixed(1),     // d จาก centroid เหล็กดึงจริง
+      dPrime_mm:+(o.dprime*1000).toFixed(1),         // d' จาก centroid เหล็กอัด
+      centroidTension_mm:+(o.ybarTen_mm).toFixed(1),
+      centroidComp_mm:+(o.ybarComp_mm).toFixed(1)
+    },
+    material: { fc_ksc:+num('fc'), fy_ksc:+num('fy'), fyv_ksc:+num('fyv') },
+    loads: {
+      Mu_kgm:+num('Mu'), Vu_kg:+num('Vu'), Tu_kgm:+num('Tu'),
+      Mu_tonm:+(num('Mu')/1000).toFixed(3), Vu_ton:+(num('Vu')/1000).toFixed(3), Tu_tonm:+(num('Tu')/1000).toFixed(3)
+    },
+    reinforcement: {
+      tension: {
+        layers: tensionLayers,
+        totalBars: tensionLayers.reduce((s,L)=>s+L.n,0),
+        As_cm2: +tensionLayers.reduce((s,L)=>s+barArea(L.n,L.db),0).toFixed(3)
+      },
+      compression: {
+        layers: compLayers,
+        totalBars: compLayers.reduce((s,L)=>s+L.n,0),
+        As_cm2: +compLayers.reduce((s,L)=>s+barArea(L.n,L.db),0).toFixed(3)
+      },
+      // เก็บ physical top/bottom ไว้ด้วย เผื่อโปรแกรมอื่นต้องวาดหน้าตัด
+      topPhysical: topLayers, bottomPhysical: botLayers,
+      sideBar: { db_mm: +num('sideDB'), count: o.sideBarN||0, required: !!o.sideRequired },
+      stirrup: {
+        id: 'S1', legs: 2, loops:+num('sN1'), bar_mm: stirBarMM,
+        barLabel: txt('sBar1'), spacing_mm: +num('sS1')*1000,
+        Av_cm2: +(o.Av||0).toFixed(3)
+      }
+    },
+    results: {
+      phiMn_kgm: Math.round(o.phiMn||0),
+      phiMnMax_kgm: Math.round(o.phiMnMax||0),
+      MuRatio: +(o.MuRatio||0).toFixed(3),
+      flexuralOK: !!o.flexOK,
+      isDeepBeam: !!o.isDeep
+    }
+  };
+}
+function apply(data){
+  if(!data||!data.inputs){ toast('ไฟล์ไม่ถูกต้อง',true); return; }
+  const inp = {...data.inputs};
+  // backward compat: location เก่า 'support' → 'end' + tension=top
+  if(inp.location==='support'){ inp.location='end'; if(!inp.tensionSel) inp.tensionSel='top'; }
+  if(inp.location==='midspan' && !inp.tensionSel) inp.tensionSel='bottom';
+  // backward compat: stirrup เก่า "RB9 mm."/"DB12mm." → "RB9"/"DB12"
+  if(inp.sBar1){ const m=String(inp.sBar1).match(/(RB|DB)\s*(\d+)/); if(m) inp.sBar1=m[1]+m[2]; }
+  INPUT_IDS.forEach(id=>{ if(inp[id]!==undefined) $(id).value=inp[id]; });
+  render();
+}
+
+const hasFS = ('showSaveFilePicker' in window);
+
+async function saveAs(){
+  const data=collect();
+  const blob=JSON.stringify(data,null,2);
+  const locTag={end:'END',midspan:'MID',cont:'CONT',cantilever:'CANTL',allspan:'ALLSPAN'}[txt('location')]||txt('location');
+  const bid=(txt('beamID')||'B').replace(/[^\w\u0E00-\u0E7F.-]+/g,'_');
+  const defName=`${bid}-${locTag}.json`;
+  if(hasFS){
+    try{
+      fileHandle=await window.showSaveFilePicker({
+        suggestedName:defName,
+        types:[{description:'RC Beam JSON',accept:{'application/json':['.json']}}]
+      });
+      const w=await fileHandle.createWritable();
+      await w.write(blob); await w.close();
+      currentName=fileHandle.name;
+      $('fileTag').textContent='— '+currentName+' —';
+      toast('บันทึกแล้ว: '+currentName);
+    }catch(e){ if(e.name!=='AbortError') toast('ยกเลิก/ผิดพลาด',true); }
+  } else {
+    downloadFallback(blob,defName);
+  }
+}
+async function save(){
+  // overwrite existing handle if present, else behave like Save As
+  if(hasFS && fileHandle){
+    try{
+      const w=await fileHandle.createWritable();
+      await w.write(JSON.stringify(collect(),null,2)); await w.close();
+      toast('บันทึกทับแล้ว: '+fileHandle.name);
+    }catch(e){ toast('บันทึกไม่สำเร็จ',true); }
+  } else {
+    saveAs();
+  }
+}
+function downloadFallback(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([blob],{type:'application/json'}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+  toast('ดาวน์โหลด: '+name+' (เบราว์เซอร์นี้ไม่รองรับเลือกโฟลเดอร์)');
+}
+async function openFile(){
+  if(hasFS){
+    try{
+      const [h]=await window.showOpenFilePicker({
+        types:[{description:'RC Beam JSON',accept:{'application/json':['.json']}}]
+      });
+      fileHandle=h; currentName=h.name;
+      const f=await h.getFile();
+      apply(JSON.parse(await f.text()));
+      $('fileTag').textContent='— '+currentName+' —';
+      toast('เปิดไฟล์: '+currentName);
+    }catch(e){ if(e.name!=='AbortError') toast('เปิดไม่สำเร็จ',true); }
+  } else {
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+    inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return;
+      apply(JSON.parse(await f.text()));
+      currentName=f.name; $('fileTag').textContent='— '+currentName+' —';
+      toast('เปิดไฟล์: '+f.name);
+    };
+    inp.click();
+  }
+}
+function newFile(){
+  if(!confirm('เริ่มงานใหม่? ค่าที่กรอกจะถูกล้าง (ควร SAVE ก่อน)')) return;
+  fileHandle=null; currentName='beam_design.json';
+  $('fileTag').textContent='— unsaved —';
+  location.reload();
+}
+
+/* ---- toast ---- */
+let toastT;
+function toast(msg,err){
+  const s=$('status'); s.textContent=msg; s.className='status show'+(err?' err':'');
+  clearTimeout(toastT); toastT=setTimeout(()=>s.className='status',2600);
+}
+
+/* ======================= WIRE UP ======================= */
+INPUT_IDS.forEach(id=>{
+  const el=$(id); if(!el) return;
+  el.addEventListener('input',render);
+  el.addEventListener('change',render);
+});
+// เมื่อเปลี่ยน location: auto-set tensionSel สำหรับ midspan/cantilever
+$('location').addEventListener('change',()=>{
+  const loc=txt('location');
+  if(loc==='midspan') $('tensionSel').value='bottom';
+  else if(loc==='cantilever') $('tensionSel').value='top';
+  render();
+});
+$('btnSave').onclick=save;
+$('btnSaveAs').onclick=saveAs;
+$('btnOpen').onclick=openFile;
+$('btnNew').onclick=newFile;
+$('btnPrint').onclick=()=>{
+  // ล้าง title ชั่วคราวเพื่อไม่ให้ browser แสดงใน print header
+  const t=document.title; document.title=' ';
+  const restore=()=>{ document.title=t; window.removeEventListener('afterprint',restore); };
+  window.addEventListener('afterprint',restore);
+  window.print();
+  setTimeout(restore,1500);
+};
+
+// keyboard shortcuts
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){ e.preventDefault(); save(); }
+  if((e.ctrlKey||e.metaKey)&&e.key==='o'){ e.preventDefault(); openFile(); }
+});
+
+render();
+</script>
+</body>
+</html>

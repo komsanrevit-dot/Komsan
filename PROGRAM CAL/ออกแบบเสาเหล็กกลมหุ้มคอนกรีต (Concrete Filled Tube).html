@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมออกแบบเสาเหล็กกลมหุ้มคอนกรีต (CFT) - AISC LRFD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .input-blue {
+            color: #2563eb; /* Blue-600 */
+            font-weight: 600;
+            background-color: #eff6ff; /* Blue-50 */
+            border-color: #bfdbfe; /* Blue-200 */
+        }
+        .input-blue:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- Header -->
+        <div class="bg-slate-800 text-white p-6">
+            <h1 class="text-2xl font-bold tracking-wide">โปรแกรมออกแบบเสาเหล็กกลมหุ้มคอนกรีต (Filled Composite Column)</h1>
+            <p class="text-slate-300 mt-2">ตามมาตรฐาน AISC 360 LRFD</p>
+        </div>
+
+        <div class="flex flex-col md:flex-row">
+            <!-- Left Panel: Inputs -->
+            <div class="w-full md:w-1/3 p-6 border-r border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">ข้อมูลนำเข้า (Inputs)</h2>
+                
+                <div class="space-y-4">
+                    <!-- Material -->
+                    <div>
+                        <h3 class="font-semibold text-gray-600 mb-2">วัสดุ (Material)</h3>
+                        <div class="grid grid-cols-2 gap-2 text-sm text-gray-800">
+                            <div class="flex items-center justify-between">
+                                <label title="Yield Strength of Steel Tube">Fy ท่อเหล็ก (ksc)</label>
+                                <input type="number" id="inp_Fy" value="2100" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Yield Strength of Rebar">Fyr เหล็กเสริม (ksc)</label>
+                                <input type="number" id="inp_Fyr" value="4000" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>f'c (ksc)</label>
+                                <input type="number" id="inp_fc" value="280" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Es (ksc)</label>
+                                <input type="number" id="inp_Es" value="2040000" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section -->
+                    <div>
+                        <h3 class="font-semibold text-gray-600 mb-2 mt-4">ขนาดหน้าตัด (Section)</h3>
+                        <div class="grid grid-cols-2 gap-2 text-sm text-gray-800">
+                            <div class="flex items-center justify-between">
+                                <label title="Outside Diameter">OD (cm)</label>
+                                <input type="number" id="inp_OD" value="40" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Thickness">t (cm)</label>
+                                <input type="number" id="inp_t" value="0.6" step="0.1" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Reinforcement Area">Asr (cm²)</label>
+                                <input type="number" id="inp_Asr" value="0" step="0.1" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Concrete Cover">ระยะหุ้ม Cover (cm)</label>
+                                <input type="number" id="inp_cover" value="4" step="0.1" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Unbraced length X">Lx (cm)</label>
+                                <input type="number" id="inp_Lx" value="1360" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Unbraced length Y">Ly (cm)</label>
+                                <input type="number" id="inp_Ly" value="1360" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Kx</label>
+                                <input type="number" id="inp_Kx" value="1.0" step="0.1" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Ky</label>
+                                <input type="number" id="inp_Ky" value="1.0" step="0.1" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Unbraced length for bending">Lb (cm)</label>
+                                <input type="number" id="inp_Lb" value="1360" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Lateral-torsional buckling modification factor">Cb</label>
+                                <input type="number" id="inp_Cb" value="1.0" step="0.1" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loads -->
+                    <div>
+                        <h3 class="font-semibold text-gray-600 mb-2 mt-4">น้ำหนักบรรทุก (Factored Loads)</h3>
+                        <div class="space-y-2 text-sm text-gray-800">
+                            <div class="flex items-center justify-between">
+                                <label>Pu (kg)</label>
+                                <input type="number" id="inp_Pu" value="80000" class="input-blue w-24 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Mux (kg.m)</label>
+                                <input type="number" id="inp_Mux" value="4000" class="input-blue w-24 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Muy (kg.m)</label>
+                                <input type="number" id="inp_Muy" value="4000" class="input-blue w-24 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Vux (kg)</label>
+                                <input type="number" id="inp_Vux" value="6000" class="input-blue w-24 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label>Vuy (kg)</label>
+                                <input type="number" id="inp_Vuy" value="6000" class="input-blue w-24 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Load Transfer -->
+                    <div>
+                        <h3 class="font-semibold text-gray-600 mb-2 mt-4">การถ่ายแรง (Load Transfer)</h3>
+                        <div class="space-y-2 text-sm text-gray-800">
+                            <div class="flex items-center justify-between">
+                                <label>ลักษณะน้ำหนักบรรทุก</label>
+                                <select id="inp_load_type" class="input-blue w-32 p-1 border rounded text-xs" onchange="calculate()">
+                                    <option value="steel">ลงบนเหล็กโดยตรง</option>
+                                    <option value="concrete">ลงบนคอนกรีตโดยตรง</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Shear Stud Diameter">Stud Dia. (mm)</label>
+                                <input type="number" id="inp_stud_dia" value="19" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label title="Ultimate Tensile Strength of Stud">Stud Fu (ksc)</label>
+                                <input type="number" id="inp_stud_fu" value="4200" class="input-blue w-20 text-right p-1 border rounded" oninput="calculate()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Results -->
+            <div class="w-full md:w-2/3 p-6 text-sm">
+                <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">ผลการคำนวณ (Calculation Results)</h2>
+                
+                <!-- 1. Section Properties -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-blue-800 bg-blue-100 p-2 rounded">1. คุณสมบัติหน้าตัด (Section Properties)</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-3 bg-white border rounded mt-2">
+                        <div><span class="text-gray-500">As (ท่อเหล็ก):</span> <br><span id="out_As" class="font-semibold">0.00</span> cm²</div>
+                        <div><span class="text-gray-500">Asr (เหล็กเสริม):</span> <br><span id="out_Asr" class="font-semibold text-blue-600">0.00</span> cm²</div>
+                        <div><span class="text-gray-500">Ac (คอนกรีตสุทธิ):</span> <br><span id="out_Ac" class="font-semibold">0.00</span> cm²</div>
+                        <div class="hidden md:block"></div> <!-- Spacer -->
+                        
+                        <div><span class="text-gray-500">Is (ท่อเหล็ก):</span> <br><span id="out_Is" class="font-semibold">0.00</span> cm⁴</div>
+                        <div><span class="text-gray-500">Isr (เหล็กเสริม):</span> <br><span id="out_Isr" class="font-semibold text-blue-600">0.00</span> cm⁴</div>
+                        <div><span class="text-gray-500">Ic (คอนกรีตสุทธิ):</span> <br><span id="out_Ic" class="font-semibold">0.00</span> cm⁴</div>
+                        <div><span class="text-gray-500">Ec:</span> <br><span id="out_Ec" class="font-semibold">0.00</span> ksc</div>
+                        
+                        <div><span class="text-gray-500">rx = ry:</span> <br><span id="out_r" class="font-semibold">0.00</span> cm</div>
+                        <div><span class="text-gray-500">Sx = Sy:</span> <br><span id="out_S" class="font-semibold">0.00</span> cm³</div>
+                        <div><span class="text-gray-500">Zx = Zy:</span> <br><span id="out_Z" class="font-semibold">0.00</span> cm³</div>
+                    </div>
+                    <div class="mt-2 text-gray-700 flex justify-between items-center bg-gray-50 p-2 border rounded">
+                        <span>ตรวจสอบความหนา (Compactness): D/t = <span id="out_Dt" class="font-bold">0.00</span></span>
+                        <span id="out_compact_status" class="px-2 py-1 rounded text-xs font-bold text-white bg-green-500">OK</span>
+                    </div>
+                </div>
+
+                <!-- 2. Compressive Strength -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-blue-800 bg-blue-100 p-2 rounded">2. กำลังรับแรงอัด (Compressive Strength)</h3>
+                    <div class="p-3 border rounded mt-2 bg-white space-y-2">
+                        <div class="bg-gray-50 p-3 rounded text-xs md:text-sm text-gray-700 border mb-2">
+                            <p><strong>Po</strong> = As*Fy + Asr*Fyr + C2*f'c*Ac = <span id="out_Po" class="font-semibold text-blue-600 text-base">0.00</span> kg</p>
+                            <p class="text-gray-500 italic ml-4 mb-2">- ใช้ C2 = 0.95 (สมการ I2-4 สำหรับเสาเหล็กท่อกลม Filled Pipe)</p>
+                            
+                            <p><strong>EI_eff</strong> = Es*Is + Es*Isr + C3*Ec*Ic = <span id="out_EIeff" class="font-semibold text-blue-600 text-base">0.00</span> kg.cm²</p>
+                            <p class="text-gray-500 italic ml-4">- ใช้ C3 = 0.6 + 2[As/(Ac+As)] ≤ 0.9 => C3 = <span id="out_C3" class="font-semibold">0.00</span> (สมการ I2-7)</p>
+                        </div>
+                        <p>Pe = (π² * EI_eff) / (K*L)² = <span id="out_Pe" class="font-semibold text-blue-600">0.00</span> kg</p>
+                        <div class="flex justify-between items-center pt-2 border-t mt-2">
+                            <div>
+                                <p class="font-bold">Design Compressive Strength (φPn):</p>
+                                <p class="text-lg text-slate-800 font-bold" id="out_phiPn">0.00 kg</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-gray-500">Pu / φPn Ratio</p>
+                                <span id="out_axial_ratio" class="text-lg font-bold">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Flexural Strength -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-blue-800 bg-blue-100 p-2 rounded">3. กำลังรับแรงดัด (Flexural Strength)</h3>
+                    <div class="p-3 border rounded mt-2 bg-white space-y-3">
+                        
+                        <!-- LTB Check Block -->
+                        <div class="bg-gray-50 p-3 rounded border">
+                            <p class="font-bold text-gray-700 border-b pb-1 mb-2">ตรวจสอบ Lateral Torsional Buckling (LTB)</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-600">Lp = 1.76 * r * √(E/Fy)</p>
+                                    <p>Lp = <span id="out_Lp" class="font-bold text-blue-600">0.00</span> cm</p>
+                                    <p class="mt-2 text-gray-600">ระยะไม่ถูกค้ำยัน (Unbraced Length)</p>
+                                    <p>Lb = <span id="out_Lb_val" class="font-bold text-blue-600">0.00</span> cm</p>
+                                </div>
+                                <div class="bg-white p-2 rounded border border-blue-100">
+                                    <p class="text-gray-600">สถานะ Lb: <span id="out_ltb_zone" class="font-bold text-purple-700">Lb ≤ Lp (Zone 1)</span></p>
+                                    <p class="text-gray-600 mt-2">สมการที่ใช้ (Equation):</p>
+                                    <p id="out_ltb_eqn" class="font-mono text-[11px] text-blue-800 bg-blue-50 p-2 rounded mt-1 leading-relaxed">Mn = Mp = Fy * Z</p>
+                                    <p id="out_ltb_note" class="text-[10px] text-red-500 mt-2">* หน้าตัดท่อกลม (Circular) ไม่มีพฤติกรรม LTB ตามทฤษฎี แต่แสดงเงื่อนไขเพื่อการตรวจสอบ</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mn Output -->
+                        <div class="flex justify-between items-center pt-2 border-t">
+                            <div>
+                                <p>Mn = min(Fy*Z, 1.6*Fy*S) = <span id="out_Mn" class="font-semibold text-blue-600">0.00</span> kg.m</p>
+                                <p class="font-bold mt-1">Design Flexural Strength (φMn):</p>
+                                <p class="text-lg text-slate-800 font-bold" id="out_phiMn">0.00 kg.m</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-gray-500">Mu / φMn Ratio</p>
+                                <span id="out_flexural_ratio" class="text-lg font-bold">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Interaction Ratio -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-purple-800 bg-purple-100 p-2 rounded">4. ตรวจสอบการรับแรงร่วม (Interaction Ratio of Combined Strength)</h3>
+                    <div class="p-4 border border-purple-200 rounded mt-2 bg-white">
+                        <div class="mb-3 bg-purple-50 p-3 rounded border border-purple-100">
+                            <p class="text-gray-700 font-semibold mb-1">สมการที่ใช้ตรวจสอบ (AISC Chapter H):</p>
+                            <p class="text-sm text-gray-600 mb-1">เงื่อนไข Pr/Pc = <span id="out_pr_pc_val" class="font-bold text-blue-700">0.00</span></p>
+                            <p id="out_eqn_type" class="font-semibold text-purple-700 mb-2">Eq. H1-1a</p>
+                            <p id="out_eqn_formula" class="font-mono text-[13px] sm:text-sm text-purple-900 bg-white p-2 rounded border border-purple-200 text-center tracking-wide font-bold">Pr/Pc + (8/9)[(Mrx/Mcx) + (Mry/Mcy)] ≤ 1.0</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-4">
+                            <p class="text-lg">Combined Ratio = </p>
+                            <div class="flex items-center gap-3">
+                                <span id="out_combined_ratio" class="text-2xl font-bold">0.00</span>
+                                <span id="out_combined_status" class="px-3 py-1 rounded text-sm font-bold text-white bg-green-500">OK</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Shear Strength -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-blue-800 bg-blue-100 p-2 rounded">5. กำลังรับแรงเฉือนเหล็ก (Shear Strength of Steel Tube)</h3>
+                    <div class="p-3 border rounded mt-2 bg-white flex justify-between items-center">
+                        <div>
+                            <p>Aw = As/2 = <span id="out_Aw" class="font-semibold text-blue-600">0.00</span> cm²</p>
+                            <p>Vn = 0.6*Fy*Aw = <span id="out_Vn" class="font-semibold text-blue-600">0.00</span> kg</p>
+                            <p class="font-bold mt-1">Design Shear Strength (φVn):</p>
+                            <p class="text-lg text-slate-800 font-bold" id="out_phiVn">0.00 kg</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-gray-500">Vu / φVn Ratio</p>
+                            <div class="flex items-center justify-end gap-2">
+                                <span id="out_shear_ratio" class="text-lg font-bold">0.00</span>
+                                <span id="out_shear_status" class="px-2 py-1 rounded text-xs font-bold text-white bg-green-500">OK</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Load Transfer -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-blue-800 bg-blue-100 p-2 rounded">6. การถ่ายแรงเฉือนตามยาว (Load Transfer / Shear Studs)</h3>
+                    <div class="p-3 border rounded mt-2 bg-white space-y-2">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-gray-600 mb-1">แรงเฉือนที่ต้องถ่ายเท (V'r):</p>
+                                <p class="text-sm bg-gray-50 p-2 rounded border">
+                                    <span id="out_vr_formula" class="font-mono text-xs text-gray-500 block mb-1">Pr * (1 - As*Fy/Pno)</span>
+                                    <span id="out_vr_val" class="text-lg font-bold text-blue-600">0.00</span> kg
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-gray-600 mb-1">กำลังรับแรงของ Stud 1 ตัว (φQn):</p>
+                                <p class="text-sm bg-gray-50 p-2 rounded border">
+                                    <span class="font-mono text-xs text-gray-500 block mb-1">φ = 0.65 (AISC I8.3c)</span>
+                                    <span id="out_phi_qn" class="text-lg font-bold text-green-600">0.00</span> kg
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center pt-3 border-t mt-3">
+                            <p class="font-bold text-gray-700">จำนวน Shear Stud ที่ต้องการอย่างน้อย:</p>
+                            <div class="flex items-center gap-2">
+                                <span id="out_req_studs" class="text-2xl font-bold text-slate-800">0</span>
+                                <span class="text-gray-600">ตัว</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            // 1. Get Inputs
+            const Fy = parseFloat(document.getElementById('inp_Fy').value) || 0;
+            const Fyr = parseFloat(document.getElementById('inp_Fyr').value) || 0;
+            const fc = parseFloat(document.getElementById('inp_fc').value) || 0;
+            const Es = parseFloat(document.getElementById('inp_Es').value) || 0;
+            
+            const OD = parseFloat(document.getElementById('inp_OD').value) || 0;
+            const t = parseFloat(document.getElementById('inp_t').value) || 0;
+            const Asr = parseFloat(document.getElementById('inp_Asr').value) || 0;
+            const cover = parseFloat(document.getElementById('inp_cover').value) || 0;
+            
+            const Lx = parseFloat(document.getElementById('inp_Lx').value) || 0;
+            const Ly = parseFloat(document.getElementById('inp_Ly').value) || 0;
+            const Kx = parseFloat(document.getElementById('inp_Kx').value) || 0;
+            const Ky = parseFloat(document.getElementById('inp_Ky').value) || 0;
+            const Lb = parseFloat(document.getElementById('inp_Lb').value) || 0;
+            const Cb = parseFloat(document.getElementById('inp_Cb').value) || 1.0;
+
+            const Pu = parseFloat(document.getElementById('inp_Pu').value) || 0;
+            const Mux = parseFloat(document.getElementById('inp_Mux').value) || 0;
+            const Muy = parseFloat(document.getElementById('inp_Muy').value) || 0;
+            const Vux = parseFloat(document.getElementById('inp_Vux').value) || 0;
+            const Vuy = parseFloat(document.getElementById('inp_Vuy').value) || 0;
+
+            const loadType = document.getElementById('inp_load_type').value;
+            const studDiaMm = parseFloat(document.getElementById('inp_stud_dia').value) || 0;
+            const studFu = parseFloat(document.getElementById('inp_stud_fu').value) || 0;
+
+            // 2. Section Properties Calculations
+            const Di = OD - 2 * t;
+            const As = (Math.PI / 4) * (Math.pow(OD, 2) - Math.pow(Di, 2));
+            const Ac_gross = (Math.PI / 4) * Math.pow(Di, 2);
+            const Ac = Math.max(Ac_gross - Asr, 0); // หักพื้นที่เหล็กเสริมออกเพื่อให้ได้หน้าตัดคอนกรีตสุทธิ
+            
+            const Is = (Math.PI / 64) * (Math.pow(OD, 4) - Math.pow(Di, 4));
+            const Ic_gross = (Math.PI / 64) * Math.pow(Di, 4);
+            
+            // การคำนวณ Isr อัตโนมัติ (สมมติฐานให้เหล็กเสริมเรียงตัวเป็นวงกลมตามระยะ Cover)
+            let Isr = 0;
+            if (Asr > 0) {
+                const Rsr = (Di / 2) - cover; // รัศมีถึงจุดศูนย์กลางวงเหล็กเสริม
+                if (Rsr > 0) {
+                    Isr = Asr * Math.pow(Rsr, 2) / 2; // I ของวงแหวนบาง
+                }
+            }
+            const Ic = Math.max(Ic_gross - Isr, 0); // หัก Inertia เหล็กเสริมออก
+            
+            const r = Math.sqrt(Is / As);
+            const S = Is / (OD / 2);
+            const Z = (1 / 6) * (Math.pow(OD, 3) - Math.pow(Di, 3));
+            
+            // Concrete Modulus of Elasticity (AISC Metric: Ec = 15100*sqrt(f'c))
+            const Ec = 15100 * Math.sqrt(fc);
+
+            // Display Section Properties
+            document.getElementById('out_As').innerText = As.toFixed(2);
+            document.getElementById('out_Asr').innerText = Asr.toFixed(2);
+            document.getElementById('out_Ac').innerText = Ac.toFixed(2);
+            document.getElementById('out_Is').innerText = Is.toFixed(2);
+            document.getElementById('out_Isr').innerText = Isr.toFixed(2);
+            document.getElementById('out_Ic').innerText = Ic.toFixed(2);
+            document.getElementById('out_r').innerText = r.toFixed(2);
+            document.getElementById('out_S').innerText = S.toFixed(2);
+            document.getElementById('out_Z').innerText = Z.toFixed(2);
+            document.getElementById('out_Ec').innerText = Ec.toFixed(0);
+
+            // Compactness Check
+            const Dt = OD / t;
+            const limitDt = 0.15 * Es / Fy;
+            document.getElementById('out_Dt').innerText = Dt.toFixed(2);
+            const compactStatus = document.getElementById('out_compact_status');
+            if (Dt <= limitDt) {
+                compactStatus.innerText = "OK (อัดแน่น)";
+                compactStatus.className = "px-2 py-1 rounded text-xs font-bold text-white bg-green-500";
+            } else {
+                compactStatus.innerText = "ไม่ผ่าน (หน้าตัดชะลูด)";
+                compactStatus.className = "px-2 py-1 rounded text-xs font-bold text-white bg-red-500";
+            }
+
+            // 3. Compressive Strength (Pn)
+            const C2 = 0.95; // AISC 360 Eq. I2-4: For circular filled tube
+            const Po = (As * Fy) + (Asr * Fyr) + (C2 * fc * Ac);
+            
+            // AISC 360 Eq. I2-7
+            let C3 = 0.6 + 2 * (As / (Ac + As));
+            if (C3 > 0.9) C3 = 0.9;
+            
+            const EIeff = (Es * Is) + (Es * Isr) + (C3 * Ec * Ic);
+            
+            // Critical Buckling Length
+            const KLx = Kx * Lx;
+            const KLy = Ky * Ly;
+            const KL = Math.max(KLx, KLy);
+            
+            const Pe = (Math.pow(Math.PI, 2) * EIeff) / Math.pow(KL, 2);
+            
+            let Pn = 0;
+            const Po_Pe = Po / Pe;
+            if (Po_Pe <= 2.25) {
+                Pn = Po * Math.pow(0.658, Po_Pe);
+            } else {
+                Pn = 0.877 * Pe;
+            }
+            
+            const phi_c = 0.75; // LRFD
+            const phiPn = phi_c * Pn;
+
+            document.getElementById('out_Po').innerText = Po.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_C3').innerText = C3.toFixed(3);
+            document.getElementById('out_EIeff').innerText = EIeff.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_Pe').innerText = Pe.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            const axialRatio = Pu / phiPn;
+            document.getElementById('out_axial_ratio').innerText = axialRatio.toFixed(3);
+            document.getElementById('out_axial_ratio').className = `text-lg font-bold ${axialRatio > 1 ? 'text-red-600' : 'text-green-600'}`;
+
+            // 4. Flexural Strength (Mn) & LTB Check
+            // LTB Parameter calculation
+            const Lp = 1.76 * r * Math.sqrt(Es / Fy);
+            
+            document.getElementById('out_Lp').innerText = Lp.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_Lb_val').innerText = Lb.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            let ltbZone = "";
+            let ltbEqn = "";
+            
+            if (Lb <= Lp) {
+                ltbZone = "Lb ≤ Lp (Zone 1: พังแบบคราก)";
+                ltbEqn = "Mn = Mp = min(Fy * Z, 1.6 * Fy * S)";
+                document.getElementById('out_ltb_zone').className = "font-bold text-green-600";
+            } else {
+                ltbZone = "Lb > Lp (Zone 2 หรือ 3: เข้าสู่พฤติกรรม LTB)";
+                ltbEqn = "Mn = Cb[Mp - (Mp - 0.7Fy*S)(Lb - Lp)/(Lr - Lp)] ≤ Mp \nหรือ Mn = Fcr * S ≤ Mp";
+                document.getElementById('out_ltb_zone').className = "font-bold text-red-600";
+            }
+            
+            document.getElementById('out_ltb_zone').innerText = ltbZone;
+            document.getElementById('out_ltb_eqn').innerText = ltbEqn;
+
+            // Using Steel Tube Capacity for simplicity and conservative approach
+            const Mp = Fy * Z;
+            const Mp_limit = 1.6 * Fy * S;
+            let Mn = Math.min(Mp, Mp_limit); // in kg.cm
+            
+            // Note: For Circular CFT, LTB does not apply so we use Mp.
+            const Mn_kgm = Mn / 100;
+            
+            const phi_b = 0.90; // LRFD
+            const phiMn = phi_b * Mn_kgm;
+
+            document.getElementById('out_Mn').innerText = Mn_kgm.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_phiMn').innerText = phiMn.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " kg.m";
+            
+            const maxMu = Math.max(Mux, Muy); // Simple ratio display for max
+            const flexuralRatio = maxMu / phiMn;
+            document.getElementById('out_flexural_ratio').innerText = flexuralRatio.toFixed(3);
+            document.getElementById('out_flexural_ratio').className = `text-lg font-bold ${flexuralRatio > 1 ? 'text-red-600' : 'text-green-600'}`;
+
+            // 5. Interaction Ratio (Combined Strength)
+            let combinedRatio = 0;
+            const pr_pc = axialRatio;
+            let eqnType = "";
+            let eqnFormula = "";
+            
+            document.getElementById('out_pr_pc_val').innerText = pr_pc.toFixed(3);
+            
+            if (pr_pc >= 0.2) {
+                combinedRatio = pr_pc + (8.0 / 9.0) * ((Mux / phiMn) + (Muy / phiMn));
+                eqnType = "สมการ H1-1a [เมื่อ Pr/Pc ≥ 0.2]";
+                eqnFormula = "Pr/Pc + (8/9) * [ (Mrx/Mcx) + (Mry/Mcy) ] ≤ 1.0";
+            } else {
+                combinedRatio = (pr_pc / 2.0) + ((Mux / phiMn) + (Muy / phiMn));
+                eqnType = "สมการ H1-1b [เมื่อ Pr/Pc < 0.2]";
+                eqnFormula = "(Pr/2Pc) + (Mrx/Mcx) + (Mry/Mcy) ≤ 1.0";
+            }
+
+            document.getElementById('out_eqn_type').innerText = eqnType;
+            document.getElementById('out_eqn_formula').innerText = eqnFormula;
+            document.getElementById('out_combined_ratio').innerText = combinedRatio.toFixed(3);
+            
+            const combinedStatus = document.getElementById('out_combined_status');
+            if (combinedRatio <= 1.0) {
+                combinedStatus.innerText = "ผ่าน (OK)";
+                combinedStatus.className = "px-3 py-1 rounded text-sm font-bold text-white bg-green-500";
+                document.getElementById('out_combined_ratio').className = "text-2xl font-bold text-green-600";
+            } else {
+                combinedStatus.innerText = "ไม่ผ่าน (NG)";
+                combinedStatus.className = "px-3 py-1 rounded text-sm font-bold text-white bg-red-500";
+                document.getElementById('out_combined_ratio').className = "text-2xl font-bold text-red-600";
+            }
+
+            // 6. Shear Strength
+            // For circular tube: Vn = Fcr * Ag / 2, simplified to 0.6Fy * (As/2)
+            const Aw = As / 2.0;
+            const Vn = 0.6 * Fy * Aw;
+            const phi_v = 0.90; // LRFD for shear
+            const phiVn = phi_v * Vn;
+            
+            const maxVu = Math.max(Vux, Vuy);
+            const shearRatio = maxVu / phiVn;
+
+            document.getElementById('out_Aw').innerText = Aw.toFixed(2);
+            document.getElementById('out_Vn').innerText = Vn.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_phiVn').innerText = phiVn.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " kg";
+            document.getElementById('out_shear_ratio').innerText = shearRatio.toFixed(3);
+            
+            const shearStatus = document.getElementById('out_shear_status');
+            if (shearRatio <= 1.0) {
+                shearStatus.innerText = "ผ่าน (OK)";
+                shearStatus.className = "px-2 py-1 rounded text-xs font-bold text-white bg-green-500";
+                document.getElementById('out_shear_ratio').className = "text-lg font-bold text-green-600";
+            } else {
+                shearStatus.innerText = "ไม่ผ่าน (NG)";
+                shearStatus.className = "px-2 py-1 rounded text-xs font-bold text-white bg-red-500";
+                document.getElementById('out_shear_ratio').className = "text-lg font-bold text-red-600";
+            }
+
+            // 6. Load Transfer (Shear Studs)
+            const As_Fy_over_Pno = (As * Fy) / Po; // Po is used as Pno
+            let Vr = 0;
+            let vrFormulaStr = "";
+
+            if (loadType === 'steel') {
+                Vr = Pu * (1 - As_Fy_over_Pno);
+                vrFormulaStr = "V'r = Pr * (1 - As*Fy/Pno)";
+            } else {
+                Vr = Pu * As_Fy_over_Pno;
+                vrFormulaStr = "V'r = Pr * (As*Fy/Pno)";
+            }
+
+            const studDiaCm = studDiaMm / 10;
+            const Asa = (Math.PI / 4) * Math.pow(studDiaCm, 2);
+            
+            // Qn = 0.5 * Asa * sqrt(f'c * Ec)
+            const Qn_nom = 0.5 * Asa * Math.sqrt(fc * Ec);
+            // Limit Qn = Rg * Rp * Asa * Fu (Rg=1, Rp=1 for CFT)
+            const Qn_limit = Asa * studFu;
+            const Qn = Math.min(Qn_nom, Qn_limit);
+            
+            // Resistance factor for load transfer shear connectors
+            const phi_v_transfer = 0.65;
+            const phi_Qn = phi_v_transfer * Qn;
+
+            let reqStuds = 0;
+            if (phi_Qn > 0) {
+                reqStuds = Math.ceil(Vr / phi_Qn);
+            }
+
+            document.getElementById('out_vr_formula').innerText = vrFormulaStr;
+            document.getElementById('out_vr_val').innerText = Vr.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_phi_qn').innerText = phi_Qn.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('out_req_studs').innerText = reqStuds;
+        }
+
+        // Initialize calculation on load
+        window.onload = calculate;
+    </script>
+</body>
+</html>

@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concrete Beam list — RC Beam Schedule (ACI318-19)</title>
+<style>
+  /* ===== Cmprasanmit font (embedded fallback chain, offline-safe) =====
+     ถ้าเครื่องผู้ใช้ติดตั้งฟอนต์ Cmprasanmit ไว้ จะถูกใช้งานทันที
+     หากไม่มี จะไล่ลงมาใช้ฟอนต์ไทยอื่นเพื่อไม่ให้เพี้ยน                */
+  :root{
+    --ink:#0f1b2d; --paper:#f5f2e9; --line:#c9c0ac; --line2:#e3ddcb;
+    --blue:#1a4f8a; --bluefill:#2563b6; --steel:#c0392b; --rebar:#1f5fbf;
+    --accent:#b8862a; --ok:#1a7a4c; --ng:#b02a1f; --shade:#ece4d2;
+    --mono:"SF Mono",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+    --thai:"Cmprasanmit","CMPrasanmit","TH Sarabun New","Sarabun","Angsana New",sans-serif;
+    --fsz:14px;              /* ขนาดฟอนต์หลักตามข้อกำหนด = 14 */
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:#8c8c8c; color:var(--ink);
+    font-family:var(--thai); font-size:var(--fsz); line-height:1.35;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+
+  /* ---------- Top toolbar ---------- */
+  .toolbar{
+    position:sticky; top:0; z-index:60;
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    background:var(--ink); color:#f5f2e9;
+    padding:10px 14px; box-shadow:0 3px 14px rgba(15,27,45,.35);
+  }
+  .toolbar .brand{font-weight:700;letter-spacing:.4px;font-size:16px;margin-right:auto;
+    display:flex;align-items:center;gap:10px;font-family:var(--thai)}
+  .toolbar .brand small{font-weight:400;opacity:.7;font-size:11px;font-family:var(--mono)}
+  .btn{
+    font-family:var(--mono); font-size:12px; cursor:pointer;
+    border:1px solid #3a5170; background:#1b2b45; color:#eef2f8;
+    padding:7px 11px; border-radius:6px; transition:.12s;
+    display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .btn:hover{background:#26558f;border-color:#4d7ac0}
+  .btn.primary{background:var(--bluefill);border-color:var(--bluefill)}
+  .btn.primary:hover{background:#2e72cf}
+  .btn.green{background:#1a7a4c;border-color:#1a7a4c}
+  .btn.green:hover{background:#219a5f}
+  .btn.warn{background:#7a3520;border-color:#7a3520}
+  .btn.warn:hover{background:#93412a}
+  .btn svg{width:14px;height:14px;fill:currentColor}
+  .sep{width:1px;height:22px;background:#3a5170;margin:0 2px}
+
+  .toolbar .orient{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px}
+  .toolbar select{font-family:var(--mono);font-size:12px;background:#1b2b45;color:#eef2f8;
+    border:1px solid #3a5170;border-radius:5px;padding:5px 7px;outline:none}
+
+  /* ---------- Page area (A4) ---------- */
+  .stage{padding:22px 12px 90px;display:flex;flex-direction:column;align-items:center;gap:18px}
+
+  .sheet{
+    background:#fff; color:var(--ink);
+    box-shadow:0 4px 20px rgba(0,0,0,.35);
+    position:relative;
+    /* ขอบเว้น 4 ด้านเพื่อเข้าเล่ม */
+    --mtop:14mm; --mbot:12mm; --mleft:18mm; --mright:10mm;
+  }
+  /* A4 portrait */
+  .sheet.portrait{ width:210mm; min-height:297mm; }
+  /* A4 landscape */
+  .sheet.landscape{ width:297mm; min-height:210mm; }
+  .sheet .inner{
+    padding:var(--mtop) var(--mright) var(--mbot) var(--mleft);
+    height:100%;
+  }
+  /* เส้นกรอบพื้นที่พิมพ์ (เห็นบนจอ ไม่พิมพ์) */
+  .sheet .marginbox{
+    position:absolute; top:var(--mtop); left:var(--mleft);
+    right:var(--mright); bottom:var(--mbot);
+    border:1px dashed #c9c0ac; pointer-events:none; z-index:0;
+  }
+
+  /* ---------- Sheet header (project block) ---------- */
+  .doc-head{position:relative;z-index:1;border:1.4px solid var(--ink);margin-bottom:8px}
+  .doc-head .band{background:var(--ink);color:#f5f2e9;padding:5px 10px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-weight:700;font-size:15px;letter-spacing:.3px}
+  .doc-head .band small{font-family:var(--mono);font-weight:400;opacity:.8;font-size:10.5px}
+  .proj{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:0}
+  .proj .f{border-right:1px solid var(--line2);padding:4px 9px}
+  .proj .f:last-child{border-right:none}
+  .proj label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.4px;
+    text-transform:uppercase;color:#7a7460;margin-bottom:1px}
+  .proj input{width:100%;border:none;background:transparent;font-family:var(--thai);
+    font-size:14px;color:var(--ink);outline:none;border-bottom:1px dashed transparent;padding:1px 0}
+  .proj input:focus{border-bottom-color:var(--blue)}
+
+  /* ---------- Beam schedule table ---------- */
+  .tblwrap{position:relative;z-index:1;overflow:visible}
+  table.sched{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}
+  table.sched th,table.sched td{border:0.7px solid #6e6752;padding:1.5px 3px;text-align:center;
+    vertical-align:middle;line-height:1.15;overflow:hidden}
+  table.sched thead th{background:var(--shade);font-family:var(--thai);font-weight:700;
+    font-size:11.5px;letter-spacing:.2px;color:#2a2418}
+  table.sched thead tr.sub th{font-size:9.5px;font-weight:600;color:#5a5445;background:#f2ecdc}
+  table.sched td.bid{font-weight:700;color:var(--blue);font-family:var(--mono);font-size:12px;white-space:nowrap}
+  table.sched td.loc{font-size:11px;color:#514b3c;white-space:nowrap}
+  /* เซลล์ค่าเดี่ยว: บังคับ 1 บรรทัด (ห้ามซ้อน) ขนาดฟอนต์ = section location */
+  table.sched td.num{font-family:var(--mono);font-size:11px;white-space:nowrap;letter-spacing:-.3px}
+  table.sched td.stir{font-family:var(--mono);font-size:11px;color:#7a3a12;font-weight:600;white-space:nowrap;letter-spacing:-.3px}
+  table.sched td.al{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;white-space:nowrap;letter-spacing:-.3px}
+  /* เซลล์ main bars อาจมีหลาย layer → แต่ละ layer อยู่คนละบรรทัด (คุมด้วย <br>) */
+  table.sched td.reb{font-family:var(--mono);font-size:11px;color:var(--rebar);font-weight:600;line-height:1.2;white-space:nowrap;letter-spacing:-.3px}
+  table.sched td.reb.tens{color:var(--steel)}
+  table.sched tbody tr:nth-child(even) td{background:#faf8f1}
+  table.sched tbody tr.grp-first td{border-top:1.4px solid #0f1b2d}
+  table.sched tbody tr:hover td{background:#eef4fb}
+  table.sched .ng{color:var(--ng);font-weight:700}
+  table.sched .ok{color:var(--ok)}
+
+  /* delete button per row (screen only) */
+  .delbtn{cursor:pointer;border:1px solid var(--ng);color:var(--ng);background:#fff;
+    border-radius:4px;font-family:var(--mono);font-size:10px;padding:0 5px;line-height:16px}
+  .delbtn:hover{background:var(--ng);color:#fff}
+  th.actcol,td.actcol{width:26px}
+
+  .emptyrow td{padding:26px;color:#9a927c;font-family:var(--mono);font-size:12px;background:#fff!important}
+
+  .sheet-foot{position:relative;z-index:1;margin-top:6px;display:flex;
+    justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:#8a8266}
+
+  /* status toast */
+  .status{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    background:#1a7a4c;color:#fff;padding:9px 18px;border-radius:8px;font-family:var(--mono);
+    font-size:12px;opacity:0;transition:.25s;pointer-events:none;z-index:200;max-width:80vw;text-align:center}
+  .status.show{opacity:1}
+  .status.err{background:#7a2016}
+
+  .hint{font-family:var(--mono);font-size:10.5px;color:#e6e0cf;opacity:.85}
+
+  /* ================= PRINT ================= */
+  @media print{
+    body{background:#fff}
+    .toolbar,.delbtn,th.actcol,td.actcol,.status,.screenonly{display:none!important}
+    .stage{padding:0;gap:0}
+    .sheet{box-shadow:none;margin:0}
+    .sheet .marginbox{display:none}
+    table.sched thead{display:table-header-group}   /* ซ้ำหัวตารางทุกหน้า */
+    tr{page-break-inside:avoid}
+    /* ไม่เติมสีพื้นหลังใด ๆ ในตารางเมื่อพิมพ์ PDF */
+    table.sched thead th,
+    table.sched thead tr.sub th,
+    table.sched tbody tr td,
+    table.sched tbody tr:nth-child(even) td,
+    table.sched tbody tr:hover td{ background:#fff!important; }
+    .doc-head .band{ background:#fff!important; color:#0f1b2d!important; }
+    .doc-head .band small{ color:#555!important; }
+  }
+  @page{ size:A4 portrait; margin:0; }
+  @page landscape{ size:A4 landscape; margin:0; }
+</style>
+</head>
+<body>
+
+<!-- ============ TOOLBAR ============ -->
+<div class="toolbar">
+  <div class="brand">
+    Concrete Beam list
+    <small>RC BEAM SCHEDULE · ACI318-19 · Metric · Offline</small>
+  </div>
+
+  <button class="btn" id="btnInsert" title="แทรกไฟล์คาน .json (เลือกได้หลายไฟล์)">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>INSERT คาน (.json)</button>
+
+  <div class="sep"></div>
+
+  <button class="btn" id="btnOpen" title="เปิดไฟล์รายการคาน .json ที่สำรองไว้">
+    <svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>OPEN</button>
+  <button class="btn primary" id="btnSave" title="บันทึกทับไฟล์เดิม">
+    <svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>SAVE</button>
+  <button class="btn green" id="btnSaveAs" title="เลือกโฟลเดอร์/ตั้งชื่อไฟล์ใหม่">
+    <svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>SAVE AS…</button>
+
+  <div class="sep"></div>
+
+  <div class="orient">
+    <span>Layout</span>
+    <select id="orientSel">
+      <option value="portrait">A4 แนวตั้ง (Portrait)</option>
+      <option value="landscape" selected>A4 แนวนอน (Landscape)</option>
+    </select>
+  </div>
+
+  <button class="btn" id="btnPrint" title="พิมพ์ / บันทึกเป็น PDF">
+    <svg viewBox="0 0 24 24"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/></svg>PRINT</button>
+  <button class="btn warn" id="btnClear" title="ล้างรายการคานทั้งหมด">
+    <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 14H7L6 7zm3-4h6l1 2h4v2H2V5h4l1-2z"/></svg>CLEAR</button>
+
+  <span class="hint" id="fileTag">— unsaved —</span>
+</div>
+
+<!-- ============ STAGE (A4 sheets rendered here) ============ -->
+<div class="stage" id="stage"></div>
+
+<!-- hidden file inputs (fallback) -->
+<input type="file" id="fileInsert" accept=".json" multiple style="display:none">
+<input type="file" id="fileOpen" accept=".json" style="display:none">
+
+<div class="status" id="toast"></div>
+
+<script>
+/* =====================================================================
+   Concrete Beam list — RC Beam Schedule
+   • INSERT: ดึงไฟล์คาน .json (จากโปรแกรม RC Beam Design) เข้ามาต่อกัน
+   • เรียงลำดับ Beam ID อัตโนมัติ (ตัวอักษร+ตัวเลข natural sort)
+   • OPEN / SAVE / SAVE AS: สำรอง & เปิดไฟล์รายการคาน .json (offline)
+   • เก็บ ID คานแต่ละเบอร์ / ลบ / เปลี่ยนใหม่ได้
+   • เลือก A4 แนวตั้ง–แนวนอน · ฟอนต์ Cmprasanmit 14 · เว้นขอบเข้าเล่ม
+   ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const hasFS = ('showSaveFilePicker' in window);
+
+/* ---------- state ---------- */
+let BEAMS = [];                 // array ของ beamData (normalized)
+let project = { name:'', engineer:'', license:'', date:'' };
+let orientation = 'landscape';
+let listFileHandle = null;      // handle ไฟล์รายการคาน (สำหรับ SAVE ทับ)
+let listFileName = 'beam_list.json';
+
+/* จำนวนแถวต่อ 1 หน้า (คุมไม่ให้ล้นขอบ A4) */
+const ROWS_PORTRAIT  = 26;
+const ROWS_LANDSCAPE = 30;
+
+/* ---------- helpers ---------- */
+function toast(msg, err){
+  const t=$('toast'); t.textContent=msg;
+  t.className='status show'+(err?' err':'');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='status',2600);
+}
+
+/* natural sort: B1, B2, B10, B2A ... (ตัวอักษร+ตัวเลขตามลำดับก่อนหลัง) */
+function natCompare(a,b){
+  const ax=[], bx=[];
+  String(a).replace(/(\d+)|(\D+)/g,(_,$1,$2)=>{ax.push([$1||Infinity,$2||""]);});
+  String(b).replace(/(\d+)|(\D+)/g,(_,$1,$2)=>{bx.push([$1||Infinity,$2||""]);});
+  while(ax.length&&bx.length){
+    const an=ax.shift(), bn=bx.shift();
+    const nn=(an[0]-bn[0]) || an[1].localeCompare(bn[1]);
+    if(nn) return nn;
+  }
+  return ax.length-bx.length;
+}
+/* key เรียงลำดับ: beamID ก่อน แล้วตาม location order */
+const LOC_ORDER = {end:1,'end-support':1,midspan:2,mid:2,cont:3,continuous:3,cantilever:4,cantl:4,allspan:5,'all span':5};
+function locRank(loc){ return LOC_ORDER[(loc||'').toLowerCase()]||9; }
+function sortBeams(){
+  BEAMS.sort((p,q)=>{
+    const c=natCompare(p.beamID||'', q.beamID||'');
+    if(c) return c;
+    return locRank(p.location)-locRank(q.location);
+  });
+}
+
+/* location label แบบสั้น */
+const LOC_SHORT = {end:'END (1)',midspan:'MID (2)',cont:'CONT (3)',cantilever:'CANTL (4)',allspan:'ALL SPAN'};
+function locShort(bd){
+  const k=(bd.location||'').toLowerCase();
+  return LOC_SHORT[k] || bd.locationLabel || bd.location || '—';
+}
+
+function fnum(x,d=2){
+  if(x===undefined||x===null||x===''||isNaN(x)) return '—';
+  return Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* แปลง layers → ข้อความ เช่น "2-DB16 / 2-DB16"  (ทุก layer ที่ระบุ) */
+function layersText(layers){
+  if(!layers||!layers.length) return '—';
+  return layers.map(L=>`${L.n}-DB${L.db}`).join(' / ');
+}
+/* แต่ละ layer ขึ้นบรรทัดใหม่ (คุมการตกบรรทัดให้เป็นระเบียบ ไม่ตกกลางคำ) */
+function layersHTML(layers){
+  if(!layers||!layers.length) return '—';
+  return layers.map(L=>`${esc(L.n)}-DB${esc(L.db)}`).join('<br>');
+}
+/* รวมจำนวนเหล็กทุก layer */
+function totalBars(r){
+  if(r&&typeof r.totalBars==='number') return r.totalBars;
+  if(r&&r.layers) return r.layers.reduce((s,L)=>s+(+L.n||0),0);
+  return 0;
+}
+
+/* ---------- Torsion Al text: จำนวน + ระยะเรียง ---------- */
+function alText(bd){
+  const r = bd.reinforcement||{};
+  const sb = r.sideBar||{};
+  // Al ต้องมีเมื่อ torsion required หรือมี side bar
+  const Tu = (bd.loads&&bd.loads.Tu_tonm)||0;
+  const cnt = +sb.count||0;
+  const db = +sb.db_mm||0;
+  if(cnt>0 && db>0){
+    // ระยะเรียงรอบ (ถ้ามี spacing บันทึกไว้)
+    const sp = sb.spacing_mm? ` @${sb.spacing_mm}` : '';
+    return `${cnt}-DB${db}${sp}`;
+  }
+  if(Tu>0 && sb.required){
+    return db? `2-DB${db}` : 'req.';
+  }
+  return '—';
+}
+
+/* ---------- Stirrup text: leg-bar @spacing (id) ---------- */
+function stirText(bd){
+  const s=(bd.reinforcement&&bd.reinforcement.stirrup)||{};
+  const legs = s.legs||2;
+  const bar = s.bar_mm? ('RB'+s.bar_mm) : (s.barLabel? s.barLabel.replace(/\s*mm\.?/,'') : 'RB9');
+  const sp = s.spacing_mm? ('@'+s.spacing_mm) : '';
+  return `${legs}-${bar} ${sp}`.trim();
+}
+/* Stirrup ID กำหนดตามตำแหน่ง location:
+   S0=All span · S1=End span · S2=MID span · S3=Continuous · S4=Cantilever */
+const STIR_ID_BY_LOC = {
+  allspan:'S0', 'all span':'S0',
+  end:'S1', 'end-support':'S1',
+  midspan:'S2', mid:'S2',
+  cont:'S3', continuous:'S3',
+  cantilever:'S4', cantl:'S4'
+};
+function stirID(bd){
+  const k=(bd.location||'').toLowerCase();
+  return STIR_ID_BY_LOC[k] || 'S0';
+}
+
+/* ระยะเรียงมาตรฐาน (mm.) — เลือกค่าที่ ≤ และใกล้เคียงที่สุด (round down ไปค่ามาตรฐาน) */
+const STD_SPACING = [50,75,100,125,150,175,200,225,250,275,300];
+function snapSpacing(mm){
+  const v=+mm;
+  if(!v||isNaN(v)) return null;
+  let pick=STD_SPACING[0];
+  for(const s of STD_SPACING){ if(s<=v) pick=s; else break; }
+  // ถ้าเล็กกว่าค่าต่ำสุดในชุด ให้คงค่าจริงไว้
+  if(v<STD_SPACING[0]) return Math.round(v);
+  return pick;
+}
+
+/* ================= TABLE COLUMN DEFINITION ================= */
+/* หัวตาราง 2 ชั้น ตามไฟล์ตัวอย่าง Beam list */
+function tableHead(showAct){
+  return `
+  <thead>
+    <tr>
+      <th rowspan="2" style="width:34px">BEAM<br>ID</th>
+      <th rowspan="2" style="width:60px">Section<br>location</th>
+      <th colspan="2">Section(mm.)</th>
+      <th rowspan="2" style="width:40px">f'c<br>(ksc)</th>
+      <th rowspan="2" style="width:44px">Mu<br>(t-m)</th>
+      <th rowspan="2" style="width:42px">Vu<br>(Ton)</th>
+      <th rowspan="2" style="width:44px">Tu<br>(t-m)</th>
+      <th colspan="2">Main bars</th>
+      <th colspan="3">Stirrup (เหล็กปลอก)</th>
+      <th colspan="2">เหล็ก Side bar</th>
+      ${showAct?'<th rowspan="2" class="actcol"></th>':''}
+    </tr>
+    <tr class="sub">
+      <th style="width:36px">B</th>
+      <th style="width:36px">H</th>
+      <th style="width:118px">Tension (เหล็กรับแรงดึง)</th>
+      <th style="width:100px">Comp. (เหล็กรับแรงอัด)</th>
+      <th style="width:30px">ID</th>
+      <th style="width:40px">leg-size</th>
+      <th style="width:44px">Spacing<br>(mm.)</th>
+      <th style="width:66px">จำนวน-ขนาด</th>
+      <th style="width:50px">ระยะเรียง<br>(mm.)</th>
+    </tr>
+  </thead>`;
+}
+
+/* หนึ่งแถวคาน */
+function beamRow(bd, idx, globalIdx, isGroupFirst, showAct){
+  const sec = bd.section||{};
+  const mat = bd.material||{};
+  const ld  = bd.loads||{};
+  const r   = bd.reinforcement||{};
+  const tens = r.tension||{};
+  const comp = r.compression||{};
+
+  const tensTxt = layersHTML(tens.layers);
+  const compTxt = layersHTML(comp.layers);
+  const tensN = totalBars(tens);
+  const compN = totalBars(comp);
+
+  const sb = r.sideBar||{};
+  const alCnt = (+sb.count||0);
+  const alDB  = (+sb.db_mm||0);
+  const alNum = alCnt>0? `${alCnt}-DB${alDB}` : ( ( (ld.Tu_tonm||0)>0 && sb.required )? '2-DB'+(alDB||12) : '—' );
+  const stForAl = r.stirrup||{};
+  // ระยะเรียง side bar: อ้างอิงจากค่าที่บันทึก/ระยะปลอก แล้ว snap เป็นค่ามาตรฐานที่ ≤ และใกล้เคียงสุด
+  const alSpRaw = (alNum!=='—') ? (sb.spacing_mm || stForAl.spacing_mm || null) : null;
+  const alSp  = alSpRaw!=null ? snapSpacing(alSpRaw) : '—';
+
+  const s = r.stirrup||{};
+  const stLeg = (s.legs||2)+'-'+(s.bar_mm?('RB'+s.bar_mm):(s.barLabel?s.barLabel.replace(/\s*mm\.?/,''):'RB9'));
+  const stSp  = s.spacing_mm||'—';
+
+  return `<tr class="${isGroupFirst?'grp-first':''}" data-gi="${globalIdx}">
+    <td class="bid">${esc(bd.beamID||'—')}</td>
+    <td class="loc">${esc(locShort(bd))}</td>
+    <td class="num">${fnum(sec.width_mm,0)}</td>
+    <td class="num">${fnum(sec.depth_mm,0)}</td>
+    <td class="num">${fnum(mat.fc_ksc,0)}</td>
+    <td class="num">${fnum(ld.Mu_tonm,2)}</td>
+    <td class="num">${fnum(ld.Vu_ton,2)}</td>
+    <td class="num">${fnum(ld.Tu_tonm,2)}</td>
+    <td class="reb tens" title="${tensN} bars">${tensTxt}</td>
+    <td class="reb" title="${compN} bars">${compTxt}</td>
+    <td class="stir">${esc(stirID(bd))}</td>
+    <td class="stir">${esc(stLeg)}</td>
+    <td class="stir num">${stSp==='—'?'—':fnum(stSp,0)}</td>
+    <td class="al">${esc(alNum)}</td>
+    <td class="al num">${alSp==='—'?'—':fnum(alSp,0)}</td>
+    ${showAct?`<td class="actcol"><button class="delbtn" data-del="${globalIdx}" title="ลบคานนี้">✕</button></td>`:''}
+  </tr>`;
+}
+
+/* ================= RENDER SHEETS (paginate ให้พอดี A4) ================= */
+function render(){
+  orientation = $('orientSel').value;
+  const rowsPerPage = orientation==='portrait'?ROWS_PORTRAIT:ROWS_LANDSCAPE;
+  const stage = $('stage');
+  stage.innerHTML='';
+
+  const total = BEAMS.length;
+  const pages = Math.max(1, Math.ceil(total/rowsPerPage));
+
+  for(let p=0; p<pages; p++){
+    const start=p*rowsPerPage, end=Math.min(start+rowsPerPage,total);
+    const sheet=document.createElement('div');
+    sheet.className='sheet '+orientation;
+
+    let rows='';
+    if(total===0){
+      rows=`<tr class="emptyrow"><td colspan="16">— ยังไม่มีข้อมูลคาน — กด “INSERT คาน (.json)” เพื่อดึงไฟล์คานเข้ามา —</td></tr>`;
+    }else{
+      let prevID=null;
+      for(let i=start;i<end;i++){
+        const bd=BEAMS[i];
+        const groupFirst = bd.beamID!==prevID;
+        prevID=bd.beamID;
+        rows+=beamRow(bd,i-start,i,groupFirst,true);
+      }
+    }
+
+    sheet.innerHTML=`
+      <div class="marginbox"></div>
+      <div class="inner">
+        <div class="doc-head">
+          <div class="band">
+            รายการเหล็กเสริมคาน — Concrete Beam Schedule (Bending · Shear · Torsion, ACI318-19)
+            <small>USD Method · Metric Unit</small>
+          </div>
+          <div class="proj">
+            <div class="f"><label>Project / ชื่อโครงการ</label>
+              <input class="p_name" placeholder="ชื่อโครงการ" value="${esc(project.name)}"></div>
+            <div class="f"><label>Designed By / วิศวกรผู้ออกแบบ</label>
+              <input class="p_eng" placeholder="ชื่อวิศวกรผู้ออกแบบ" value="${esc(project.engineer)}"></div>
+            <div class="f"><label>License กว. / Date</label>
+              <input class="p_lic" placeholder="วย.xxxx / วันที่" value="${esc(project.license||project.date)}"></div>
+          </div>
+        </div>
+
+        <div class="tblwrap">
+          <table class="sched">
+            ${tableHead(true)}
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+
+        <div class="sheet-foot">
+          <span></span>
+          <span>รวม ${total} รายการ · หน้า ${p+1} / ${pages}</span>
+        </div>
+      </div>`;
+    stage.appendChild(sheet);
+  }
+
+  // bind project inputs (sync ทุกหน้า)
+  stage.querySelectorAll('.p_name').forEach(el=>el.oninput=e=>{project.name=e.target.value; syncProj('.p_name',e.target.value);});
+  stage.querySelectorAll('.p_eng').forEach(el=>el.oninput=e=>{project.engineer=e.target.value; syncProj('.p_eng',e.target.value);});
+  stage.querySelectorAll('.p_lic').forEach(el=>el.oninput=e=>{project.license=e.target.value; syncProj('.p_lic',e.target.value);});
+
+  // bind delete buttons
+  stage.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const gi=+b.getAttribute('data-del');
+    const nm=BEAMS[gi]?BEAMS[gi].beamID:'';
+    BEAMS.splice(gi,1);
+    render();
+    toast('ลบคาน '+nm+' แล้ว');
+  });
+}
+function syncProj(sel,val){ document.querySelectorAll(sel).forEach(el=>{if(el.value!==val)el.value=val;}); }
+
+/* ================= NORMALIZE INCOMING BEAM FILE ================= */
+/* รองรับทั้งไฟล์ที่มี beamData (จากโปรแกรม RC Beam Design) และ raw beamData */
+function extractBeamData(json){
+  if(!json) return null;
+  if(json.beamData) return json.beamData;         // ไฟล์เต็มจาก RC Beam Design
+  if(json.beamID && (json.section||json.loads)) return json; // เป็น beamData ตรง ๆ
+  return null;
+}
+
+/* ดึง "ชื่อคาน" ที่คาดหวังจากชื่อไฟล์ เช่น B1-END.json → B1 ,  B12_ALLSPAN.json → B12 */
+function beamIDFromFileName(fn){
+  let base=(fn||'').replace(/\.json$/i,'').trim();
+  // ตัดส่วนตำแหน่ง (คั่นด้วย - หรือ _) ออก เหลือเฉพาะชื่อคานส่วนหน้า
+  base=base.split(/[-_]/)[0];
+  return base.trim();
+}
+
+/* เพิ่มคานเข้า list แบบ "ต่อกัน ห้ามทับแทนข้อมูลกัน" (append เสมอ) */
+function addBeam(bd){
+  if(!bd || !bd.beamID){ return false; }
+  BEAMS.push(bd);
+  return true;
+}
+
+/* ประมวลผล 1 ไฟล์: ตรวจชื่อไฟล์ vs Beam ID ภายใน แล้ว append
+   คืนค่า: 'added' | 'skipped' | 'invalid'  */
+function ingestFile(fileName, jsonText){
+  let bd;
+  try{ bd=extractBeamData(JSON.parse(jsonText)); }catch(_){ return 'invalid'; }
+  if(!bd || !bd.beamID) return 'invalid';
+
+  const fileID = beamIDFromFileName(fileName);
+  const innerID = String(bd.beamID).trim();
+
+  // เทียบชื่อไฟล์กับชื่อคานภายใน (ไม่สนตัวพิมพ์เล็ก/ใหญ่)
+  if(fileID && innerID && fileID.toLowerCase()!==innerID.toLowerCase()){
+    const ok = confirm(
+      'ตรวจสอบชื่อไฟล์ ไม่ตรงกับข้อมูลชื่อคานที่กำหนดไว้\n\n'+
+      'ชื่อไฟล์ : '+fileName+'  (→ "'+fileID+'")\n'+
+      'Beam ID ภายในไฟล์ : "'+innerID+'"\n\n'+
+      'กด “ตกลง” เพื่อยึดตามชื่อ Beam ID ภายในไฟล์ ("'+innerID+'")\n'+
+      'กด “ยกเลิก” เพื่อข้ามไฟล์นี้'
+    );
+    if(!ok) return 'skipped';
+    // ยืนยัน → ยึดตาม Beam ID ภายในไฟล์ (bd.beamID คงเดิมอยู่แล้ว)
+  }
+  addBeam(bd);   // append ต่อกัน ไม่ทับข้อมูลเดิม
+  return 'added';
+}
+
+/* ================= INSERT (ดึงไฟล์คาน .json เข้ามา) ================= */
+async function insertBeams(){
+  if(hasFS && window.showOpenFilePicker){
+    try{
+      const handles=await window.showOpenFilePicker({
+        multiple:true,
+        types:[{description:'RC Beam JSON',accept:{'application/json':['.json']}}]
+      });
+      let n=0, skip=0;
+      for(const h of handles){
+        const f=await h.getFile();
+        const res=ingestFile(f.name, await f.text());
+        if(res==='added') n++; else if(res==='skipped') skip++;
+      }
+      afterInsert(n,skip);
+    }catch(e){ if(e.name!=='AbortError') toast('อ่านไฟล์ไม่สำเร็จ',true); }
+  }else{
+    $('fileInsert').value=''; $('fileInsert').click();
+  }
+}
+$('fileInsert').onchange=async e=>{
+  const files=[...e.target.files]; let n=0, skip=0;
+  for(const f of files){
+    const res=ingestFile(f.name, await f.text());
+    if(res==='added') n++; else if(res==='skipped') skip++;
+  }
+  afterInsert(n,skip);
+};
+function afterInsert(n,skip){
+  if(n>0){
+    sortBeams(); render();
+    toast('ดึงคานเข้ามา '+n+' รายการ · จัดเรียงแล้ว'+(skip?(' · ข้าม '+skip):''));
+  }else if(skip){
+    toast('ข้ามทุกไฟล์ ('+skip+') · ไม่มีคานถูกเพิ่ม',true);
+  }else{
+    toast('ไม่พบข้อมูลคานในไฟล์ที่เลือก',true);
+  }
+}
+
+/* ================= SAVE / OPEN รายการคาน (.json) ================= */
+function collectList(){
+  return {
+    _meta:{ app:'CONCRETE_BEAM_LIST', version:1, savedAt:new Date().toISOString() },
+    project, orientation:$('orientSel').value,
+    beams: BEAMS
+  };
+}
+function applyList(data){
+  if(!data){ toast('ไฟล์ไม่ถูกต้อง',true); return; }
+  project = data.project || {name:'',engineer:'',license:'',date:''};
+  if(data.orientation){ $('orientSel').value=data.orientation; }
+  BEAMS = Array.isArray(data.beams)? data.beams.map(extractBeamData).filter(Boolean) : [];
+  sortBeams(); render();
+}
+
+async function saveAs(){
+  const blob=JSON.stringify(collectList(),null,2);
+  const defName=(project.name? project.name.replace(/[^\w\u0E00-\u0E7F.-]+/g,'_') : 'beam_list')+'.json';
+  if(hasFS){
+    try{
+      listFileHandle=await window.showSaveFilePicker({
+        suggestedName:defName,
+        types:[{description:'Beam list JSON',accept:{'application/json':['.json']}}]
+      });
+      const w=await listFileHandle.createWritable();
+      await w.write(blob); await w.close();
+      listFileName=listFileHandle.name;
+      $('fileTag').textContent='— '+listFileName+' —';
+      toast('บันทึกแล้ว: '+listFileName);
+    }catch(e){ if(e.name!=='AbortError') toast('ยกเลิก/ผิดพลาด',true); }
+  }else{ downloadFallback(blob,defName); }
+}
+async function save(){
+  if(hasFS && listFileHandle){
+    try{
+      const w=await listFileHandle.createWritable();
+      await w.write(JSON.stringify(collectList(),null,2)); await w.close();
+      toast('บันทึกทับแล้ว: '+listFileHandle.name);
+    }catch(e){ toast('บันทึกไม่สำเร็จ',true); }
+  }else{ saveAs(); }   // ยังไม่มีไฟล์ → เรียกเลือกโฟลเดอร์
+}
+function downloadFallback(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([blob],{type:'application/json'}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+  toast('ดาวน์โหลด: '+name+' (เบราว์เซอร์นี้ไม่รองรับเลือกโฟลเดอร์)');
+}
+
+async function openList(){
+  if(hasFS && window.showOpenFilePicker){
+    try{
+      const [h]=await window.showOpenFilePicker({
+        types:[{description:'Beam list JSON',accept:{'application/json':['.json']}}]
+      });
+      listFileHandle=h; listFileName=h.name;
+      const f=await h.getFile();
+      applyList(JSON.parse(await f.text()));
+      $('fileTag').textContent='— '+listFileName+' —';
+      toast('เปิดไฟล์: '+listFileName);
+    }catch(e){ if(e.name!=='AbortError') toast('เปิดไฟล์ไม่สำเร็จ',true); }
+  }else{ $('fileOpen').value=''; $('fileOpen').click(); }
+}
+$('fileOpen').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ listFileName=f.name; $('fileTag').textContent='— '+listFileName+' —';
+    applyList(JSON.parse(await f.text())); toast('เปิดไฟล์: '+f.name); }
+  catch(_){ toast('เปิดไฟล์ไม่สำเร็จ',true); }
+};
+
+function clearAll(){
+  if(!BEAMS.length){ toast('ไม่มีข้อมูลให้ล้าง'); return; }
+  if(confirm('ล้างรายการคานทั้งหมด? (ข้อมูลที่ยังไม่บันทึกจะหาย)')){
+    BEAMS=[]; render(); toast('ล้างรายการแล้ว');
+  }
+}
+
+/* ================= BIND TOOLBAR ================= */
+$('btnInsert').onclick=insertBeams;
+$('btnOpen').onclick=openList;
+$('btnSave').onclick=save;
+$('btnSaveAs').onclick=saveAs;
+$('btnClear').onclick=clearAll;
+$('btnPrint').onclick=()=>{
+  // ตั้ง @page ตาม orientation ก่อนพิมพ์
+  const o=$('orientSel').value;
+  let st=document.getElementById('printPage');
+  if(!st){ st=document.createElement('style'); st.id='printPage'; document.head.appendChild(st); }
+  st.textContent = o==='landscape'
+    ? '@page{size:A4 landscape;margin:0}'
+    : '@page{size:A4 portrait;margin:0}';
+  window.print();
+};
+$('orientSel').onchange=render;
+
+/* initial render */
+render();
+</script>
+</body>
+</html>

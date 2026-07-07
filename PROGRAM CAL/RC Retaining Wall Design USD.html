@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>โปรแกรมออกแบบกำแพงกันดิน คสล. (RC Retaining Wall Design) - ACI 318-19</title>
+<style>
+  :root{
+    --navy:#1b2a41; --navy2:#233a56; --accent:#c9982f; --accent2:#a97e22;
+    --ok:#1e7d45; --bad:#b3261e; --bg:#f2f4f7; --card:#ffffff; --line:#dde2ea;
+    --text:#1c2430; --muted:#5c6773;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:18px 24px;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.25);}
+  header h1{font-size:18px;margin:0;font-weight:600;}
+  header .sub{font-size:12px;color:#c7d0dd;margin-top:2px;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .btn{cursor:pointer;border:none;border-radius:6px;padding:9px 16px;font-size:13.5px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;transition:.15s;}
+  .btn-gold{background:var(--accent);color:#1b2a41;}
+  .btn-gold:hover{background:var(--accent2);}
+  .btn-outline{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);}
+  .btn-outline:hover{background:rgba(255,255,255,.12);}
+  .btn-main{background:var(--navy);color:#fff;padding:12px 26px;font-size:15px;}
+  .btn-main:hover{background:var(--navy2);}
+  #fileStatus{font-size:11.5px;color:#c7d0dd;}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 18px 80px;}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;position:sticky;top:70px;z-index:40;
+    background:var(--bg);padding:8px 0;}
+  .tab-btn{padding:9px 16px;border-radius:8px 8px 0 0;border:1px solid var(--line);border-bottom:none;
+    background:#e7ebf1;color:var(--muted);cursor:pointer;font-size:13.5px;font-weight:600;}
+  .tab-btn.active{background:var(--card);color:var(--navy);border-color:var(--navy);}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-bottom:18px;
+    box-shadow:0 1px 3px rgba(20,30,50,.05);}
+  .card h2{margin:0 0 4px;font-size:16px;color:var(--navy);border-left:4px solid var(--accent);padding-left:10px;}
+  .card .desc{font-size:12px;color:var(--muted);margin:2px 0 14px 14px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 18px;}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:600;}
+  .field label .sym{color:var(--navy2);font-style:italic;}
+  .field .u{color:#8a94a3;font-weight:400;}
+  .field input,.field select{width:100%;padding:8px 9px;border:1px solid #c9d0db;border-radius:6px;font-size:14px;
+    background:#fbfcfe;}
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);border-color:var(--accent);}
+  .field.chk{display:flex;align-items:center;gap:8px;margin-top:22px;}
+  .field.chk input{width:auto;}
+  .radio-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;}
+  .radio-opt{border:1px solid var(--line);border-radius:8px;padding:10px 16px;cursor:pointer;font-size:13.5px;
+    font-weight:600;color:var(--muted);background:#f7f8fa;}
+  .radio-opt.sel{border-color:var(--accent);background:#fff6e6;color:var(--navy);}
+  .radio-opt input{display:none;}
+  .note{font-size:12px;color:var(--muted);background:#f4f6fa;border-left:3px solid #9aa7bb;padding:8px 10px;
+    border-radius:4px;margin-top:10px;}
+  .footer-actions{display:flex;justify-content:center;margin:26px 0;}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;}
+  th{background:#eef1f6;color:var(--navy);font-size:12.3px;}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;}
+  .pass{color:var(--ok);font-weight:700;}
+  .fail{color:var(--bad);font-weight:700;}
+  .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11.5px;font-weight:700;}
+  .badge.pass{background:#e3f4e9;color:var(--ok);}
+  .badge.fail{background:#fbe6e4;color:var(--bad);}
+  .result-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+  .overall{font-size:16px;font-weight:800;padding:10px 16px;border-radius:8px;text-align:center;}
+  .overall.pass{background:#e3f4e9;color:var(--ok);}
+  .overall.fail{background:#fbe6e4;color:var(--bad);}
+  .subhead{font-size:13.5px;font-weight:700;color:var(--navy2);margin:16px 0 6px;}
+  .wall-svg-wrap{display:flex;justify-content:center;margin:6px 0 14px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;overflow:auto;}
+  .wall-svg-wrap svg{max-width:100%;height:auto;}
+  .hidden{display:none !important;}
+  .pile-img-select{display:flex;gap:10px;flex-wrap:wrap;}
+  .pile-opt{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;background:#f7f8fa;}
+  .pile-opt.sel{border-color:var(--accent);background:#fff6e6;font-weight:700;color:var(--navy);}
+  .pile-opt input{display:none;}
+  .scalebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+  .scalebar label{font-size:12.5px;color:var(--muted);font-weight:600;}
+  .scalebar select{padding:7px 10px;border:1px solid #c9d0db;border-radius:6px;font-size:13.5px;background:#fbfcfe;}
+  ::-webkit-scrollbar{height:8px;width:8px;}
+  ::-webkit-scrollbar-thumb{background:#c3cbd8;border-radius:4px;}
+  /* ---------- PRINT / A4 ---------- */
+  @page{ size:A4; margin:12mm; }
+  @media print{
+    header,.tabs,.footer-actions,.btn,#fileStatus,.scalebar{display:none!important;}
+    body{background:#fff!important;}
+    .wrap{max-width:none;padding:0;}
+    .panel{display:block!important;page-break-inside:auto;}
+    /* Cloned print container: hide the live app, show only the clone */
+    body.print-mode .wrap,body.print-mode header{display:none!important;}
+    #printRoot{display:block!important;}
+    #printRoot .print-inputs{page-break-after:always;}
+    #printRoot .print-inputs .card{page-break-inside:avoid;}
+    #printRoot .print-inputs table{font-size:10.5px;}
+    #printRoot .print-inputs th{text-align:left;background:#fff;}
+    #printRoot .print-xsec{page-break-before:always;page-break-after:always;text-align:center;}
+    #printRoot .print-xsec svg{max-width:100%;}
+    #printRoot .print-results-hdr{page-break-before:always;}
+    #printRoot .card{page-break-inside:avoid;}
+    .card{box-shadow:none;border:1px solid #999;page-break-inside:avoid;margin-bottom:8px;padding:12px 14px;}
+    .card h2{color:#000;border-left-color:#000;}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .card,.note,th,.field input,.field select,.radio-opt,.pile-opt,.wall-svg-wrap{background:#fff!important;}
+    .wall-svg-wrap{border:none!important;padding:0!important;overflow:visible!important;}
+    .svg-bg{fill:#fff!important;}
+    .card.section-card{page-break-inside:avoid;}
+    .card.section-card svg{width:100%!important;height:auto!important;max-height:230mm;}
+    table{font-size:10.5px;}
+    .overall.pass{background:#fff!important;color:#1e7d45!important;border:1.5px solid #1e7d45;}
+    .overall.fail{background:#fff!important;color:#b3261e!important;border:1.5px solid #b3261e;}
+    .badge{background:#fff!important;border:1px solid currentColor;}
+  }
+  .print-only{display:none;}
+  #printRoot{display:none;}
+  @media print{.print-only{display:block;}}
+  /* ---------- Equations block ---------- */
+  .eqbox{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;padding:4px 0;}
+  .eqhead{background:#eef1f6;color:var(--navy);font-weight:700;font-size:13px;padding:8px 14px;border-bottom:1px solid var(--line);
+    border-radius:8px 8px 0 0;}
+  .eq{padding:9px 16px;font-size:12.8px;line-height:1.75;border-bottom:1px dashed #e3e8f0;color:#233}
+  .eq:last-child{border-bottom:none;}
+  .eq b{color:var(--navy2);}
+  .eqnote{font-size:11.7px;color:var(--muted);margin:2px 0 2px 4px;}
+  .warnbox{background:#fff8e6;border-left:3px solid var(--accent);}
+  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 3px;}
+  .frac>span:first-child{border-bottom:1.3px solid #333;padding:0 4px;}
+  .frac>span:last-child{padding:0 4px;}
+  @media print{
+    .eqbox{background:#fff!important;border-color:#999;}
+    .eqhead{background:#fff!important;border-bottom:1px solid #333;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>โปรแกรมออกแบบกำแพงกันดินคอนกรีตเสริมเหล็ก (RC Cantilever Retaining Wall Design)</h1>
+    <div class="sub">ฐานรากแผ่ / ฐานรากเสาเข็ม &nbsp;•&nbsp; ออกแบบตามมาตรฐาน ACI 318-19 &nbsp;•&nbsp; หน่วย ksc / kg</div>
+  </div>
+  <div class="toolbar">
+    <span id="fileStatus">ยังไม่ได้เปิดไฟล์</span>
+    <button class="btn btn-outline" onclick="openProjectFile()">📂 OPEN</button>
+    <button class="btn btn-gold" onclick="saveProjectFile()">💾 SAVE</button>
+    <button class="btn btn-outline" onclick="printReport()">🖨️ PRINT / PDF (A4)</button>
+    <input type="file" id="fileInputFallback" accept=".json" style="display:none" onchange="handleFallbackOpen(event)">
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="tabs" id="tabBar">
+    <button class="tab-btn active" data-tab="tab-project" onclick="showTab('tab-project')">1. ข้อมูลโครงการ</button>
+    <button class="tab-btn" data-tab="tab-material" onclick="showTab('tab-material')">2. วัสดุ &amp; ดิน</button>
+    <button class="tab-btn" data-tab="tab-geom" onclick="showTab('tab-geom')">3. รูปทรงกำแพง</button>
+    <button class="tab-btn" data-tab="tab-rebar" onclick="showTab('tab-rebar')">4. เหล็กเสริม</button>
+    <button class="tab-btn" data-tab="tab-found" onclick="showTab('tab-found')">5. ฐานราก</button>
+    <button class="tab-btn" data-tab="tab-result" onclick="showTab('tab-result')">6. ผลการคำนวณ</button>
+  </div>
+
+  <!-- ============ TAB 1: PROJECT ============ -->
+  <div class="panel active" id="tab-project">
+    <div class="card">
+      <h2>ข้อมูลโครงการ</h2>
+      <div class="desc">Project Information</div>
+      <div class="grid">
+        <div class="field"><label>โครงการ (Project)</label><input id="p_project" type="text" placeholder="ชื่อโครงการ"></div>
+        <div class="field"><label>เจ้าของโครงการ (Client)</label><input id="p_client" type="text"></div>
+        <div class="field"><label>เลขที่งาน (Job No.)</label><input id="p_jobno" type="text"></div>
+        <div class="field"><label>วันที่ (Date)</label><input id="p_date" type="date"></div>
+        <div class="field"><label>ออกแบบโดย (Designed by)</label><input id="p_designby" type="text"></div>
+        <div class="field"><label>ตรวจสอบโดย (Reviewed by)</label><input id="p_reviewby" type="text"></div>
+        <div class="field"><label>ตำแหน่ง/ระยะ (Location / Chainage)</label><input id="p_location" type="text"></div>
+        <div class="field"><label>หมายเหตุ (Remark)</label><input id="p_remark" type="text"></div>
+      </div>
+    </div>
+    <div class="note">
+      โปรแกรมออกแบบกำแพงกันดินตามมาตรฐาน <b>ACI 318-19</b> รองรับฐานรากแผ่และฐานรากเสาเข็ม (เจาะ/ตอก คสล.)
+      หน่วย: กำลังวัสดุเป็น ksc, น้ำหนักเป็น kg, มิติเป็น m, ผลลัพธ์ As เป็น cm²/m
+    </div>
+  </div>
+
+  <!-- ============ TAB 2: MATERIAL & SOIL ============ -->
+  <div class="panel" id="tab-material">
+    <div class="card">
+      <h2>คุณสมบัติวัสดุ</h2>
+      <div class="desc">Material Properties</div>
+      <div class="grid">
+        <div class="field"><label>กำลังอัดคอนกรีต <span class="sym">f'c</span> <span class="u">(ksc)</span></label><input id="m_fc" type="number" step="any" value="240"></div>
+        <div class="field"><label>กำลังครากเหล็กเสริม <span class="sym">fy</span> <span class="u">(ksc)</span></label><input id="m_fy" type="number" step="any" value="4000"></div>
+        <div class="field"><label>หน่วยน้ำหนักคอนกรีต <span class="sym">γc</span> <span class="u">(kg/m³)</span></label><input id="m_gammac" type="number" step="any" value="2400"></div>
+        <div class="field"><label>ระยะหุ้มคอนกรีต ผนัง <span class="u">(mm)</span></label><input id="m_cover_wall" type="number" step="any" value="30"></div>
+        <div class="field"><label>ระยะหุ้มคอนกรีต ฐานราก <span class="u">(mm)</span></label><input id="m_cover_foot" type="number" step="any" value="50"></div>
+      </div>
+      <div class="note">ค่าเริ่มต้น: ระยะหุ้มผนัง 30 mm, ฐานราก 50 mm โดยรอบ. กรณีฐานรากบนเสาเข็ม ระยะหุ้มด้านล่างฐานราก = 75 mm อัตโนมัติ (หัวเสาเข็มอมในฐานราก 75 mm เหล็กล่างวางบนหัวเสาเข็มพอดี)</div>
+    </div>
+
+    <div class="card">
+      <h2>คุณสมบัติดินและแรงดันดิน</h2>
+      <div class="desc">Soil Properties &amp; Lateral Earth Pressure</div>
+      <div class="grid">
+        <div class="field"><label>หน่วยน้ำหนักดินถม <span class="sym">γs</span> <span class="u">(kg/m³)</span></label><input id="s_gammas" type="number" step="any" value="1800"></div>
+        <div class="field"><label>มุมเสียดทานภายในดิน <span class="sym">φ</span> <span class="u">(°)</span></label><input id="s_phi" type="number" step="any" value="30" oninput="autoKaKp()"></div>
+        <div class="field"><label>สปส. แรงดันดิน active <span class="sym">Ka</span></label><input id="s_ka" type="number" step="any" value="0.333"></div>
+        <div class="field"><label>สปส. แรงดันดิน passive <span class="sym">Kp</span></label><input id="s_kp" type="number" step="any" value="3.0"></div>
+        <div class="field"><label>ตัวคูณลดแรงต้าน Passive</label><input id="s_passivefactor" type="number" step="any" value="0.67"></div>
+        <div class="field"><label>น้ำหนักบรรทุกจร (Surcharge) <span class="sym">ws</span> <span class="u">(kg/m²)</span></label><input id="s_ws" type="number" step="any" value="1000"></div>
+        <div class="field"><label>สปส. แรงเสียดทานที่ฐาน <span class="sym">μ</span></label><input id="s_mu" type="number" step="any" value="0.4"></div>
+        <div class="field"><label>ระดับดินหน้ากำแพงเหนือหลังฐานราก <span class="sym">Df</span> <span class="u">(m)</span></label><input id="s_df" type="number" step="any" value="0.5"></div>
+        <div class="field"><label>ค่าความปลอดภัยพลิกคว่ำขั้นต่ำ FS<sub>OT</sub></label><input id="s_fsot" type="number" step="any" value="2.0"></div>
+        <div class="field"><label>ค่าความปลอดภัยลื่นไถลขั้นต่ำ FS<sub>SL</sub></label><input id="s_fssl" type="number" step="any" value="1.5"></div>
+      </div>
+      <div class="note">Ka, Kp คำนวณอัตโนมัติจาก φ (Rankine) แก้ไขเองได้. <b>Df</b> = ความลึกดินหน้ากำแพง (ด้าน toe) ที่ทับเหนือหลัง (top) ฐานราก ใช้คำนวณแรงต้าน passive — สามเหลี่ยม passive เริ่มจากผิวดินหน้ากำแพงลงถึงหลังก้นฐานราก และหากมี shear key จะยืดฐานสามเหลี่ยมถึงปลายล่างสุดของ key</div>
+    </div>
+
+    <div class="card">
+      <h2>ความลาดเอียงดินหลังกำแพง (Backfill Slope)</h2>
+      <div class="desc">Sloped Backfill</div>
+      <div class="radio-row" id="slopeModeRow">
+        <label class="radio-opt sel" data-val="level"><input type="radio" name="slopeMode" value="level" checked> เรียบเสมอระดับ (β = 0°)</label>
+        <label class="radio-opt" data-val="slope"><input type="radio" name="slopeMode" value="slope"> ลาดเอียง (Sloped)</label>
+      </div>
+      <div class="grid" id="slopeInputBox">
+        <div class="field"><label>มุมลาดเอียงดินหลังกำแพง <span class="sym">β</span> <span class="u">(°)</span></label><input id="s_beta" type="number" step="any" value="0" oninput="autoKaKp(); drawWallSvg()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>น้ำหนักบรรทุกเส้นบนสันกำแพง (Crest Line Load)</h2>
+      <div class="desc">Line Load on crest</div>
+      <div class="grid">
+        <div class="field"><label>น้ำหนักบรรทุกเส้น <span class="sym">P</span> <span class="u">(kg/m ตามแนวยาว)</span></label><input id="s_lineload" type="number" step="any" value="0" oninput="drawWallSvg()"></div>
+        <div class="field"><label>ระยะเยื้องจากกึ่งกลางผนัง (+ heel) <span class="u">(m)</span></label><input id="s_lineload_ecc" type="number" step="any" value="0" oninput="drawWallSvg()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB 3: GEOMETRY ============ -->
+  <div class="panel" id="tab-geom">
+    <div class="card section-card">
+      <h2>รูปทรงกำแพงกันดิน (Cross-Section)</h2>
+      <div class="desc">Wall Geometry — หน้าตัด แรงดันดิน น้ำหนักบรรทุก และเหล็กเสริม ตามมาตราส่วนจริง</div>
+      <div class="scalebar">
+        <label>มาตราส่วน (Scale):</label>
+        <select id="g_scale" onchange="drawWallSvg()">
+          <option value="0">พอดีกรอบ (Fit)</option>
+          <option value="25">1 : 25</option>
+          <option value="50">1 : 50</option>
+          <option value="75">1 : 75</option>
+          <option value="100">1 : 100</option>
+        </select>
+        <label style="margin-left:10px">รูปแบบผนัง:</label>
+        <select id="g_stemshape" onchange="toggleStemShape()">
+          <option value="stepped">แบ่งความหนา 2 ขยัก (Stepped)</option>
+          <option value="tapered">หลังผนังลาดเอียง (Tapered)</option>
+        </select>
+      </div>
+      <div class="wall-svg-wrap" id="wallSvgHolder"></div>
+      <div class="grid">
+        <div class="field"><label>ความกว้าง Toe <span class="sym">LT</span> <span class="u">(m)</span></label><input id="g_lt" type="number" step="any" value="1.2"></div>
+        <div class="field"><label>ความกว้าง Heel <span class="sym">LH</span> <span class="u">(m)</span></label><input id="g_lh" type="number" step="any" value="2.3"></div>
+        <div class="field" id="fld_ht"><label>ความสูงผนังบน <span class="sym">HT</span> <span class="u">(m)</span></label><input id="g_ht" type="number" step="any" value="2.2"></div>
+        <div class="field" id="fld_hb"><label>ความสูงผนังล่าง <span class="sym">HB</span> <span class="u">(m)</span></label><input id="g_hb" type="number" step="any" value="1.8"></div>
+        <div class="field"><label>ความหนาฐานราก <span class="sym">hf</span> <span class="u">(m)</span></label><input id="g_hf" type="number" step="any" value="0.4"></div>
+        <div class="field"><label>ความลึกคีย์ (Shear Key) <span class="sym">hk</span> <span class="u">(m)</span></label><input id="g_hk" type="number" step="any" value="0.3"></div>
+        <div class="field"><label>ดินกลบเหนือ Toe <span class="sym">hp</span> <span class="u">(m)</span></label><input id="g_hp" type="number" step="any" value="0.3"></div>
+        <div class="field" id="fld_tt"><label>ความหนาผนังบน (ยอด) <span class="sym">tt</span> <span class="u">(m)</span></label><input id="g_tt" type="number" step="any" value="0.25"></div>
+        <div class="field"><label>ความหนาผนังล่าง <span class="sym">tb</span> <span class="u">(m)</span></label><input id="g_tb" type="number" step="any" value="0.4"></div>
+        <div class="field"><label>ความหนา Shear Key <span class="sym">tk</span> <span class="u">(m)</span></label><input id="g_tk" type="number" step="any" value="0.4"></div>
+        <div class="field"><label>ตำแหน่ง Key เลื่อนจากค่า e=0 <span class="sym">Δk</span> <span class="u">(m, + ไป heel)</span></label><input id="g_xk" type="number" step="any" value="0"></div>
+        <div class="field chk"><input type="checkbox" id="g_usekey" checked><label style="margin:0">มี Shear Key</label></div>
+      </div>
+      <div class="note" id="stemShapeNote">แบบ Stepped: ผนังบนหนา tt สูง HT, ผนังล่างหนา tb สูง HB หน้าเสมอด้าน toe. แบบ Tapered: หลังผนังลาดตรงจากยอด (หนา tt) ลงถึงหลังฐานราก (หนา tb) ความสูงผนังรวม = HT+HB</div>
+    </div>
+  </div>
+
+  <!-- ============ TAB 4: REBAR ============ -->
+  <div class="panel" id="tab-rebar">
+    <div class="card">
+      <h2>เหล็กเสริมที่เลือกใช้ (Trial Reinforcement)</h2>
+      <div class="desc">โปรแกรมตรวจสอบว่าเหล็กที่เลือกเพียงพอหรือไม่ — ปรับจนกว่าจะ "ผ่าน"</div>
+      <div class="radio-row" id="wallLayerRow">
+        <label class="radio-opt" data-val="1"><input type="radio" name="wallLayer" value="1"> ผนัง 1 ชั้น (ด้านรับแรงดัด)</label>
+        <label class="radio-opt sel" data-val="2"><input type="radio" name="wallLayer" value="2" checked> ผนัง 2 ชั้น (ทั้งสองหน้า)</label>
+      </div>
+      <div class="note" id="layerNote">2 ชั้น: ด้านสัมผัสดิน (รับแรงดัด) ใช้ As,1/As,2; ด้านตรงข้าม (ไม่รับแรงดัด) เสริมเหล็กกันร้าว (shrinkage/temp) ตาม ACI 318-19 §24.4. 1 ชั้น: เสริมเฉพาะด้านรับแรงดัด</div>
+      <table>
+        <thead><tr><th>ตำแหน่งเหล็กเสริม</th><th>ขนาดเหล็ก DB</th><th>ระยะห่าง <span class="u">(mm)</span></th><th>As ที่ได้ <span class="u">(cm²/m)</span></th></tr></thead>
+        <tbody>
+          <tr><td>As,1 — ผนังบน แนวดิ่ง (Top stem, main)</td><td><select id="r_as1_db"></select></td><td><input id="r_as1_sp" type="number" step="any" value="200"></td><td class="num" id="r_as1_area">-</td></tr>
+          <tr><td>As,2 — ผนังล่าง แนวดิ่ง โคนผนัง (Base of stem)</td><td><select id="r_as2_db"></select></td><td><input id="r_as2_sp" type="number" step="any" value="150"></td><td class="num" id="r_as2_area">-</td></tr>
+          <tr><td>As,3 — ฐานราก ด้าน Heel บนสุด (Footing top, heel)</td><td><select id="r_as3_db"></select></td><td><input id="r_as3_sp" type="number" step="any" value="150"></td><td class="num" id="r_as3_area">-</td></tr>
+          <tr><td>As,4 — ฐานราก ด้าน Toe ล่างสุด (Footing bottom, toe)</td><td><select id="r_as4_db"></select></td><td><input id="r_as4_sp" type="number" step="any" value="150"></td><td class="num" id="r_as4_area">-</td></tr>
+          <tr><td>As,t — เหล็กกันร้าว/แนวนอน &amp; ชั้นไม่รับแรงดัด</td><td><select id="r_ast_db"></select></td><td><input id="r_ast_sp" type="number" step="any" value="250"></td><td class="num" id="r_ast_area">-</td></tr>
+          <tr><td>As,k — เหล็ก Shear Key (ตัว U หงาย 2 ชั้น)</td><td><select id="r_ask_db"></select></td><td><input id="r_ask_sp" type="number" step="any" value="200"></td><td class="num" id="r_ask_area">-</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ TAB 5: FOUNDATION ============ -->
+  <div class="panel" id="tab-found">
+    <div class="card">
+      <h2>ประเภทฐานราก (Foundation Type)</h2>
+      <div class="radio-row" id="foundTypeRow">
+        <label class="radio-opt sel" data-val="spread"><input type="radio" name="foundType" value="spread" checked> ฐานรากแผ่ (Spread Footing on Soil)</label>
+        <label class="radio-opt" data-val="pile"><input type="radio" name="foundType" value="pile"> ฐานรากเสาเข็ม (Pile Foundation)</label>
+      </div>
+
+      <div id="spreadBox">
+        <div class="grid">
+          <div class="field"><label>กำลังรับน้ำหนักปลอดภัยของดิน <span class="sym">qa</span></label><input id="f_qa" type="number" step="any" value="10"></div>
+          <div class="field"><label>หน่วยของ qa</label>
+            <select id="f_qa_unit" onchange="drawWallSvg()">
+              <option value="tm2" selected>ตัน/ตร.ม. (t/m²)</option>
+              <option value="ksm">kg/ตร.ม. (kg/m²)</option>
+              <option value="kpa">kPa (kN/m²)</option>
+            </select>
+          </div>
+        </div>
+        <div class="note">ค่า default 10 ตัน/ตร.ม. แก้ไขได้ตามผลสำรวจดิน</div>
+      </div>
+
+      <div id="pileBox" class="hidden">
+        <div class="subhead">ชนิดเสาเข็ม (Pile Type)</div>
+        <div class="radio-row" id="pileTypeRow">
+          <label class="radio-opt sel" data-val="bored"><input type="radio" name="pileType" value="bored" checked> เสาเข็มเจาะ คสล. (Bored Pile)</label>
+          <label class="radio-opt" data-val="driven"><input type="radio" name="pileType" value="driven"> เสาเข็มตอก คสล. (Driven Pile)</label>
+        </div>
+        <div id="boredSizeBox">
+          <div class="subhead">ขนาดเส้นผ่านศูนย์กลางเสาเข็มเจาะ</div>
+          <div class="pile-img-select" id="boredDiaRow"></div>
+        </div>
+        <div id="drivenSizeBox" class="hidden">
+          <div class="subhead">ขนาดเสาเข็มตอก</div>
+          <div class="pile-img-select" id="drivenDiaRow"></div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="field"><label>กำลังรับน้ำหนักปลอดภัยต่อต้น <span class="sym">Qsafe</span></label><input id="f_qsafe" type="number" step="any" value="60"></div>
+          <div class="field"><label>หน่วยของ Qsafe</label>
+            <select id="f_qsafe_unit" onchange="drawWallSvg()">
+              <option value="ton" selected>ตัน/ต้น</option>
+              <option value="kn">kN/ต้น</option>
+            </select>
+          </div>
+          <div class="field"><label>กำลังรับแรงถอนปลอดภัยต่อต้น (Uplift)</label><input id="f_qup" type="number" step="any" value="0"></div>
+          <div class="field"><label>ระยะห่างเสาเข็ม (แนวยาว) <span class="sym">s</span> <span class="u">(m)</span></label><input id="f_spacing" type="number" step="any" value="1.20"></div>
+          <div class="field"><label>ระยะขอบฐานราก→ศก.เสาเข็ม <span class="sym">edge</span> <span class="u">(m)</span></label><input id="f_edge" type="number" step="any" value="0.40"></div>
+          <div class="field"><label>จำนวนแถวเสาเข็ม (ตามขวาง)</label>
+            <select id="f_nrows">
+              <option value="1">1 แถว (กึ่งกลาง)</option>
+              <option value="2" selected>2 แถว (Toe + Heel)</option>
+            </select>
+          </div>
+        </div>
+        <div class="note">ค่าเริ่มต้น: ระยะห่างเสาเข็ม s = 3D, ระยะขอบ = 1D (ตั้งอัตโนมัติเมื่อเปลี่ยนขนาด — แก้ไขได้). กรณีเสาเข็ม: ระยะหุ้มฐานรากล่าง 75 mm, หัวเสาเข็มอมในฐานราก 75 mm</div>
+
+        <div class="subhead" style="margin-top:18px;border-top:1px dashed var(--line);padding-top:14px">การต้านแรงเฉือนด้านข้างของเสาเข็ม (Pile Lateral Shear Resistance)</div>
+        <div class="field chk" style="margin-top:4px">
+          <input type="checkbox" id="f_pileLateral" onchange="togglePileLateral(); drawWallSvg()">
+          <label style="margin:0">นำเสาเข็มมาช่วยต้านแรงเฉือนแนวราบ (sliding) — วิธี Elastic Subgrade Reaction (Beam on Elastic Foundation)</label>
+        </div>
+        <div id="pileLateralBox" class="hidden">
+          <div class="note" style="margin-bottom:10px">
+            แรงเฉือนแนวราบที่ฐาน (Hb + Hs − Hp) กระจายลงเสาเข็มโดยพิจารณาปฏิสัมพันธ์ดิน–เสาเข็มผ่าน relative stiffness
+            (E<sub>p</sub>I<sub>p</sub> ของคอนกรีตเสาเข็ม กับ modulus ดิน). กำลังต้านต่อต้นจำกัดด้วยค่าที่<b>น้อยกว่า</b>ระหว่าง
+            (ก) แรงที่ทำให้หัวเสาเข็มเคลื่อนตัวถึง y<sub>allow</sub> และ (ข) กำลังเฉือนคอนกรีตล้วน φV<sub>c</sub> (ACI 318-19).
+            อ้างอิง: Matlock &amp; Reese (1960); Davisson (1970); Broms (1964); ACI 318-19 §22.5
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label>ชนิดดินรอบเสาเข็ม (Soil model)</label>
+              <select id="f_soilModel" onchange="togglePileLateral(); drawWallSvg()">
+                <option value="clay" selected>ดินเหนียว — modulus คงที่ (k คงที่)</option>
+                <option value="sand">ดินทราย — modulus เพิ่มเชิงเส้น (n_h·z)</option>
+              </select>
+            </div>
+            <div class="field" id="fld_kh">
+              <label>Modulus of subgrade reaction ดินเหนียว <span class="sym">k₁</span> <span class="u">(t/m³)</span></label>
+              <input id="f_kh" type="number" step="any" value="500" title="ค่าแนะนำ clay: 300–1500 t/m³ (soft–stiff)">
+            </div>
+            <div class="field hidden" id="fld_nh">
+              <label>สปส. modulus ดินทราย <span class="sym">n_h</span> <span class="u">(t/m³)</span></label>
+              <input id="f_nh" type="number" step="any" value="500" title="ค่าแนะนำ sand: loose~220, medium~670, dense~1800 t/m³">
+            </div>
+            <div class="field">
+              <label>Elastic modulus คอนกรีตเสาเข็ม <span class="sym">Ep</span> <span class="u">(ksc)</span></label>
+              <input id="f_ep" type="number" step="any" value="0" title="เว้น 0 = คำนวณอัตโนมัติจาก 15100√f'c (ksc)">
+            </div>
+            <div class="field">
+              <label>การเคลื่อนตัวหัวเสาเข็มที่ยอมให้ <span class="sym">y_allow</span> <span class="u">(mm)</span></label>
+              <input id="f_yallow" type="number" step="any" value="6" title="serviceability ทั่วไป 6–12 mm">
+            </div>
+            <div class="field">
+              <label>สภาพหัวเสาเข็ม (Head fixity)</label>
+              <select id="f_headfix">
+                <option value="free" selected>Free-head (หัวหมุนอิสระ)</option>
+                <option value="fixed">Fixed-head (ยึดแน่นกับฐานราก)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>ความยาวเสาเข็ม <span class="sym">L</span> <span class="u">(m)</span></label>
+              <input id="f_pilelen" type="number" step="any" value="12" title="ใช้ตรวจเกณฑ์เสาเข็มยาว/สั้น">
+            </div>
+          </div>
+        </div><!-- /pileLateralBox -->
+      </div><!-- /pileBox -->
+    </div><!-- /card -->
+  </div><!-- /tab-found panel -->
+
+  <!-- ============ TAB 6: RESULTS ============ -->
+  <div class="panel" id="tab-result">
+    <div id="resultsContainer">
+      <div class="card"><p style="text-align:center;color:var(--muted)">กดปุ่ม "คำนวณ" ด้านล่างเพื่อแสดงผลการออกแบบ</p></div>
+    </div>
+  </div>
+
+  <div class="footer-actions">
+    <button class="btn btn-main" onclick="runDesign()">▶ คำนวณออกแบบ (RUN DESIGN)</button>
+  </div>
+
+</div>
+
+<script>/* ==========================================================================
+   RC Cantilever Retaining Wall Design — Spread Footing / Pile Foundation
+   Code basis: ACI 318-19.  Input units: ksc (fc,fy), kg/m3 (gamma), kg/m2
+   (surcharge), kg/m (line load), m (geometry).  Internally everything is
+   converted to SI (kN, m, kPa, MPa) for the mechanics, then reported back.
+   As output reported in cm2/m.
+   ========================================================================== */
+
+/* ---------------- Unit conversion constants ---------------- */
+const G = 9.80665;                 // kN per tonne-force
+const KSC_TO_MPA = 0.0980665;      // 1 ksc = 0.0980665 MPa
+const MPA_TO_KSC = 1/KSC_TO_MPA;   // 10.1972
+const KGM3_TO_KNM3 = 9.80665/1000; // 1 kg/m3 = 0.00980665 kN/m3
+const KGM2_TO_KPA = 9.80665/1000;  // 1 kg/m2 = 0.00980665 kPa
+const KGM_TO_KNM  = 9.80665/1000;  // 1 kg/m  = 0.00980665 kN/m
+
+/* ---- SI -> engineering (tonne-force) output conversions ----
+   Force:   1 kN      = 1/G  tf      (ton)
+   Line:    1 kN/m    = 1/G  tf/m    (t/m)
+   Pressure:1 kPa     = 1/G  tf/m2   (t/m2)  [kN/m2 -> tf/m2]
+   Moment:  1 kN·m/m  = 1/G  tf·m/m  (t·m/m)                                */
+const KN_TO_TON  = 1/G;            // kN     -> ton (tf)
+const KNM_TO_TM  = 1/G;            // kN/m   -> t/m
+const KPA_TO_TM2 = 1/G;            // kPa    -> t/m2
+const KNMM_TO_TMM= 1/G;            // kN·m/m -> t·m/m
+
+/* ---------------- Rebar (Deformed Bar) database, metric ---------------- */
+const REBAR = [
+  {db:10, d:10, area:78.5},
+  {db:12, d:12, area:113.1},
+  {db:16, d:16, area:201.1},
+  {db:20, d:20, area:314.2},
+  {db:25, d:25, area:490.9},
+  {db:28, d:28, area:615.8},
+  {db:32, d:32, area:804.2},
+  {db:36, d:36, area:1017.9},
+];
+
+/* ---------------- Pile size database ---------------- */
+const BORED_PILE_SIZES = [35, 40, 50, 60, 80, 100]; // cm diameter
+const DRIVEN_PILE_SIZES = [
+  {label:'I-22 (0.22×0.22)', d:0.22},
+  {label:'I-26 (0.26×0.26)', d:0.26},
+  {label:'I-30 (0.30×0.30)', d:0.30},
+  {label:'I-35 (0.35×0.35)', d:0.35},
+  {label:'Spun Ø0.40', d:0.40},
+  {label:'Spun Ø0.50', d:0.50},
+  {label:'Spun Ø0.60', d:0.60},
+];
+
+let selectedBoredDia = BORED_PILE_SIZES[1];      // default 40 cm
+let selectedDrivenDia = DRIVEN_PILE_SIZES[2].d;  // default 0.30 m
+let fileHandle = null;
+
+/* ============================================================
+   REBAR SELECTS & AREA PREVIEW
+   ============================================================ */
+function fillRebarSelect(sel, defaultDb){
+  sel.innerHTML = '';
+  REBAR.forEach(r=>{
+    const opt = document.createElement('option');
+    opt.value = r.db; opt.textContent = 'DB'+r.db;
+    if(r.db===defaultDb) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+function initRebarSelects(){
+  fillRebarSelect(document.getElementById('r_as1_db'), 16);
+  fillRebarSelect(document.getElementById('r_as2_db'), 20);
+  fillRebarSelect(document.getElementById('r_as3_db'), 16);
+  fillRebarSelect(document.getElementById('r_as4_db'), 16);
+  fillRebarSelect(document.getElementById('r_ast_db'), 12);
+  fillRebarSelect(document.getElementById('r_ask_db'), 16);
+  ['r_as1_db','r_as1_sp','r_as2_db','r_as2_sp','r_as3_db','r_as3_sp',
+   'r_as4_db','r_as4_sp','r_ast_db','r_ast_sp','r_ask_db','r_ask_sp'].forEach(id=>{
+     const el=document.getElementById(id);
+     el.addEventListener('input', updateRebarAreaPreview);
+     el.addEventListener('change', updateRebarAreaPreview);
+  });
+}
+function barArea(db){ const r=REBAR.find(x=>x.db===Number(db)); return r?r.area:0; }
+function barDia(db){ const r=REBAR.find(x=>x.db===Number(db)); return r?r.d:0; }
+function asPerMeter_mm2(db, sp){ if(!sp||sp<=0) return 0; return barArea(db)*(1000/sp); } // mm2/m
+function asPerMeter_cm2(db, sp){ return asPerMeter_mm2(db,sp)/100; }                       // cm2/m
+
+function updateRebarAreaPreview(){
+  [['r_as1_db','r_as1_sp','r_as1_area'],['r_as2_db','r_as2_sp','r_as2_area'],
+   ['r_as3_db','r_as3_sp','r_as3_area'],['r_as4_db','r_as4_sp','r_as4_area'],
+   ['r_ast_db','r_ast_sp','r_ast_area'],['r_ask_db','r_ask_sp','r_ask_area']].forEach(([d,s,o])=>{
+    const db=document.getElementById(d).value, sp=Number(document.getElementById(s).value);
+    document.getElementById(o).textContent = asPerMeter_cm2(db,sp).toFixed(2);
+  });
+}
+
+/* ============================================================
+   PILE SELECTOR BUTTONS
+   ============================================================ */
+function buildBoredDiaButtons(){
+  const box=document.getElementById('boredDiaRow'); box.innerHTML='';
+  BORED_PILE_SIZES.forEach(d=>{
+    const lab=document.createElement('label');
+    lab.className='pile-opt'+(d===selectedBoredDia?' sel':'');
+    lab.innerHTML=`<input type="radio" name="boredDia" value="${d}" ${d===selectedBoredDia?'checked':''}> Ø ${d} cm`;
+    lab.onclick=()=>{ selectedBoredDia=d; refreshPileButtons(); applyDefaultPileSpacing(); drawWallSvg(); };
+    box.appendChild(lab);
+  });
+}
+function buildDrivenDiaButtons(){
+  const box=document.getElementById('drivenDiaRow'); box.innerHTML='';
+  DRIVEN_PILE_SIZES.forEach(p=>{
+    const lab=document.createElement('label');
+    lab.className='pile-opt'+(p.d===selectedDrivenDia?' sel':'');
+    lab.innerHTML=`<input type="radio" name="drivenDia" value="${p.d}" ${p.d===selectedDrivenDia?'checked':''}> ${p.label}`;
+    lab.onclick=()=>{ selectedDrivenDia=p.d; refreshPileButtons(); applyDefaultPileSpacing(); drawWallSvg(); };
+    box.appendChild(lab);
+  });
+}
+function refreshPileButtons(){ buildBoredDiaButtons(); buildDrivenDiaButtons(); }
+function currentPileDiameterM(){
+  const pt=document.querySelector('input[name="pileType"]:checked').value;
+  return pt==='bored'? selectedBoredDia/100 : selectedDrivenDia;
+}
+function applyDefaultPileSpacing(){
+  const D=currentPileDiameterM();
+  document.getElementById('f_spacing').value=(3*D).toFixed(2); // 3D
+  document.getElementById('f_edge').value=(1*D).toFixed(2);    // 1D  (per request)
+}
+
+/* ============================================================
+   RADIO ROW HELPERS
+   ============================================================ */
+function wireRadioRow(rowId, onChange){
+  const row=document.getElementById(rowId);
+  row.querySelectorAll('.radio-opt').forEach(lab=>{
+    lab.addEventListener('click', ()=>{
+      row.querySelectorAll('.radio-opt').forEach(l=>l.classList.remove('sel'));
+      lab.classList.add('sel');
+      lab.querySelector('input').checked=true;
+      if(onChange) onChange(lab.querySelector('input').value);
+    });
+  });
+}
+function autoKaKp(){
+  const phi=Number(document.getElementById('s_phi').value);
+  if(isNaN(phi)) return;
+  const r=phi*Math.PI/180;
+  document.getElementById('s_ka').value=Math.pow(Math.tan(Math.PI/4-r/2),2).toFixed(3);
+  document.getElementById('s_kp').value=Math.pow(Math.tan(Math.PI/4+r/2),2).toFixed(3);
+}
+function showTab(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+}
+function currentStemShape(){ return document.getElementById('g_stemshape').value; } // 'stepped'|'tapered'
+function currentWallLayers(){ return Number(document.querySelector('input[name="wallLayer"]:checked').value); }
+
+function toggleStemShape(){
+  const tapered = currentStemShape()==='tapered';
+  // In tapered mode HT/tt become "top of taper"; keep visible but note their meaning
+  document.getElementById('stemShapeNote').innerHTML = tapered
+    ? 'แบบ Tapered: หลังผนัง (ด้านสัมผัสดิน) ลาดเป็นเส้นตรงจากยอด (หนา tt) ลงถึงหลังฐานราก (หนา tb). ความสูงผนังรวม = HT + HB. เหล็กเสริมด้านติดดินวางขนานหลังผนังที่ลาดเอียง'
+    : 'แบบ Stepped: ผนังบนหนา tt สูง HT, ผนังล่างหนา tb สูง HB หน้าเสมอด้าน toe.';
+  drawWallSvg();
+}
+
+function togglePileLateral(){
+  const on = document.getElementById('f_pileLateral')?.checked;
+  const box = document.getElementById('pileLateralBox');
+  if(box) box.classList.toggle('hidden', !on);
+  // toggle clay/sand modulus field visibility
+  const sand = document.getElementById('f_soilModel')?.value==='sand';
+  const kh=document.getElementById('fld_kh'), nh=document.getElementById('fld_nh');
+  if(kh) kh.classList.toggle('hidden', sand);
+  if(nh) nh.classList.toggle('hidden', !sand);
+}
+
+/* ============================================================
+   INPUT COLLECTION (with unit conversion to SI)
+   ============================================================ */
+function getInputs(){
+  const gv = id => Number(document.getElementById(id).value);
+  const inp = {};
+
+  // Materials (ksc -> MPa, kg/m3 -> kN/m3)
+  inp.fc_ksc = gv('m_fc');      inp.fc = inp.fc_ksc*KSC_TO_MPA;   // MPa
+  inp.fy_ksc = gv('m_fy');      inp.fy = inp.fy_ksc*KSC_TO_MPA;   // MPa
+  inp.gammac_kg = gv('m_gammac'); inp.gammac = inp.gammac_kg*KGM3_TO_KNM3; // kN/m3
+  inp.cover_wall = gv('m_cover_wall'); // mm
+  inp.cover_foot = gv('m_cover_foot'); // mm
+
+  // Soil
+  inp.gammas_kg = gv('s_gammas'); inp.gammas = inp.gammas_kg*KGM3_TO_KNM3; // kN/m3
+  inp.phi = gv('s_phi');
+  inp.ka = gv('s_ka');
+  inp.kp = gv('s_kp');
+  inp.passiveFactor = gv('s_passivefactor');
+  inp.ws_kg = gv('s_ws'); inp.ws = inp.ws_kg*KGM2_TO_KPA; // kPa
+  inp.mu = gv('s_mu');
+  inp.df = gv('s_df'); // m, soil depth in front of wall above top of footing
+  inp.fsot_min = gv('s_fsot');
+  inp.fssl_min = gv('s_fssl');
+
+  // Geometry
+  inp.LT=gv('g_lt'); inp.LH=gv('g_lh'); inp.HT=gv('g_ht'); inp.HB=gv('g_hb');
+  inp.hf=gv('g_hf'); inp.hk=gv('g_hk'); inp.hp=gv('g_hp'); inp.tt=gv('g_tt'); inp.tb=gv('g_tb');
+  inp.tk=gv('g_tk')||inp.tb;          // shear-key thickness (independent)
+  inp.xkShift=gv('g_xk')||0;          // key position shift from the e=0 (resultant) location, + toward heel
+  inp.usekey=document.getElementById('g_usekey').checked;
+  inp.stemShape=currentStemShape();
+  inp.wallLayers=currentWallLayers();
+
+  // Rebar (db, spacing mm)
+  ['as1','as2','as3','as4','ast','ask'].forEach(k=>{
+    inp[k+'_db']=document.getElementById('r_'+k+'_db').value;
+    inp[k+'_sp']=Number(document.getElementById('r_'+k+'_sp').value);
+  });
+
+  // Slope & line load
+  inp.beta = gv('s_beta')||0;
+  inp.lineLoad_kg = gv('s_lineload')||0; inp.lineLoad = inp.lineLoad_kg*KGM_TO_KNM; // kN/m
+  inp.lineLoadEcc = gv('s_lineload_ecc')||0;
+
+  // Foundation
+  inp.foundType=document.querySelector('input[name="foundType"]:checked').value;
+  const qaU=document.getElementById('f_qa_unit').value; inp.qa_input=gv('f_qa'); inp.qa_unit=qaU;
+  inp.qa = qaU==='tm2'? inp.qa_input*G : qaU==='ksm'? inp.qa_input*KGM2_TO_KPA : inp.qa_input; // kPa
+
+  inp.pileType = inp.foundType==='pile'? document.querySelector('input[name="pileType"]:checked').value : null;
+  inp.pileDia = inp.foundType==='pile'? currentPileDiameterM() : null;
+  const qsU=document.getElementById('f_qsafe_unit').value; inp.qsafe_input=gv('f_qsafe'); inp.qsafe_unit=qsU;
+  inp.qsafe = qsU==='ton'? inp.qsafe_input*G : inp.qsafe_input; // kN
+  inp.qup_input=gv('f_qup'); inp.qup = qsU==='ton'? inp.qup_input*G : inp.qup_input; // kN
+  inp.pileSpacing=gv('f_spacing'); inp.pileEdge=gv('f_edge'); inp.pileRows=Number(document.getElementById('f_nrows').value);
+
+  // ---- Pile lateral shear resistance (elastic subgrade reaction) ----
+  inp.pileLateral = document.getElementById('f_pileLateral')?.checked || false;
+  inp.soilModel = document.getElementById('f_soilModel')?.value || 'clay';
+  inp.kh_t = gv('f_kh');            // t/m3 (clay constant modulus of subgrade reaction, per unit area basis)
+  inp.nh_t = gv('f_nh');            // t/m3 (sand)
+  inp.ep_ksc = gv('f_ep');         // ksc (0 => auto 15100√f'c)
+  inp.yallow_mm = gv('f_yallow')||6;
+  inp.headFix = document.getElementById('f_headfix')?.value || 'free';
+  inp.pileLen = gv('f_pilelen')||12;
+  // convert soil moduli to SI (kN/m3)
+  inp.kh = inp.kh_t * G;            // t/m3 -> kN/m3
+  inp.nh = inp.nh_t * G;            // t/m3 -> kN/m3 per m depth
+
+  // Cover used for footing bottom: 75mm when on piles
+  inp.cover_foot_bot = inp.foundType==='pile'? 75 : inp.cover_foot;
+  inp.pile_embed = inp.foundType==='pile'? 0.075 : 0; // 75mm pile head embedment
+
+  return inp;
+}
+
+/* ---- Rankine sloped-Ka ---- */
+function rankineKaSlope(phiDeg, betaDeg){
+  const phi=phiDeg*Math.PI/180, beta=betaDeg*Math.PI/180;
+  if(betaDeg<=0) return Math.pow(Math.tan(Math.PI/4-phi/2),2);
+  const cb=Math.cos(beta);
+  const root=Math.sqrt(Math.max(0, cb*cb - Math.cos(phi)*Math.cos(phi)));
+  return cb*(cb-root)/(cb+root);
+}
+
+/* ============================================================
+   STABILITY & LOAD ANALYSIS  (per metre run)  — all SI
+   ============================================================ */
+function analyzeLoads(inp){
+  const {gammas,gammac,ws,mu,passiveFactor,phi,beta,lineLoad,lineLoadEcc,
+         LT,LH,HT,HB,hf,hk,hp,tt,tb,tk,xkShift,usekey,stemShape,df,kp} = inp;
+
+  const Hstem = HT+HB;             // total stem height
+  const H = Hstem + hf;            // wall height (footing base to crest)
+  const hkEff = usekey? hk : 0;
+  const B = LT + tb + LH;
+  const betaRad = (beta||0)*Math.PI/180;
+
+  const ka = (beta&&beta>0)? rankineKaSlope(phi,beta) : inp.ka;
+
+  // Design height for active pressure (virtual vertical plane at back of heel)
+  const Hslope = (beta&&beta>0)? H + LH*Math.tan(betaRad) : H;
+
+  // Active thrust (service)
+  const Pa = 0.5*ka*gammas*Hslope*Hslope;                 // along slope
+  const Hb = (beta&&beta>0)? Pa*Math.cos(betaRad) : Pa;   // horizontal comp
+  const Pav = (beta&&beta>0)? Pa*Math.sin(betaRad) : 0;   // vertical comp (on heel)
+  const yHb = Hslope/3;
+  const Hs = ka*ws*Hslope;                                // surcharge lateral
+  const yHs = Hslope/2;
+
+  // ---- PASSIVE resistance in front of wall ----
+  // Passive wedge from ground surface in front (depth Df above top of footing)
+  // extends to bottom of footing (Df + hf), or to bottom of shear key if present
+  // (Df + hf + hk).  Triangular distribution.
+  const Dp_top = df;                                  // depth of soil surface below top-of-footing datum reference
+  const Dpass = usekey ? (df + hf + hk) : (df + hf);  // total passive depth from front ground surface to base of resisting element
+  const Hp = 0.5*kp*gammas*Dpass*Dpass*passiveFactor; // triangular passive resultant
+  const yHp = Dpass/3;                                // from base of key/footing
+
+  // ---- Vertical loads (service), x from toe front face (x=0) ----
+  const items=[];
+  // Backfill soil over heel (+ over the sloped back if stepped) and stem self weight
+  // For both stem shapes we compute soil column over heel and stem concrete separately.
+  const Ws = ws*(LH + tb - (stemShape==='tapered'? tt : tt)); // surcharge over heel top area (approx width LH + back offset)
+  const xWs = LT+tb+LH-(LH)/2; // centroid over heel span roughly
+  items.push({name:'Ws (surcharge บน heel)', W:ws*LH, x:LT+tb+LH/2, fac:1.6});
+
+  // Backfill soil weight over heel (full height of retained soil above heel = Hstem + slope wedge)
+  const soilColH = Hstem; // soil rests on heel up to top of stem
+  const Wb_rect = gammas*soilColH*LH;
+  items.push({name:'Wb (ดินถมบน heel)', W:Wb_rect, x:LT+tb+LH/2, fac:1.2});
+
+  // Sloped triangular wedge over heel
+  const Wslope = (beta&&beta>0)? 0.5*gammas*LH*(LH*Math.tan(betaRad)) : 0;
+  const xWslope = LT+tb+LH*2/3;
+  if(Wslope>0) items.push({name:'Wslope (ลิ่มดินลาด)', W:Wslope, x:xWslope, fac:1.2});
+
+  // Stem concrete self weight
+  let Wstem, xStem;
+  if(stemShape==='tapered'){
+    // trapezoid: top width tt, bottom width tb, height Hstem
+    const area = 0.5*(tt+tb)*Hstem;
+    Wstem = gammac*area;
+    // centroid x from toe: front face at x=LT (vertical), back face slopes.
+    // Approx centroid: treat as trapezoid with vertical front face.
+    const xc_from_front = (tt*tt + tt*tb + tb*tb)/(3*(tt+tb)); // centroid of trapezoid measured from the tt side
+    xStem = LT + xc_from_front;
+    items.push({name:'Wstem (ผนัง tapered)', W:Wstem, x:xStem, fac:1.2});
+  } else {
+    const Wwt = gammac*tt*HT; const xWwt = LT+tt/2;
+    const Wwb = gammac*tb*HB; const xWwb = LT+tb/2;
+    items.push({name:'Wwt (ผนังบน)', W:Wwt, x:xWwt, fac:1.2});
+    items.push({name:'Wwb (ผนังล่าง)', W:Wwb, x:xWwb, fac:1.2});
+    // extra soil sitting on the step ledge (behind upper stem, above lower stem back)
+    const ledge = tb - tt;
+    if(ledge>0){
+      const Wledge = gammas*HT*ledge;
+      items.push({name:'Wb2 (ดินบนขั้นบันได)', W:Wledge, x:LT+tt+ledge/2, fac:1.2});
+    }
+  }
+
+  // Footing slab
+  const Wf = gammac*hf*B; const xWf = B/2;
+  items.push({name:'Wf (ฐานราก)', W:Wf, x:xWf, fac:1.2});
+
+  // Shear key (independent thickness tk). Its centre position is resolved after we
+  // know the resultant location (default: under the resultant => e=0), then shifted.
+  const tkEff = usekey ? (tk||tb) : 0;
+  const Wk = usekey? gammac*hk*tkEff : 0;
+  // temporary key x (updated below after xbarR is known); use mid-base as placeholder
+  let keyItemIndex=-1;
+  if(Wk>0){ items.push({name:'Wk (key)', W:Wk, x:LT+tb/2, fac:1.2}); keyItemIndex=items.length-1; }
+
+  // Soil over toe (hp)
+  const Wtoe = gammas*hp*LT;
+  if(Wtoe>0) items.push({name:'Wtoe (ดินบน toe)', W:Wtoe, x:LT/2, fac:1.2});
+
+  // Vertical component of active thrust on heel
+  if(Pav>0) items.push({name:'Pav (comp.ดิ่งของ Pa)', W:Pav, x:B, fac:1.2});
+
+  // Crest line load
+  const xLine=(LT+tt/2)+(lineLoadEcc||0);
+  if(lineLoad>0) items.push({name:'P (line load)', W:lineLoad, x:xLine, fac:1.6});
+
+  let sumW=0,sumWx=0,sumWuFac=0,sumWxFac=0;
+  items.forEach(it=>{ sumW+=it.W; sumWx+=it.W*it.x; const Wu=it.W*it.fac; it.Wu=Wu; sumWuFac+=Wu; sumWxFac+=Wu*it.x; });
+
+  // Overturning about toe (driving = active horiz + surcharge; passive resists)
+  const Mo = Hb*yHb + Hs*yHs;
+  const Mr = sumWx;
+  const FSot = Mo>0? (Mr + Hp*yHp)/Mo : Infinity; // passive adds a resisting moment (about toe, arm ~ its height)
+  // Note: Passive contributes to overturning resistance conservatively excluded by some;
+  // here included as (Mr + Hp*yHp). We also report without passive for transparency.
+  const FSot_noPassive = Mo>0? Mr/Mo : Infinity;
+
+  // ---- Base sliding resistance ----
+  // Friction is only reliable for a spread footing bearing directly on soil.
+  // For a pile-supported footing the base is normally cast above/at the pile
+  // heads, so base friction (μ·ΣW) is conservatively NOT counted; instead the
+  // piles provide the lateral resistance (added later in runDesign if enabled).
+  const baseFriction = (inp.foundType==='pile') ? 0 : mu*sumW;
+  let Hpile_total = 0;                // lateral resistance from piles, per metre run (filled by runDesign)
+  const Fresist = baseFriction + Hp + Hpile_total;
+  const Fdrive = Hb+Hs;
+  const FSslide = Fdrive>0? Fresist/Fdrive : Infinity;
+
+  // Eccentricity (service):  e = B/2 - (Mr - Mo)/ΣW
+  const xbarR = sumW>0? (Mr-Mo)/sumW : B/2;
+  const e = B/2 - xbarR;
+
+  // ---- Shear-key position & flexural demand ----
+  // Default key centre = resultant location (xbarR) so it sits under the resultant
+  // (the "e = 0" reference), then shifted by user xkShift. Clamp within footing.
+  let keyXc = 0, keyMu = 0, keyVu = 0, keyd = 0;
+  if(usekey){
+    keyXc = Math.min(B - tkEff/2, Math.max(tkEff/2, xbarR + (xkShift||0)));
+    if(keyItemIndex>=0){
+      // update key self-weight moment arm to the true position
+      const it=items[keyItemIndex]; sumWx += it.W*(keyXc-it.x); sumWxFac += it.Wu*(keyXc-it.x); it.x=keyXc;
+    }
+    // Net lateral pressure on the key acts over its depth hk. The key behaves as a
+    // cantilever projecting below the footing soffit; design moment at the key/footing
+    // junction from the passive (resisting) minus active (net) pressure block over hk.
+    // Use the passive pressure intensity at footing-soffit level as the governing
+    // uniform-ish demand (conservative), factored 1.6.
+    const zTop = df + hf;               // depth to footing soffit (key top) from front surface
+    const zBot = df + hf + hk;          // depth to key tip
+    const pPassTop = kp*gammas*zTop*passiveFactor;
+    const pPassBot = kp*gammas*zBot*passiveFactor;
+    const wAvg = (pPassTop+pPassBot)/2;          // kN/m2 average over key depth
+    keyVu = wAvg*hk*1.6;                          // kN/m (per m run)
+    keyMu = wAvg*hk*(hk/2)*1.6;                   // kN·m/m at key base junction
+    keyd  = tkEff*1000 - (inp.cover_foot||50) - barDia(inp.ask_db||16)/2;
+  }
+
+  // Soil bearing pressure distribution.
+  //  - qLinToe / qLinHeel : Navier straight-line values over the FULL base width
+  //    (q = ΣW/B · (1 ± 6e/B)).  These are what we DISPLAY: the heel value may be
+  //    NEGATIVE, which physically means the footing tends to LIFT OFF (soil cannot
+  //    provide tension) and a portion of the base separates from the soil.
+  //  - qMaxEff : the actual peak contact pressure used for the bearing-capacity
+  //    check.  When |e| ≤ B/6 it equals the linear toe value; when |e| > B/6 the
+  //    soil redistributes over an effective (triangular) length Leff = 3(B/2−|e|)
+  //    giving qMaxEff = 2ΣW / Leff.
+  //  - naX : distance from the toe (x=0) to the point where the linear pressure
+  //    crosses zero (the Neutral Axis).  Only meaningful when there is uplift.
+  function pressureAt(e_,W_){
+    const qm=W_/B;                      // mean pressure
+    const qToeLin  = qm*(1+6*e_/B);     // linear at toe   (x=0)
+    const qHeelLin = qm*(1-6*e_/B);     // linear at heel  (x=B)
+    const fullContact = Math.abs(e_)<=B/6;
+    let qMaxEff, contactLen=B, naX=null;
+    if(fullContact){
+      qMaxEff = Math.max(qToeLin, qHeelLin);
+    } else {
+      // partial contact – triangular block on the compression side
+      contactLen = 3*(B/2 - Math.abs(e_));
+      qMaxEff = contactLen>1e-9 ? 2*W_/contactLen : Infinity;
+    }
+    // Neutral axis (zero-pressure line) from the linear diagram, if it crosses 0
+    if(qToeLin*qHeelLin < 0){
+      // linear q(x) = qToeLin + (qHeelLin−qToeLin)·x/B ; solve q=0
+      naX = B * qToeLin/(qToeLin-qHeelLin);
+    }
+    return {qToe:qToeLin, qHeel:qHeelLin, qMaxEff, contactLen, naX,
+            contactOK:fullContact, uplift:qHeelLin<0||qToeLin<0};
+  }
+  const svc=pressureAt(e,sumW);
+
+  // Factored
+  const HbU=1.6*Hb, HsU=1.6*Hs;
+  const MoU=HbU*yHb+HsU*yHs;
+  const xbarRU=sumWuFac>0? (sumWxFac-MoU)/sumWuFac : B/2;
+  const eU=B/2-xbarRU;
+  const fac=pressureAt(eU,sumWuFac);
+
+  return {Hstem,H,Hslope,B,ka,kp,beta:beta||0,betaRad,
+          Pa,Hb,Hs,Pav,yHb,yHs,Hp,yHp,Dpass,df,
+          items,sumW,sumWx,Mo,Mr,FSot,FSot_noPassive,FSslide,Fresist,Fdrive,baseFriction,mu,
+          e,xbarR,qToe:svc.qToe,qHeel:svc.qHeel,qMaxEff:svc.qMaxEff,naX:svc.naX,
+          contactOK:svc.contactOK,uplift:svc.uplift,contactLen:svc.contactLen,
+          lineLoad:lineLoad||0,xLine,Wslope,
+          keyXc,keyMu,keyVu,keyd,tkEff,
+          sumWuFac,sumWxFac,HbU,HsU,MoU,eU,
+          quToe:fac.qToe,quHeel:fac.qHeel,quMaxEff:fac.qMaxEff,quNaX:fac.naX,
+          contactOKu:fac.contactOK,upliftU:fac.uplift,contactLenU:fac.contactLen};
+}
+
+/* ============================================================
+   SECTION DESIGN HELPERS  (SI: kN, m, MPa, mm)  As in mm2/m
+   ============================================================ */
+function flexureCheck(Mu_kNm, d_mm, fc, fy, As_prov_mm2, rho_min){
+  const phi=0.9, b=1000;
+  let As_req=0, note='';
+  if(Mu_kNm<=0 || d_mm<=0){
+    As_req = rho_min*b*d_mm;
+  } else {
+    const rn=(Mu_kNm*1e6)/(phi*b*d_mm*d_mm);
+    const term=1-(2*rn)/(0.85*fc);
+    if(term<0){ note='หน้าตัดเล็กเกินไป (Mu เกินกำลังสูงสุด)'; As_req=Infinity; }
+    else { const rho=(0.85*fc/fy)*(1-Math.sqrt(term)); As_req=Math.max(rho*b*d_mm, rho_min*b*d_mm); }
+  }
+  const a=(As_prov_mm2*fy)/(0.85*fc*b);
+  const phiMn=phi*As_prov_mm2*fy*(d_mm-a/2)/1e6;
+  const ok=As_prov_mm2>=As_req*0.999 && phiMn>=Mu_kNm*0.999;
+  return {As_req,phiMn,ok,note,rho_prov:As_prov_mm2/(b*d_mm)};
+}
+function shearCheck(Vu_kN, d_mm, fc, bw_mm){
+  const phi=0.75;
+  const Vc=0.17*1.0*Math.sqrt(fc)*bw_mm*d_mm/1000; // ACI 318-19 22.5.5.1
+  return {Vc, phiVc:phi*Vc, ok:phi*Vc>=Vu_kN};
+}
+function minRhoWall(db, fy){ const dia=barDia(db); return (dia<=16 && fy>=420)?0.0012:0.0015; }
+function minRhoShrinkage(fy){ return Math.max(0.0018*420/fy, 0.0014); }
+function devLength40(db){ return 40*barDia(db)/1000; } // 40db in metres
+
+/* ---- STEM design ---- */
+function designStem(inp, loads){
+  const {gammas,ws,HT,HB,tt,tb,fc,fy,cover_wall,stemShape} = inp;
+  const ka=loads.ka, cb=Math.cos(loads.betaRad);
+  const slopeK = loads.beta>0? (loads.Hslope/loads.H) : 1;
+  const H_top = HT*slopeK;
+  const H_base = (HT+HB)*slopeK;
+
+  const Mu_top=(0.5*ka*gammas*H_top*H_top*(H_top/3)*cb + ka*ws*H_top*(H_top/2))*1.6;
+  const Mu_base=(0.5*ka*gammas*H_base*H_base*(H_base/3)*cb + ka*ws*H_base*(H_base/2))*1.6;
+  const Vu_top=(0.5*ka*gammas*H_top*H_top*cb + ka*ws*H_top)*1.6;
+  const Vu_base=(0.5*ka*gammas*H_base*H_base*cb + ka*ws*H_base)*1.6;
+
+  // effective depth: tapered top uses tt, base uses tb (same as stepped)
+  const d_top=tt*1000 - cover_wall - barDia(inp.as1_db)/2;
+  const d_base=tb*1000 - cover_wall - barDia(inp.as2_db)/2;
+
+  const As1=asPerMeter_mm2(inp.as1_db,inp.as1_sp);
+  const As2=asPerMeter_mm2(inp.as2_db,inp.as2_sp);
+  const rhoMin1=minRhoWall(inp.as1_db,fy), rhoMin2=minRhoWall(inp.as2_db,fy);
+
+  const flex_top=flexureCheck(Mu_top,d_top,fc,fy,As1,rhoMin1);
+  const flex_base=flexureCheck(Mu_base,d_base,fc,fy,As2,rhoMin2);
+  const shear_top=shearCheck(Vu_top,d_top,fc,1000);
+  const shear_base=shearCheck(Vu_base,d_base,fc,1000);
+
+  const Ast=asPerMeter_mm2(inp.ast_db,inp.ast_sp);
+  const rhoShrink=minRhoShrinkage(fy);
+  const Ast_req_top=rhoShrink*tt*1000*1000;
+  const Ast_req_base=rhoShrink*tb*1000*1000;
+  const lap40=devLength40(inp.as1_db); // HT bar lap into HB
+
+  return {Mu_top,Mu_base,Vu_top,Vu_base,d_top,d_base,As1,As2,
+          flex_top,flex_base,shear_top,shear_base,Ast,Ast_req_top,Ast_req_base,
+          rhoMin1,rhoMin2,rhoShrink,lap40};
+}
+
+/* ---- FOOTING design (spread; reused for pile cap) ---- */
+function designFootingSpread(inp, loads){
+  const {LT,LH,tb,hf,fc,fy,cover_foot,cover_foot_bot} = inp;
+  const B=loads.B;
+  const d_top=hf*1000 - cover_foot - barDia(inp.as3_db)/2;     // heel top steel
+  const d_bot=hf*1000 - cover_foot_bot - barDia(inp.as4_db)/2; // toe bottom steel (75mm if pile)
+
+  const quToe=loads.quToe, quHeel=loads.quHeel;
+  const qAt=x=> quToe + (quHeel-quToe)*(x/B);
+
+  // HEEL cantilever (net downward: soil+surcharge+selfwt minus upward reaction)
+  const xHeelFace=LT+tb, qHF=qAt(xHeelFace), qHE=quHeel;
+  const heelDown = (inp.gammac*hf*1.2) + (inp.gammas*(inp.HT+inp.HB)*1.2) + inp.ws*1.6; // kPa uniform approx
+  const intMom=(qF,qE,L)=> qF*L*L/2 + (qE-qF)*L*L/6;
+  const upHeel=intMom(qHF,qHE,LH), downHeel=heelDown*LH*LH/2;
+  const Mu_heel=Math.max(downHeel-upHeel,0);
+  const Vu_heel=Math.max(heelDown*LH-(qHF+qHE)/2*LH,0);
+
+  // TOE cantilever (net upward)
+  const xToeFace=LT, qTF=qAt(xToeFace), qTE=quToe;
+  const toeDown=inp.gammac*hf*1.2;
+  const upToe=intMom(qTE,qTF,LT), downToe=toeDown*LT*LT/2;
+  const Mu_toe=Math.max(upToe-downToe,0);
+  const Vu_toe=Math.max((qTF+qTE)/2*LT-toeDown*LT,0);
+
+  const As3=asPerMeter_mm2(inp.as3_db,inp.as3_sp);
+  const As4=asPerMeter_mm2(inp.as4_db,inp.as4_sp);
+  const rhoS=minRhoShrinkage(fy);
+
+  const flex_heel=flexureCheck(Mu_heel,d_top,fc,fy,As3,rhoS);
+  const flex_toe=flexureCheck(Mu_toe,d_bot,fc,fy,As4,rhoS);
+  const shear_heel=shearCheck(Vu_heel,d_top,fc,1000);
+  const shear_toe=shearCheck(Vu_toe,d_bot,fc,1000);
+
+  return {Mu_heel,Mu_toe,Vu_heel,Vu_toe,d:d_top,d4:d_bot,As3,As4,flex_heel,flex_toe,shear_heel,shear_toe};
+}
+
+/* ---- PILE group ---- */
+function analyzePileGroup(inp, loads){
+  const s=inp.pileSpacing, B=loads.B, nRows=inp.pileRows;
+  const xPositions = nRows===1? [B/2] : [inp.pileEdge, B-inp.pileEdge];
+  const n=xPositions.length;
+  const xc=xPositions.reduce((a,b)=>a+b,0)/n;
+  const sumXi2=xPositions.reduce((a,x)=>a+(x-xc)*(x-xc),0);
+  const Vcell=loads.sumW*s;
+  const xbarR=B/2-loads.e;
+  const eGroup=xbarR-xc;
+  const Mcell=Vcell*eGroup;
+  const reactions=xPositions.map(x=> Vcell/n + (sumXi2>0? Mcell*(x-xc)/sumXi2 : 0));
+  const Rmax=Math.max(...reactions), Rmin=Math.min(...reactions);
+  const okCompression=Rmax<=inp.qsafe, okUplift=Rmin>=-inp.qup;
+  return {xPositions,n,xc,Vcell,eGroup,reactions,Rmax,Rmin,okCompression,okUplift,spacing:s};
+}
+function designFootingPile(inp, loads){ return designFootingSpread(inp, loads); }
+
+/* ============================================================
+   PILE LATERAL SHEAR RESISTANCE — Elastic Subgrade Reaction
+   (Beam on Elastic Foundation).  Distributes the net horizontal
+   sliding force among piles based on soil-pile relative stiffness
+   (Ep·Ip of the concrete pile vs. soil modulus k or nh), then
+   limits each pile's usable shear to the SMALLER of:
+     (a) the head shear that produces the allowable deflection y_allow
+     (b) the plain-concrete shear strength phiVc (ACI 318-19 22.5.5.1)
+   References:
+     - Matlock & Reese (1960), "Generalized Solutions for Laterally
+       Loaded Piles," J. Soil Mech. Found. Div., ASCE 86(SM5).
+     - Davisson (1970), "Lateral Load Capacity of Piles," HRR 333.
+     - Broms (1964) for ultimate cross-check.
+     - ACI 318-19 §22.5 for concrete shear.
+     - Poulos & Davis (1980), Pile Foundation Analysis & Design.
+   ============================================================ */
+function analyzePileLateral(inp, loads){
+  const D = inp.pileDia;                       // m
+  const Ag = Math.PI*D*D/4;                    // m2 gross section
+  const Ip = Math.PI*Math.pow(D,4)/64;         // m4 (gross, circular)
+  // Concrete elastic modulus Ep (MPa). Auto = 4700√f'c (MPa, ACI) if user 0.
+  // User field is in ksc; ACI 318-19 Ec = 4700√f'c(MPa) ≈ 15100√f'c(ksc).
+  let Ep_MPa;
+  if(inp.ep_ksc && inp.ep_ksc>0){ Ep_MPa = inp.ep_ksc*KSC_TO_MPA; }
+  else { Ep_MPa = 4700*Math.sqrt(inp.fc); }    // inp.fc already in MPa
+  const Ep = Ep_MPa*1000;                      // kPa (kN/m2)
+  const EpIp = Ep*Ip;                          // kN·m2
+
+  const clay = inp.soilModel!=='sand';
+  // ----- relative stiffness factor -----
+  // clay: k (kN/m2 per m deflection, i.e. modulus of horizontal subgrade
+  //        reaction as pressure/deflection) times width D -> kN/m2 per m.
+  //   β = [ k·D / (4 EpIp) ]^(1/4)     [1/m]
+  // sand: T = [ EpIp / nh ]^(1/5)      [m]   with nh in kN/m3
+  let beta=null, T=null, longPile=true, critLen;
+  if(clay){
+    const kD = inp.kh * D;                      // kN/m2 per m  (kN/m3 * m)
+    beta = Math.pow(kD/(4*EpIp), 0.25);
+    critLen = beta*inp.pileLen;                 // βL
+    longPile = critLen >= 2.5;                  // Davisson long-pile criterion
+  } else {
+    T = Math.pow(EpIp/inp.nh, 0.2);
+    critLen = inp.pileLen / T;                  // L/T
+    longPile = critLen >= 4.0;
+  }
+
+  // ----- head shear that mobilises y_allow (single pile, elastic) -----
+  const yAllow = (inp.yallow_mm||6)/1000;       // m
+  // Free-head deflection coefficients (long pile):
+  //  clay:  y0 = 2 H β / (k D)                       (Hetenyi/Davisson)
+  //  sand:  y0 = Ay · H T^3 /(EpIp), Ay=2.435 free, 1.06 fixed  (Matlock-Reese)
+  // Fixed-head clay: y0 = H β /(k D)  (half of free)
+  let Hy;
+  if(clay){
+    const kD = inp.kh*D;
+    const coeff = (inp.headFix==='fixed')? 1.0 : 2.0;
+    Hy = yAllow * kD / (coeff*beta);
+  } else {
+    const Ay = (inp.headFix==='fixed')? 1.06 : 2.435;
+    Hy = yAllow * EpIp / (Ay*Math.pow(T,3));
+  }
+
+  // ----- plain-concrete shear strength of pile section, ACI 318-19 -----
+  // Vc = 0.17 λ √f'c · bw · d ; for a circular section use bw·d ≈ 0.8 Ag
+  const phi=0.75, lambda=1.0;
+  const bwd = 0.8*Ag;                            // m2 (ACI R22.5 effective area for circular)
+  const Vc = 0.17*lambda*Math.sqrt(inp.fc)*1000*bwd;   // kN  (√MPa·MPa? -> use MPa: 0.17√f'c[MPa]*mm2 → kN)
+  // NOTE unit: 0.17√f'c(MPa) gives MPa=N/mm2; ×(bwd in mm2)/1000 = kN.
+  const bwd_mm2 = bwd*1e6;
+  const VckN = 0.17*lambda*Math.sqrt(inp.fc)*bwd_mm2/1000;
+  const phiVc = phi*VckN;
+
+  // ----- usable lateral capacity per pile = min(deflection-limited, concrete) -----
+  const Hcap_defl = Hy;
+  const Hcap_conc = phiVc;
+  const Hpile_allow = Math.min(Hcap_defl, Hcap_conc);
+  const governedBy = (Hcap_defl<=Hcap_conc)? 'การเคลื่อนตัว y_allow' : 'กำลังเฉือนคอนกรีต φVc';
+
+  // ----- number of piles sharing per running metre & demand -----
+  const nPerCell = loads.__pileN || 2;          // set by caller if available
+  return {D,Ag,Ip,Ep_MPa,EpIp,clay,beta,T,critLen,longPile,
+          yAllow,Hy,VckN,phiVc,Hcap_defl,Hcap_conc,Hpile_allow,governedBy};
+}
+
+/* ============================================================
+   CROSS-SECTION GRAPHIC
+   - true-scale option (1:25/50/75/100) or fit
+   - stepped or tapered stem
+   - active/passive pressure, surcharge (down arrows), line load
+   - bearing trapezoid / pile reactions (kept inside frame)
+   - rebar drawn to true cover; 40db laps; U-bar key; 1 or 2 layers
+   - full dimensioning
+   ============================================================ */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function drawWallSvg(){
+  const gv=id=>Number(document.getElementById(id).value)||0;
+  const LT=gv('g_lt'),LH=gv('g_lh'),HT=gv('g_ht'),HB=gv('g_hb'),
+        hf=gv('g_hf'),hk=gv('g_hk'),hp=gv('g_hp'),tt=gv('g_tt'),tb=gv('g_tb');
+  const useKey=document.getElementById('g_usekey').checked;
+  const tk=(gv('g_tk')||tb);               // independent key thickness
+  const xkShift=gv('g_xk')||0;             // key shift from e=0
+  const shape=currentStemShape();          // 'stepped'|'tapered'
+  const layers=currentWallLayers();        // 1|2
+  const beta=gv('s_beta');
+  const gammas=gv('s_gammas')*KGM3_TO_KNM3;
+  const ws_kg=gv('s_ws');
+  const ws=ws_kg*KGM2_TO_KPA;
+  const lineLoad_kg=gv('s_lineload');
+  const lineEcc=gv('s_lineload_ecc');
+  const kaLevel=gv('s_ka'), phi=gv('s_phi');
+  const df=gv('s_df');
+  const coverW=(gv('m_cover_wall')||30)/1000;
+  const coverF=(gv('m_cover_foot')||50)/1000;
+  const foundType=document.querySelector('input[name="foundType"]:checked')?.value||'spread';
+  const coverFbot=(foundType==='pile'?75:gv('m_cover_foot'))/1000;
+  const scaleOpt=Number(document.getElementById('g_scale').value)||0; // 0=fit
+  const betaRad=beta*Math.PI/180;
+
+  let ka=kaLevel;
+  if(beta>0){ const cb=Math.cos(betaRad); const root=Math.sqrt(Math.max(0,cb*cb-Math.cos(phi*Math.PI/180)**2)); ka=cb*(cb-root)/(cb+root); }
+
+  const Hstem=HT+HB;
+  const B=LT+tb+LH;
+  const H=Hstem+hf;
+  const slopeRise=beta>0? LH*Math.tan(betaRad):0;
+  const keyD=useKey?hk:0;
+  // Resolve key centre position (default under resultant => e=0, then shifted)
+  let keyXc = LT+tb/2;
+  if(useKey){ try{ const _in=getInputs(); const _ld=analyzeLoads(_in); keyXc=_ld.keyXc; }catch(e){ keyXc=LT+tb/2; } }
+
+  // World extents (metres). x:0..B ; y: -keyD .. (H+slopeRise)
+  const worldW=B;
+  const worldH=H+slopeRise+keyD;
+
+  // ----- scale: px per metre -----
+  // For true scale 1:S at 96dpi: 1 m = 1000mm; on screen 1mm≈3.7795px => 1m=3779.5px/S
+  // That is huge; for on-screen we instead map "1:S" to a sensible px/m so the whole
+  // figure is proportional & the ratio between figures is honoured. We use a base so
+  // that 1:50 ~ fits a typical wall nicely, and other scales are proportional.
+  const PXM_AT_50 = 150;                    // px per metre when 1:50 selected
+  let pxm;
+  if(scaleOpt>0){ pxm = PXM_AT_50 * (50/scaleOpt); }   // proportional true-scale
+  // margins
+  const mL=120, mR=250, mT=95, mB=95;
+  const frameW=900, frameH=620;
+  const availW=frameW-mL-mR, availH=frameH-mT-mB;
+  const fitpxm=Math.min(availW/Math.max(worldW,0.5), availH/Math.max(worldH,0.5));
+  if(scaleOpt===0){ pxm=fitpxm; }
+  // If chosen true-scale doesn't fit, allow the SVG to grow (scroll) rather than clip
+  const drawW=worldW*pxm, drawH=worldH*pxm;
+  const W=Math.max(frameW, mL+mR+drawW);
+  const Hc=Math.max(frameH, mT+mB+drawH);
+  const availH2=Hc-mT-mB;
+  const ox=mL + Math.max(0,(availW-drawW)/2);
+  const baseYscreen=mT + (availH2 - drawH) + drawH; // bottom-of-footing screen y (world y=0 sits here)... but key extends below
+  // Place so top of world (crest+slope) is near mT
+  const topYscreen=mT;
+  const X=v=> ox + v*pxm;
+  // world y measured upward from footing base (y=0). Crest at y=H. Key bottom at y=-keyD.
+  const worldTopY=H+slopeRise;
+  const Y=v=> topYscreen + (worldTopY - v)*pxm;
+
+  const yFootTop=hf, yStemBaseTop=hf+HB, yStemTop=hf+HB+HT; // crest
+  const backTopX = shape==='tapered'? LT+tt : LT+tt; // back face top x
+  const backBotX = LT+tb;                            // back face bottom x (at stem base)
+
+  // ---- Wall polygon ----
+  let wallPts;
+  if(shape==='tapered'){
+    // front face vertical at x=LT ; back face straight from (LT+tt, crest) to (LT+tb, footTop)
+    wallPts=[
+      [LT, yStemTop],[LT+tt, yStemTop],
+      [LT+tb, yFootTop],[LT, yFootTop]
+    ];
+  } else {
+    wallPts=[
+      [LT,yStemTop],[LT+tt,yStemTop],[LT+tt,yStemBaseTop],
+      [LT+tb,yStemBaseTop],[LT+tb,yFootTop],[LT,yFootTop]
+    ];
+  }
+  const wallPoly=wallPts.map(p=>`${X(p[0])},${Y(p[1])}`).join(' ');
+  const footPoly=[[0,0],[B,0],[B,yFootTop],[0,yFootTop]].map(p=>`${X(p[0])},${Y(p[1])}`).join(' ');
+  const kxL=keyXc-tk/2, kxR=keyXc+tk/2;
+  const keyPoly=useKey? `<polygon points="${X(kxL)},${Y(0)} ${X(kxR)},${Y(0)} ${X(kxR)},${Y(-hk)} ${X(kxL)},${Y(-hk)}" fill="none" stroke="#1b2a41" stroke-width="1.4"/>`:'';
+
+  // ---- Backfill soil (behind wall) ----
+  const backSurfTopY = yStemTop;                 // at back face top
+  const backSurfEndY = yStemTop+slopeRise;       // at heel back (x=B)
+  const stemBackTopX = shape==='tapered'? LT+tt : LT+tt;
+  let soilPts;
+  if(shape==='tapered'){
+    soilPts=[[LT+tt,yStemTop],[B,backSurfEndY],[B,yFootTop],[LT+tb,yFootTop]];
+  } else {
+    soilPts=[[LT+tt,yStemTop],[B,backSurfEndY],[B,yFootTop],[LT+tb,yFootTop],[LT+tb,yStemBaseTop],[LT+tt,yStemBaseTop]];
+  }
+  const soilPoly=soilPts.map(p=>`${X(p[0])},${Y(p[1])}`).join(' ');
+  const toeSoil = hp>0? `<polygon points="${X(0)},${Y(yFootTop)} ${X(LT)},${Y(yFootTop)} ${X(LT)},${Y(yFootTop+hp)} ${X(0)},${Y(yFootTop+hp)}" fill="url(#soilhatch)" stroke="#8a7a4a" stroke-width="0.6"/>`:'';
+  // front soil for passive (from ground surface Df above footing top, down to footing base)
+  const frontSurfY = yFootTop + df;
+  const frontSoil = df>0? `<polygon points="${X(0)},${Y(yFootTop)} ${X(LT)},${Y(yFootTop)} ${X(LT)},${Y(frontSurfY)} ${X(0)},${Y(frontSurfY)}" fill="url(#soilhatch)" stroke="#8a7a4a" stroke-width="0.5" opacity="0.85"/>`:'';
+
+  // ---- Active pressure triangle (right of heel) ----
+  const paBase=ka*gammas*(H+slopeRise);
+  const psBase=ka*ws;
+  const prMaxPx=68;
+  const paScale=paBase>0? prMaxPx/paBase : 0;
+  const pxRight=X(B)+16;
+  const yTopP=backSurfEndY, yBotP=0;
+  const paTri=`<polygon points="${pxRight},${Y(yTopP)} ${pxRight},${Y(yBotP)} ${pxRight+paBase*paScale},${Y(yBotP)}" fill="none" stroke="#b3261e" stroke-width="1.3"/>`;
+  const psRect=ws>0? `<polygon points="${pxRight},${Y(yTopP)} ${pxRight},${Y(yBotP)} ${pxRight+psBase*paScale},${Y(yBotP)} ${pxRight+psBase*paScale},${Y(yTopP)}" fill="none" stroke="#256396" stroke-width="1" stroke-dasharray="3 2"/>`:'';
+  let paArrows='';
+  for(let i=1;i<=4;i++){ const yy=yTopP-(yTopP-yBotP)*(i/5); const frac=(yTopP-yy)/(yTopP-yBotP); const wpx=paBase*paScale*frac;
+    paArrows+=`<line x1="${pxRight+wpx}" y1="${Y(yy)}" x2="${pxRight}" y2="${Y(yy)}" stroke="#b3261e" stroke-width="0.9" marker-end="url(#arrowRedS)"/>`; }
+
+  // ---- Passive pressure triangle (left/front of wall) ----
+  // apex (0) at front ground surface (y=yFootTop+df), base (max) at bottom of footing (y=0)
+  // or bottom of key (y=-keyD) if key present. Drawn to the LEFT of the toe.
+  let passiveSvg='';
+  {
+    const kp=gv('s_kp'); const pf=gv('s_passivefactor');
+    const passBottomY = useKey? -keyD : 0;
+    const passTopY = frontSurfY;                  // ground surface in front
+    const Dpass = passTopY - passBottomY;         // metres
+    const ppBase = kp*gammas*Dpass*pf;            // kPa at bottom
+    const ppScale = paScale;                      // same scale as active
+    const pxLeft = X(0)-16;
+    passiveSvg=`
+      <polygon points="${pxLeft},${Y(passTopY)} ${pxLeft},${Y(passBottomY)} ${pxLeft-ppBase*ppScale},${Y(passBottomY)}" fill="none" stroke="#2e7d32" stroke-width="1.3"/>
+      <text x="${pxLeft-ppBase*ppScale-4}" y="${Y(passBottomY)+4}" font-size="9" fill="#2e7d32" text-anchor="end">pp=${ppBase.toFixed(1)}</text>
+      <text x="${pxLeft-6}" y="${Y(passTopY)-3}" font-size="9" fill="#2e7d32" text-anchor="end">Passive</text>`;
+    // a few arrows pointing right (into wall)
+    for(let i=1;i<=3;i++){ const yy=passTopY-(passTopY-passBottomY)*(i/4); const frac=(passTopY-yy)/(passTopY-passBottomY); const wpx=ppBase*ppScale*frac;
+      passiveSvg+=`<line x1="${pxLeft-wpx}" y1="${Y(yy)}" x2="${pxLeft}" y2="${Y(yy)}" stroke="#2e7d32" stroke-width="0.9" marker-end="url(#arrowGrnRight)"/>`; }
+  }
+
+  // ---- Bearing / pile reactions ----
+  let bearingSvg='';
+  try{
+    const inp=getInputs(); const loads=analyzeLoads(inp);
+    if(inp.foundType==='spread'){
+      // Linear (Navier) pressure over the full base — DISPLAY the real values,
+      // including NEGATIVE (tension/uplift) on whichever edge lifts off.
+      const qT=loads.quToe, qH=loads.quHeel;              // kPa (may be negative)
+      const qAbsMax=Math.max(Math.abs(qT),Math.abs(qH),1);
+      const s=46/qAbsMax;                                  // px per kPa
+      const y0=Y(0);                                       // base line (footing soffit)
+      // pressure ordinate: +compression drawn BELOW base (down), -tension ABOVE (up)
+      const dT=qT*s, dH=qH*s;                              // signed px offset (down = +)
+      const naFrac = (qT*qH<0)? qT/(qT-qH) : null;         // 0..1 from toe where q=0
+      const naXpx = naFrac!==null? X(0)+(X(B)-X(0))*naFrac : null;
+      // trapezoid/triangle outline through (toe, dT) and (heel, dH), crossing base at N.A.
+      bearingSvg=`<line x1="${X(0)}" y1="${y0}" x2="${X(B)}" y2="${y0}" stroke="#555" stroke-width="0.8"/>`;
+      bearingSvg+=`<polygon points="${X(0)},${y0} ${X(B)},${y0} ${X(B)},${y0+dH} ${X(0)},${y0+dT}" fill="none" stroke="#1e7d45" stroke-width="1.2"/>`;
+      // compression arrows (down side, green, pushing UP on footing => arrow toward base)
+      for(let i=0;i<=5;i++){ const xx=i/5; const dv=dT+(dH-dT)*xx;
+        if(dv>0.5){ bearingSvg+=`<line x1="${X(B*xx)}" y1="${y0+dv}" x2="${X(B*xx)}" y2="${y0+3}" stroke="#1e7d45" stroke-width="0.8" marker-end="url(#arrowGrnUp)"/>`; }
+        else if(dv<-0.5){ bearingSvg+=`<line x1="${X(B*xx)}" y1="${y0+dv}" x2="${X(B*xx)}" y2="${y0-3}" stroke="#b3261e" stroke-width="0.8" marker-end="url(#arrowRedS)"/>`; }
+      }
+      // N.A. vertical line dropped below the footing
+      if(naXpx!==null){
+        bearingSvg+=`<line x1="${naXpx}" y1="${y0-30}" x2="${naXpx}" y2="${y0+56}" stroke="#b3261e" stroke-width="1" stroke-dasharray="5 3"/>`;
+        bearingSvg+=`<text x="${naXpx+3}" y="${y0+66}" font-size="8.5" fill="#b3261e">N.A. (q=0)</text>`;
+      }
+      // edge value labels (show sign; negative = tension in red)
+      const lblT=(qT*KPA_TO_TM2).toFixed(1), lblH=(qH*KPA_TO_TM2).toFixed(1);
+      bearingSvg+=`<text x="${X(0)}" y="${y0+dT+(dT>=0?12:-6)}" font-size="9" fill="${qT<0?'#b3261e':'#1e7d45'}" text-anchor="middle">q_toe=${lblT}</text>`;
+      bearingSvg+=`<text x="${X(B)}" y="${y0+dH+(dH>=0?12:-6)}" font-size="9" fill="${qH<0?'#b3261e':'#1e7d45'}" text-anchor="middle">q_heel=${lblH} t/m²</text>`;
+      if(loads.upliftU){
+        bearingSvg+=`<text x="${(X(0)+X(B))/2}" y="${y0+60}" font-size="9" fill="#b3261e" text-anchor="middle" font-weight="700">⚠ Uplift: ฐานยกตัวด้าน ${qH<0?'Heel':'Toe'} (แรงดึง)</text>`;
+      }
+    } else {
+      const pg=analyzePileGroup(inp,loads);
+      const pileLen=Math.min(80, drawH*0.5);
+      const embed=0.075; // 75mm embedment shown
+      pg.xPositions.forEach((x,i)=>{
+        const R=pg.reactions[i]; const pxp=X(x); const pileW=Math.max(6, inp.pileDia*pxm);
+        bearingSvg+=`<rect x="${pxp-pileW/2}" y="${Y(0)}" width="${pileW}" height="${pileLen}" fill="none" stroke="#1b2a41" stroke-width="1.1"/>`;
+        bearingSvg+=`<rect x="${pxp-pileW/2}" y="${Y(embed)}" width="${pileW}" height="${embed*pxm}" fill="none" stroke="#1b2a41" stroke-width="0.6" stroke-dasharray="2 2"/>`;
+        const up=R>=0; const alen=34*Math.abs(R)/Math.max(...pg.reactions.map(r=>Math.abs(r)),1)+8;
+        bearingSvg+=`<line x1="${pxp}" y1="${Y(0)+pileLen}" x2="${pxp}" y2="${Y(0)+pileLen-alen}" stroke="${up?'#1e7d45':'#b3261e'}" stroke-width="2" marker-end="url(#${up?'arrowGrnUp':'arrowRedS'})"/>`;
+        bearingSvg+=`<text x="${pxp}" y="${Y(0)+pileLen+14}" font-size="9.5" fill="${up?'#1e7d45':'#b3261e'}" text-anchor="middle">R${i+1}=${(R*KN_TO_TON).toFixed(1)} t${R<0?' (ถอน)':''}</text>`;
+      });
+    }
+  }catch(e){}
+
+  // ---- Surcharge arrows (POINT DOWN = gravity load) on backfill surface ----
+  // Tail sits on the (upper) reference line just above the ground surface; arrow-
+  // head points DOWN onto the soil surface. marker-end at the LOWER end => down.
+  let surchargeSvg='';
+  if(ws_kg>0){
+    let arrows='';
+    for(let i=0;i<=6;i++){ const xx=stemBackTopX+(B-stemBackTopX)*(i/6); const yy=backSurfTopY+(backSurfEndY-backSurfTopY)*(i/6);
+      // start higher up (Y(yy)-24), end at soil surface (Y(yy)-3) with head pointing down
+      arrows+=`<line x1="${X(xx)}" y1="${Y(yy)-24}" x2="${X(xx)}" y2="${Y(yy)-3}" stroke="#256396" stroke-width="1.4" marker-end="url(#arrowBluDown)"/>`; }
+    surchargeSvg=`<line x1="${X(stemBackTopX)}" y1="${Y(backSurfTopY)-24}" x2="${X(B)}" y2="${Y(backSurfEndY)-24}" stroke="#256396" stroke-width="1.4"/>${arrows}
+      <text x="${X((stemBackTopX+B)/2)}" y="${Y((backSurfTopY+backSurfEndY)/2)-30}" font-size="10.5" fill="#256396" text-anchor="middle" font-weight="600">ws = ${ws_kg} kg/m²</text>`;
+  }
+
+  // ---- Crest line load ----
+  let lineLoadSvg='';
+  if(lineLoad_kg>0){ const xL=LT+tt/2+lineEcc;
+    lineLoadSvg=`<line x1="${X(xL)}" y1="${Y(yStemTop)-42}" x2="${X(xL)}" y2="${Y(yStemTop)-4}" stroke="#b3261e" stroke-width="2.5" marker-end="url(#arrowRedB)"/>
+      <text x="${X(xL)}" y="${Y(yStemTop)-48}" font-size="10.5" fill="#b3261e" text-anchor="middle" font-weight="700">P = ${lineLoad_kg} kg/m</text>`;
+  }
+
+  // ---- Ground surface line & slope angle ----
+  let slopeSvg;
+  if(beta>0){
+    slopeSvg=`<line x1="${X(stemBackTopX)}" y1="${Y(backSurfTopY)}" x2="${X(B)}" y2="${Y(backSurfEndY)}" stroke="#6a5a30" stroke-width="1.6"/>
+      <line x1="${X(B)}" y1="${Y(backSurfEndY)}" x2="${X(B)+36}" y2="${Y(backSurfEndY)}" stroke="#6a5a30" stroke-width="0.8" stroke-dasharray="4 3"/>
+      <text x="${X(B)+8}" y="${Y(backSurfEndY)-6}" font-size="10" fill="#6a5a30" font-weight="600">β=${beta}°</text>`;
+  } else {
+    slopeSvg=`<line x1="${X(stemBackTopX)}" y1="${Y(backSurfTopY)}" x2="${X(B)}" y2="${Y(backSurfEndY)}" stroke="#6a5a30" stroke-width="1.6"/>`;
+  }
+
+  // ---- REBAR ----
+  const rebar=drawRebar({
+    as1_db:document.getElementById('r_as1_db').value, as1_sp:Number(document.getElementById('r_as1_sp').value),
+    as2_db:document.getElementById('r_as2_db').value, as2_sp:Number(document.getElementById('r_as2_sp').value),
+    as3_db:document.getElementById('r_as3_db').value, as3_sp:Number(document.getElementById('r_as3_sp').value),
+    as4_db:document.getElementById('r_as4_db').value, as4_sp:Number(document.getElementById('r_as4_sp').value),
+    ast_db:document.getElementById('r_ast_db').value, ast_sp:Number(document.getElementById('r_ast_sp').value),
+    ask_db:document.getElementById('r_ask_db').value, ask_sp:Number(document.getElementById('r_ask_sp').value),
+  },{X,Y,pxm,LT,LH,HT,HB,hf,hk,tt,tb,tk,keyXc,useKey,B,yFootTop,yStemBaseTop,yStemTop,coverW,coverF,coverFbot,shape,layers,frameW:W});
+
+  // ---- Dimensions ----
+  const dim=drawDimensions({X,Y,pxm,LT,LH,HT,HB,hf,hk,tt,tb,useKey,B,H,yFootTop,yStemBaseTop,yStemTop,shape,foundType});
+
+  const scaleLabel = scaleOpt>0? `SCALE 1:${scaleOpt}` : 'SCALE : FIT';
+
+  const svg=`
+  <svg id="wallCrossSection" width="100%" viewBox="0 0 ${W} ${Hc}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" style="max-width:${W}px">
+    <defs>
+      <pattern id="soilhatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <rect width="7" height="7" fill="none"/>
+        <line x1="0" y1="0" x2="0" y2="7" stroke="#b8a874" stroke-width="0.7"/>
+      </pattern>
+      <marker id="arrowRedS" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#b3261e"/></marker>
+      <marker id="arrowRedB" markerWidth="9" markerHeight="9" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#b3261e"/></marker>
+      <marker id="arrowGrnUp" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#1e7d45"/></marker>
+      <marker id="arrowGrnRight" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2e7d32"/></marker>
+      <marker id="arrowBluDown" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#256396"/></marker>
+      <marker id="tick" markerWidth="6" markerHeight="10" refX="3" refY="5" orient="auto"><line x1="3" y1="0" x2="3" y2="10" stroke="#5c6773" stroke-width="1"/></marker>
+    </defs>
+    <rect class="svg-bg" x="0" y="0" width="${W}" height="${Hc}" fill="#ffffff"/>
+    <text x="14" y="22" font-size="12" font-weight="700" fill="#1b2a41">${scaleLabel}</text>
+
+    <polygon points="${soilPoly}" fill="url(#soilhatch)" stroke="#8a7a4a" stroke-width="0.6"/>
+    ${toeSoil}${frontSoil}
+    ${slopeSvg}
+    ${surchargeSvg}
+
+    ${psRect}${paTri}${paArrows}
+    <text x="${pxRight+paBase*paScale+3}" y="${Y(0)+4}" font-size="9.5" fill="#b3261e">pa=${paBase.toFixed(1)} kPa</text>
+    <text x="${pxRight}" y="${Y(yTopP)-3}" font-size="9" fill="#256396">Ka=${ka.toFixed(3)}</text>
+    ${passiveSvg}
+
+    ${keyPoly}
+    <polygon points="${footPoly}" fill="none" stroke="#1b2a41" stroke-width="1.6"/>
+    <polygon points="${wallPoly}" fill="none" stroke="#1b2a41" stroke-width="1.6"/>
+
+    ${bearingSvg}
+    ${lineLoadSvg}
+    ${rebar}
+    ${dim}
+
+    <text x="${X(LT/2)}" y="${Y(yFootTop/2)+3}" font-size="9" text-anchor="middle" fill="#1b2a41">Toe</text>
+    <text x="${X(LT+tb+LH/2)}" y="${Y(yFootTop/2)+3}" font-size="9" text-anchor="middle" fill="#1b2a41">Heel</text>
+  </svg>`;
+  document.getElementById('wallSvgHolder').innerHTML=svg;
+}
+
+/* ============================================================
+   REBAR DRAWING — true cover, 40db laps, U-bar key, 1/2 layers
+   Bars drawn as thin lines (no bar-thickness), leader-labelled.
+   ============================================================ */
+function drawRebar(r,g){
+  const {X,Y,pxm,LT,LH,HT,HB,hf,hk,tt,tb,tk,keyXc,useKey,B,yFootTop,yStemBaseTop,yStemTop,coverW,coverF,coverFbot,shape,layers,frameW}=g;
+  const col={main:'#0033aa', main2:'#0a58c2', foot:'#7a1fa2', horiz:'#0a7d55', key:'#c0392b'};
+  const lw=1.5;
+  let s='';
+  const leaders=[];
+  const tapered = shape==='tapered';
+
+  const dbMain = barDia(r.as2_db)/1000;    // m, base-stem main bar governs embedment
+  const dbTop  = barDia(r.as1_db)/1000;
+  const dbShr  = barDia(r.ast_db)/1000;
+  const lap40  = 40*dbTop;                  // HT lap into HB (40 db)
+  const embed52 = 52*dbMain;                // development into footing, measured from TOP of footing (หลังฐานราก)
+  const embed52top = 52*dbTop;
+
+  // back (soil, tension) face x at height y
+  function backXat(y){
+    if(tapered){
+      const f=(yStemTop - y)/(yStemTop - yFootTop);
+      return (LT+tt) + f*((LT+tb)-(LT+tt));
+    } else {
+      return y<=yStemBaseTop ? (LT+tb) : (LT+tt);
+    }
+  }
+  const frontXstem = LT;                    // toe-side vertical face
+
+  // ---- Development of vertical bars into footing = 52 db measured from TOP of
+  //      footing (หลังฐานราก). If 52db exceeds the available vertical depth
+  //      (hf - bottom cover), the bar runs to the footing soffit and the balance
+  //      is turned as a horizontal standard hook so the TOTAL developed length
+  //      (vertical leg + horizontal hook) equals 52 db. ----
+  function embedLeg(embedLen, dirSign){
+    // dirSign: +1 hook toward heel(+x), -1 hook toward toe(-x)
+    const availDepth = yFootTop - coverFbot;              // vertical space in footing
+    const vLeg = Math.min(embedLen, availDepth);
+    const legY = yFootTop - vLeg;                          // bottom of vertical leg
+    const hook = Math.max(0, embedLen - vLeg);             // remaining -> horizontal hook
+    return {legY, hook, vLeg, dirSign};
+  }
+  const embMain = embedLeg(embed52, -1);   // main bar hook toward toe (visible)
+  const embTop  = embedLeg(embed52top, -1);
+  const legBotY = embMain.legY;
+  const legBotYtop = embTop.legY;
+  const hookLen = Math.min(0.30, LT*0.6);  // display cap for schematic hooks
+
+  /* =========================================================
+     TENSION-FACE MAIN BARS (soil side)
+     ========================================================= */
+  if(tapered){
+    // ---- Tapered: single sloped main bar following the battered back face,
+    //      lower leg embedded 52db into footing, TOP end bent 45° so it is clearly
+    //      separated from the upper-wall bar. ----
+    const xTopFace = backXat(yStemTop) - coverW;
+    const xBaseFace = backXat(yFootTop) - coverW;
+    // 45° bent tail at the crest end (length ~ 10db), pointing away toward soil
+    const tail = Math.max(0.12, 10*dbTop);
+    const bendDX = tail*Math.SQRT1_2, bendDY = tail*Math.SQRT1_2;
+    // As2 (base main) : from footing embedment up the slope to ~ mid/upper, ending with 45° hook
+    const asBaseTopY = yStemTop - 0.15;               // stop just below crest
+    const xAt = y => (backXat(Math.max(y,yFootTop)) - coverW);
+    const p_bot = `${X(xBaseFace)},${Y(legBotY)}`;
+    const p_kneeTop = `${X(xAt(yFootTop))},${Y(yFootTop)}`;
+    const p_up = `${X(xAt(asBaseTopY))},${Y(asBaseTopY)}`;
+    // 45° hook at top (bend toward soil / down-right so it doesn't overlap As1)
+    const xhook = xAt(asBaseTopY)+bendDX, yhook = asBaseTopY - bendDY;
+    s+=`<polyline points="${p_bot} ${p_kneeTop} ${p_up} ${X(xhook)},${Y(yhook)}" fill="none" stroke="${col.main}" stroke-width="${lw}"/>`;
+    // footing hook (horizontal) at the embedded end
+    // footing embedment: vertical leg to soffit + horizontal standard hook (balance of 52db)
+    const hkDX = Math.max(embMain.hook, hookLen*0.4);
+    s+=`<line x1="${X(xBaseFace)}" y1="${Y(legBotY)}" x2="${X(xBaseFace-hkDX)}" y2="${Y(legBotY)}" stroke="${col.main}" stroke-width="${lw}"/>`;
+    // embedment call-out (vertical leg)
+    s+=`<line x1="${X(xBaseFace)+8}" y1="${Y(yFootTop)}" x2="${X(xBaseFace)+8}" y2="${Y(legBotY)}" stroke="${col.main}" stroke-width="0.7" stroke-dasharray="2 2"/>`;
+    s+=`<text x="${X(xBaseFace)+11}" y="${(Y(yFootTop)+Y(legBotY))/2}" font-size="8" fill="${col.main}" transform="rotate(-90 ${X(xBaseFace)+11},${(Y(yFootTop)+Y(legBotY))/2})" text-anchor="middle">ฝัง 52DB=${(embed52*1000).toFixed(0)}${embMain.hook>0?' (งอขอ)':''}</text>`;
+    leaders.push({x:X(xAt((yStemTop+yFootTop)/2)), y:Y((yStemTop+yFootTop)/2), text:`As2: DB${r.as2_db}@${r.as2_sp} (โคนผนัง ลาดตาม slope, ปลายบนงอ 45°, ฝัง 52DB${embMain.hook>0?'+งอขอ':''})`, color:col.main, side:'right'});
+
+    // As1 (upper wall main) : shorter bar near crest, parallel & offset from As2
+    const off=0.05;
+    const yb1=Math.max(yFootTop, (yStemTop - HT*0.9));
+    const xb1=xAt(yb1)-off, xt1=xAt(yStemTop-coverW)-off;
+    s+=`<line x1="${X(xb1)}" y1="${Y(yb1)}" x2="${X(xt1)}" y2="${Y(yStemTop-coverW)}" stroke="${col.main2}" stroke-width="${lw}"/>`;
+    leaders.push({x:X(xt1), y:Y(yStemTop*0.82+yFootTop*0.18), text:`As1: DB${r.as1_db}@${r.as1_sp} (ผนังบน main)`, color:col.main2, side:'right'});
+
+  } else {
+    // ---- Stepped ----
+    // As2 : lower-stem main bar, runs up the back face of HB; embedded 52db into footing
+    //       at the bottom, and its TOP end is bent (hook) at the very top of HB.
+    const xLow = backXat(yFootTop) - coverW;      // = LT+tb-coverW
+    const yTopHB = yStemBaseTop;                   // top of lower stem HB
+    const hookTop = Math.max(0.10, 12*dbMain);     // top hook length
+    const p1=`${X(xLow)},${Y(legBotY)}`;
+    const p2=`${X(xLow)},${Y(yTopHB)}`;
+    s+=`<polyline points="${p1} ${p2}" fill="none" stroke="${col.main}" stroke-width="${lw}"/>`;
+    // TOP hook of As2 — bent back INTO the wall (toward toe / -x) so the hook
+    // engages the wall concrete instead of projecting out the back face (กลับทิศ).
+    s+=`<line x1="${X(xLow)}" y1="${Y(yTopHB)}" x2="${X(xLow-hookTop)}" y2="${Y(yTopHB)}" stroke="${col.main}" stroke-width="${lw}"/>`;
+    s+=`<line x1="${X(xLow-hookTop)}" y1="${Y(yTopHB)}" x2="${X(xLow-hookTop)}" y2="${Y(yTopHB-hookTop*0.6)}" stroke="${col.main}" stroke-width="${lw}"/>`;
+    // footing embedment: vertical leg to soffit + horizontal standard hook (balance of 52db)
+    const hkDX2 = Math.max(embMain.hook, hookLen*0.4);
+    s+=`<line x1="${X(xLow)}" y1="${Y(legBotY)}" x2="${X(xLow-hkDX2)}" y2="${Y(legBotY)}" stroke="${col.main}" stroke-width="${lw}"/>`;
+    s+=`<line x1="${X(xLow)-8}" y1="${Y(yFootTop)}" x2="${X(xLow)-8}" y2="${Y(legBotY)}" stroke="${col.main}" stroke-width="0.7" stroke-dasharray="2 2"/>`;
+    s+=`<text x="${X(xLow)-11}" y="${(Y(yFootTop)+Y(legBotY))/2}" font-size="8" fill="${col.main}" transform="rotate(-90 ${X(xLow)-11},${(Y(yFootTop)+Y(legBotY))/2})" text-anchor="middle">ฝัง 52DB=${(embed52*1000).toFixed(0)}${embMain.hook>0?' (งอขอ)':''}</text>`;
+    leaders.push({x:X(xLow), y:Y((yTopHB+yFootTop)/2), text:`As2: DB${r.as2_db}@${r.as2_sp} (โคนผนัง HB, งอปลายบนกลับเข้าผนัง + ฝัง 52DB${embMain.hook>0?'+งอขอ':''})`, color:col.main, side:'right'});
+
+    // As1 : upper-stem main bar — drawn as a REAL bar offset inside the wall by the
+    // true cover, clearly separated from the wall back-face outline (ไม่ทับเส้นขอบผนัง).
+    const xUp = backXat(yStemTop) - coverW;        // = LT+tt-coverW (already inset by cover)
+    const yLapBot = Math.max(yFootTop, yStemBaseTop - lap40);
+    const yUpTop = yStemTop - coverW;
+    // main vertical run in HT (real bar line)
+    s+=`<line x1="${X(xUp)}" y1="${Y(yLapBot)}" x2="${X(xUp)}" y2="${Y(yUpTop)}" stroke="${col.main2}" stroke-width="${lw}"/>`;
+    // top hook of As1 bent back into wall as well
+    const hookTop1=Math.max(0.08,10*dbTop);
+    s+=`<line x1="${X(xUp)}" y1="${Y(yUpTop)}" x2="${X(xUp-hookTop1)}" y2="${Y(yUpTop)}" stroke="${col.main2}" stroke-width="${lw}"/>`;
+    // 40DB lap dimension marker
+    s+=`<line x1="${X(xUp)+6}" y1="${Y(yStemBaseTop)}" x2="${X(xUp)+6}" y2="${Y(yLapBot)}" stroke="${col.main2}" stroke-width="0.7" stroke-dasharray="2 2"/>`;
+    s+=`<text x="${X(xUp)+9}" y="${(Y(yStemBaseTop)+Y(yLapBot))/2}" font-size="8" fill="${col.main2}" transform="rotate(-90 ${X(xUp)+9},${(Y(yStemBaseTop)+Y(yLapBot))/2})" text-anchor="middle">ต่อทาบ 40DB=${(lap40*1000).toFixed(0)}</text>`;
+    leaders.push({x:X(xUp), y:Y(yStemTop*0.8+yStemBaseTop*0.2), text:`As1: DB${r.as1_db}@${r.as1_sp} (ผนังบน HT, ต่อทาบ 40DB ลง HB)`, color:col.main2, side:'right'});
+  }
+
+  /* =========================================================
+     OUTER (non-tension) SHRINKAGE FACE — only when 2 layers.
+     Offset INSIDE the vertical main bars; bottom embedded 52db into footing.
+     ========================================================= */
+  if(Number(layers)===2){
+    const xo = frontXstem + coverW;            // toe-side face inner position
+    const yb = legBotYtop;                     // embedded into footing 52db
+    const yt = yStemTop - coverW;
+    s+=`<line x1="${X(xo)}" y1="${Y(yb)}" x2="${X(xo)}" y2="${Y(yt)}" stroke="${col.horiz}" stroke-width="${lw}" stroke-dasharray="6 3"/>`;
+    // footing hook (balance of 52db, turned toward heel/+x)
+    const hko=Math.max(embTop.hook, hookLen*0.35);
+    s+=`<line x1="${X(xo)}" y1="${Y(yb)}" x2="${X(xo+hko)}" y2="${Y(yb)}" stroke="${col.horiz}" stroke-width="${lw}"/>`;
+    leaders.push({x:X(xo), y:Y((yb+yt)/2), text:`เหล็กชั้นนอก (ไม่รับแรงดัด): DB${r.ast_db}@${r.ast_sp} กันร้าว — ฝัง 52DB${embTop.hook>0?'+งอขอ':''}`, color:col.horiz, side:'left'});
+  }
+
+  /* =========================================================
+     FOOTING FLEXURAL STEEL — full width across footing less cover
+     ========================================================= */
+  const y3=yFootTop-coverF;
+  s+=`<line x1="${X(coverF)}" y1="${Y(y3)}" x2="${X(B-coverF)}" y2="${Y(y3)}" stroke="${col.foot}" stroke-width="${lw}"/>`;
+  // end hooks turned down at both ends
+  s+=`<line x1="${X(coverF)}" y1="${Y(y3)}" x2="${X(coverF)}" y2="${Y(y3-0.12)}" stroke="${col.foot}" stroke-width="${lw}"/>`;
+  s+=`<line x1="${X(B-coverF)}" y1="${Y(y3)}" x2="${X(B-coverF)}" y2="${Y(y3-0.12)}" stroke="${col.foot}" stroke-width="${lw}"/>`;
+  leaders.push({x:X(LT+tb+LH*0.6), y:Y(y3), text:`As3: DB${r.as3_db}@${r.as3_sp} (ฐานราก บน, เต็มฐาน)`, color:col.foot, side:'right'});
+
+  const y4=coverFbot;
+  s+=`<line x1="${X(coverF)}" y1="${Y(y4)}" x2="${X(B-coverF)}" y2="${Y(y4)}" stroke="${col.foot}" stroke-width="${lw}"/>`;
+  // end hooks turned up at both ends
+  s+=`<line x1="${X(coverF)}" y1="${Y(y4)}" x2="${X(coverF)}" y2="${Y(y4+0.12)}" stroke="${col.foot}" stroke-width="${lw}"/>`;
+  s+=`<line x1="${X(B-coverF)}" y1="${Y(y4)}" x2="${X(B-coverF)}" y2="${Y(y4+0.12)}" stroke="${col.foot}" stroke-width="${lw}"/>`;
+  leaders.push({x:X(LT*0.5), y:Y(y4), text:`As4: DB${r.as4_db}@${r.as4_sp} (ฐานราก ล่าง เต็มฐาน, cover ${(coverFbot*1000).toFixed(0)}mm)`, color:col.foot, side:'left'});
+
+  /* =========================================================
+     SHEAR KEY U-BAR (upturned U ∪, 2 layers) at resolved key position
+     ========================================================= */
+  if(useKey){
+    const kxc = (typeof keyXc==='number' && isFinite(keyXc))? keyXc : (LT+tb/2);
+    const kw = (tk||tb);
+    const kx1=kxc-kw/2+coverF, kx2=kxc+kw/2-coverF, kyTop=coverF, kyBot=-(hk)+coverF;
+    const uPts=`${X(kx1)},${Y(kyTop)} ${X(kx1)},${Y(kyBot)} ${X(kx2)},${Y(kyBot)} ${X(kx2)},${Y(kyTop)}`;
+    s+=`<polyline points="${uPts}" fill="none" stroke="${col.key}" stroke-width="${lw}"/>`;
+    const ins=0.04;
+    const uPts2=`${X(kx1+ins)},${Y(kyTop)} ${X(kx1+ins)},${Y(kyBot+ins)} ${X(kx2-ins)},${Y(kyBot+ins)} ${X(kx2-ins)},${Y(kyTop)}`;
+    s+=`<polyline points="${uPts2}" fill="none" stroke="${col.key}" stroke-width="${lw}" stroke-dasharray="4 2"/>`;
+    leaders.push({x:X(kxc), y:Y(kyBot), text:`As,k: DB${r.ask_db}@${r.ask_sp} (Shear Key U หงาย 2 ชั้น, tk=${(kw).toFixed(2)}m)`, color:col.key, side:'left'});
+  }
+
+  /* =========================================================
+     LONGITUDINAL (perpendicular) BARS — shrinkage/temp.
+     Offset INSIDE the vertical main bars so dots don't sit on the stirrup line.
+     ========================================================= */
+  const dotR=1.6;
+  let dots='';
+  const insDot=0.05; // offset inward from the vertical bars
+  const nS=Math.max(3,Math.min(9,Math.round((yStemTop-yFootTop)/(r.ast_sp/1000))));
+  for(let i=0;i<=nS;i++){ const yy=yFootTop+(yStemTop-yFootTop)*(i/nS); if(yy>yStemTop-coverW)continue;
+    // tension (soil) face — offset inward (toward toe) by insDot
+    dots+=`<circle cx="${X(backXat(yy)-coverW-insDot)}" cy="${Y(yy)}" r="${dotR}" fill="${col.horiz}"/>`;
+    if(Number(layers)===2) dots+=`<circle cx="${X(frontXstem+coverW+insDot)}" cy="${Y(yy)}" r="${dotR}" fill="${col.horiz}"/>`;
+  }
+  const nF=Math.max(4,Math.min(12,Math.round(B/(r.ast_sp/1000))));
+  for(let i=0;i<=nF;i++){ const xx=B*(i/nF);
+    dots+=`<circle cx="${X(xx)}" cy="${Y(yFootTop-coverF-0.05)}" r="${dotR}" fill="${col.horiz}" opacity="0.85"/>`;
+    dots+=`<circle cx="${X(xx)}" cy="${Y(coverFbot+0.05)}" r="${dotR}" fill="${col.horiz}" opacity="0.85"/>`;
+  }
+  s+=dots;
+  leaders.push({x:X(backXat((yStemTop+yFootTop)/2)-coverW-insDot), y:Y((yStemTop+yFootTop)/2), text:`As,t (เหล็กทางยาว/กันร้าว): DB${r.ast_db}@${r.ast_sp} (offset ในเหล็กยืน)`, color:col.horiz, side:'left'});
+
+  /* =========================================================
+     LEADER LINES & LABEL COLUMNS
+     ========================================================= */
+  const rightX=frameW-238, leftX=14;
+  let ri=0, li=0; const dy=25, startR=140, startL=430;
+  leaders.forEach(l=>{
+    if(l.side==='right'){ const ty=startR+ri*dy; ri++;
+      s+=`<polyline points="${l.x},${l.y} ${l.x+16},${l.y} ${rightX-6},${ty}" fill="none" stroke="${l.color}" stroke-width="0.8"/>`;
+      s+=`<circle cx="${l.x}" cy="${l.y}" r="2.2" fill="${l.color}"/>`;
+      s+=`<rect x="${rightX-4}" y="${ty-11}" width="6" height="6" fill="${l.color}"/>`;
+      s+=`<text x="${rightX+6}" y="${ty-5}" font-size="10" fill="#1c2430">${esc(l.text)}</text>`;
+    } else { const ty=startL+li*dy; li++;
+      s+=`<polyline points="${l.x},${l.y} ${l.x-14},${l.y} ${leftX+150},${ty}" fill="none" stroke="${l.color}" stroke-width="0.8"/>`;
+      s+=`<circle cx="${l.x}" cy="${l.y}" r="2.2" fill="${l.color}"/>`;
+      s+=`<rect x="${leftX}" y="${ty-11}" width="6" height="6" fill="${l.color}"/>`;
+      s+=`<text x="${leftX+10}" y="${ty-5}" font-size="10" fill="#1c2430">${esc(l.text)}</text>`;
+    }
+  });
+  return s;
+}
+
+/* ============================================================
+   DIMENSIONS — B, LT, LH, H, thicknesses tt/tb/hf/hk
+   ============================================================ */
+function drawDimensions(g){
+  const {X,Y,pxm,LT,LH,HT,HB,hf,hk,tt,tb,useKey,B,H,yFootTop,yStemBaseTop,yStemTop,shape,foundType}=g;
+  const c='#5c6773'; let s='';
+  const keyD=useKey?hk:0;
+  // bottom horizontal dims
+  const dimY=Y(-keyD)+(foundType==='pile'?100:44);
+  s+=`<line x1="${X(0)}" y1="${dimY}" x2="${X(B)}" y2="${dimY}" stroke="${c}" stroke-width="0.8" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <text x="${X(B/2)}" y="${dimY+13}" font-size="10" fill="${c}" text-anchor="middle">B = ${B.toFixed(2)} m</text>
+     <line x1="${X(0)}" y1="${dimY-14}" x2="${X(LT)}" y2="${dimY-14}" stroke="${c}" stroke-width="0.8" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <text x="${X(LT/2)}" y="${dimY-17}" font-size="9" fill="${c}" text-anchor="middle">LT=${LT}</text>
+     <line x1="${X(LT)}" y1="${dimY-14}" x2="${X(LT+tb)}" y2="${dimY-14}" stroke="${c}" stroke-width="0.8" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <text x="${X(LT+tb/2)}" y="${dimY-17}" font-size="9" fill="${c}" text-anchor="middle">tb=${tb}</text>
+     <line x1="${X(LT+tb)}" y1="${dimY-14}" x2="${X(B)}" y2="${dimY-14}" stroke="${c}" stroke-width="0.8" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <text x="${X(LT+tb+LH/2)}" y="${dimY-17}" font-size="9" fill="${c}" text-anchor="middle">LH=${LH}</text>`;
+  // vertical H dim on left
+  const vx=Math.max(30, X(0)-46);
+  s+=`<line x1="${vx}" y1="${Y(yStemTop)}" x2="${vx}" y2="${Y(0)}" stroke="${c}" stroke-width="0.8" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <line x1="${vx}" y1="${Y(yStemTop)}" x2="${X(LT)}" y2="${Y(yStemTop)}" stroke="#c3cbd8" stroke-width="0.5" stroke-dasharray="3 3"/>
+     <line x1="${vx}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(0)}" stroke="#c3cbd8" stroke-width="0.5" stroke-dasharray="3 3"/>
+     <text x="${vx-6}" y="${(Y(yStemTop)+Y(0))/2}" font-size="10" fill="${c}" transform="rotate(-90 ${vx-6},${(Y(yStemTop)+Y(0))/2})" text-anchor="middle">H = ${H.toFixed(2)} m</text>`;
+  // stem heights on far left (HT, HB) for stepped
+  const vx2=vx-24;
+  if(shape!=='tapered'){
+    s+=`<line x1="${vx2}" y1="${Y(yStemTop)}" x2="${vx2}" y2="${Y(yStemBaseTop)}" stroke="${c}" stroke-width="0.7" marker-start="url(#tick)" marker-end="url(#tick)"/>
+       <text x="${vx2-5}" y="${(Y(yStemTop)+Y(yStemBaseTop))/2}" font-size="8.5" fill="${c}" transform="rotate(-90 ${vx2-5},${(Y(yStemTop)+Y(yStemBaseTop))/2})" text-anchor="middle">HT=${HT}</text>
+       <line x1="${vx2}" y1="${Y(yStemBaseTop)}" x2="${vx2}" y2="${Y(yFootTop)}" stroke="${c}" stroke-width="0.7" marker-start="url(#tick)" marker-end="url(#tick)"/>
+       <text x="${vx2-5}" y="${(Y(yStemBaseTop)+Y(yFootTop))/2}" font-size="8.5" fill="${c}" transform="rotate(-90 ${vx2-5},${(Y(yStemBaseTop)+Y(yFootTop))/2})" text-anchor="middle">HB=${HB}</text>`;
+  } else {
+    s+=`<text x="${vx2-5}" y="${(Y(yStemTop)+Y(yFootTop))/2}" font-size="8.5" fill="${c}" transform="rotate(-90 ${vx2-5},${(Y(yStemTop)+Y(yFootTop))/2})" text-anchor="middle">Hstem=${(HT+HB).toFixed(2)}</text>`;
+  }
+  // top thickness tt at crest
+  s+=`<line x1="${X(LT)}" y1="${Y(yStemTop)-10}" x2="${X(LT+tt)}" y2="${Y(yStemTop)-10}" stroke="${c}" stroke-width="0.7" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <text x="${X(LT+tt/2)}" y="${Y(yStemTop)-13}" font-size="8.5" fill="${c}" text-anchor="middle">tt=${tt}</text>`;
+  // footing thickness hf on right side of footing
+  const hx=X(B)+ (foundType==='pile'? 6: 6);
+  s+=`<line x1="${hx}" y1="${Y(yFootTop)}" x2="${hx}" y2="${Y(0)}" stroke="${c}" stroke-width="0.7" marker-start="url(#tick)" marker-end="url(#tick)"/>
+     <text x="${hx+4}" y="${(Y(yFootTop)+Y(0))/2}" font-size="8.5" fill="${c}" transform="rotate(-90 ${hx+4},${(Y(yFootTop)+Y(0))/2})" text-anchor="middle">hf=${hf}</text>`;
+  if(useKey){
+    s+=`<line x1="${X(LT+tb)+6}" y1="${Y(0)}" x2="${X(LT+tb)+6}" y2="${Y(-hk)}" stroke="${c}" stroke-width="0.7" marker-start="url(#tick)" marker-end="url(#tick)"/>
+       <text x="${X(LT+tb)+10}" y="${(Y(0)+Y(-hk))/2}" font-size="8" fill="${c}" transform="rotate(-90 ${X(LT+tb)+10},${(Y(0)+Y(-hk))/2})" text-anchor="middle">hk=${hk}</text>`;
+  }
+  return s;
+}
+
+/* ============================================================
+   MASTER RUN
+   ============================================================ */
+function runDesign(){
+  const inp=getInputs();
+  drawWallSvg();
+  const loads=analyzeLoads(inp);
+  const stem=designStem(inp,loads);
+  let fr;
+  if(inp.foundType==='spread'){
+    fr={type:'spread', footing:designFootingSpread(inp,loads)};
+  } else {
+    const pg=analyzePileGroup(inp,loads);
+    fr={type:'pile', pileGroup:pg, footing:designFootingPile(inp,loads)};
+    // ---- Pile lateral shear resistance (optional) ----
+    if(inp.pileLateral){
+      const lat=analyzePileLateral(inp,loads);
+      // resistance per running metre = (n piles per transverse cell) / spacing × Hpile_allow
+      const nPer = pg.n;                          // piles per transverse row-set (per cell)
+      const perMetre = (nPer*lat.Hpile_allow)/inp.pileSpacing;   // kN/m run
+      lat.nPer=nPer; lat.perMetre=perMetre;
+      lat.Hdemand_per = loads.Fdrive;             // net driving per metre (Hb+Hs); passive already in Fresist
+      // rebuild sliding with pile contribution
+      const Fresist2 = loads.baseFriction + loads.Hp + perMetre;
+      loads.Hpile_total = perMetre;
+      loads.Fresist = Fresist2;
+      loads.FSslide = loads.Fdrive>0? Fresist2/loads.Fdrive : Infinity;
+      lat.demandPerPile = (loads.Fdrive*inp.pileSpacing)/nPer;   // kN per pile actually required
+      lat.okShear = lat.demandPerPile <= lat.Hpile_allow;
+      fr.pileLateral = lat;
+    }
+  }
+  renderResults(inp,loads,stem,fr);
+  showTab('tab-result');
+}
+
+/* ============================================================
+   RESULT RENDERING  (As shown in cm2/m; fc/fy shown in ksc)
+   ============================================================ */
+function badge(ok){ return ok?'<span class="badge pass">PASS</span>':'<span class="badge fail">FAIL</span>'; }
+function fmt(v,n=2){ return isFinite(v)? v.toFixed(n):'-'; }
+function cm2(mm2){ return isFinite(mm2)? (mm2/100).toFixed(2):'-'; } // mm2/m -> cm2/m
+// tonne-force output formatters (from SI internals)
+function tf(vkN,n=2){ return isFinite(vkN)? (vkN*KN_TO_TON).toFixed(n):'-'; }      // kN -> ton
+function tfm(vkNm,n=2){ return isFinite(vkNm)? (vkNm*KNM_TO_TM).toFixed(n):'-'; }   // kN/m -> t/m
+function tm2(vkPa,n=2){ return isFinite(vkPa)? (vkPa*KPA_TO_TM2).toFixed(n):'-'; }  // kPa -> t/m2
+function tmm(vkNmm,n=2){ return isFinite(vkNmm)? (vkNmm*KNMM_TO_TMM).toFixed(n):'-'; } // kN·m/m -> t·m/m
+
+
+/* ============================================================
+   RESULT RENDERING
+   ============================================================ */
+
+/* Governing equations block (adapts to level/sloped, passive, tapered; explains -e) */
+function equationsBlock(inp,loads){
+  const b=loads.beta||0, sloped=b>0;
+  const nf=(v,n=3)=>isFinite(v)?v.toFixed(n):'-';
+  const tanB=Math.tan(loads.betaRad);
+  let rows='';
+
+  rows+=`<div class="eq"><b>1) สปส.แรงดันดิน active (Ka):</b> ${sloped
+    ? `ดินลาดเอียง β=${b}° (Rankine): Ka = cosβ·<span class="frac"><span>cosβ − √(cos²β − cos²φ)</span><span>cosβ + √(cos²β − cos²φ)</span></span> = <b>${nf(loads.ka)}</b>`
+    : `ผิวดินราบ (Rankine): Ka = tan²(45° − φ/2) = <b>${nf(loads.ka)}</b>`}</div>`;
+
+  rows+=`<div class="eq"><b>2) ความสูงออกแบบ:</b> ${sloped
+    ? `H′ = H + LH·tanβ = ${nf(loads.H,2)} + ${nf(inp.LH,2)}·${nf(tanB,3)} = <b>${nf(loads.Hslope,2)} m</b>`
+    : `H = Hstem + hf = <b>${nf(loads.H,2)} m</b>`}</div>`;
+
+  rows+=`<div class="eq"><b>3) แรงดันดิน active:</b> Pa = ½·Ka·γs·H′² = ½·${nf(loads.ka)}·${nf(inp.gammas,2)}·${nf(loads.Hslope,2)}² = <b>${nf(loads.Pa,2)} kN/m</b>
+    ${sloped? `<div class="eqnote">แยกองค์ประกอบ: แนวราบ Hb = Pa·cosβ = <b>${nf(loads.Hb,2)}</b> kN/m (ทำให้พลิก/ลื่น), แนวดิ่ง P<sub>av</sub> = Pa·sinβ = <b>${nf(loads.Pav,2)}</b> kN/m (ช่วยเสถียรภาพ กระทำที่หลัง heel)</div>`
+      :`<div class="eqnote">กระทำในแนวราบ (Hb = Pa) ที่ระยะ H′/3 จากฐาน</div>`}</div>`;
+
+  rows+=`<div class="eq"><b>4) แรงดันด้านข้างจาก surcharge:</b> Hs = Ka·ws·H′ = ${nf(loads.ka)}·${nf(inp.ws,2)}·${nf(loads.Hslope,2)} = <b>${nf(loads.Hs,2)} kN/m</b> (กระทำที่ H′/2)
+    <div class="eqnote">ws = ${inp.ws_kg} kg/m² = ${nf(inp.ws,2)} kPa</div></div>`;
+
+  rows+=`<div class="eq"><b>5) แรงต้าน passive (หน้ากำแพง):</b> ความลึกต้าน Dp = ${inp.usekey?'Df + hf + hk':'Df + hf'} = ${nf(loads.Dpass,2)} m
+    <div class="eqnote">Hp = ½·Kp·γs·Dp²·(factor) = ½·${nf(inp.kp,2)}·${nf(inp.gammas,2)}·${nf(loads.Dpass,2)}²·${nf(inp.passiveFactor,2)} = <b>${nf(loads.Hp,2)} kN/m</b> ${inp.usekey?'— shear key ยืดฐานสามเหลี่ยม passive ลงถึงปลาย key ช่วยต้าน sliding':''}</div></div>`;
+
+  if(loads.lineLoad>0)
+    rows+=`<div class="eq"><b>6) น้ำหนักบรรทุกเส้นบนสัน P:</b> ${inp.lineLoad_kg} kg/m = ${nf(loads.lineLoad,2)} kN/m ที่ x=${nf(loads.xLine,2)} m จาก toe (รวมในΣW และโมเมนต์ต้าน)</div>`;
+
+  rows+=`<div class="eq"><b>7) เสถียรภาพพลิกคว่ำ:</b> Mo = Hb·(H′/3) + Hs·(H′/2) = <b>${nf(loads.Mo,2)}</b> kN·m/m;
+    Mr(ต้าน) = ΣW·x̄ = <b>${nf(loads.Mr,2)}</b> kN·m/m
+    <div class="eqnote">FS<sub>OT</sub> = (Mr + Hp·yHp)/Mo = <b>${nf(loads.FSot,2)}</b> (ไม่รวม passive = ${nf(loads.FSot_noPassive,2)}) — เกณฑ์ ≥ ${nf(inp.fsot_min,2)}</div></div>`;
+
+  rows+=`<div class="eq"><b>8) เสถียรภาพลื่นไถล:</b> FS<sub>SL</sub> = (μ·ΣW + Hp)/(Hb + Hs) = (${nf(inp.mu,2)}·${nf(loads.sumW,2)} + ${nf(loads.Hp,2)})/(${nf(loads.Hb,2)} + ${nf(loads.Hs,2)}) = <b>${nf(loads.FSslide,2)}</b> — เกณฑ์ ≥ ${nf(inp.fssl_min,2)}</div>`;
+
+  // Eccentricity with explanation of negative value
+  const eSign = loads.e<0;
+  rows+=`<div class="eq"><b>9) ความเยื้องศูนย์:</b> e = B/2 − (Mr − Mo)/ΣW = ${nf(loads.B/2,3)} − (${nf(loads.Mr,2)} − ${nf(loads.Mo,2)})/${nf(loads.sumW,2)} = <b>${nf(loads.e,3)} m</b> &nbsp; (B/6 = ${nf(loads.B/6,3)} m)</div>`;
+  if(eSign){
+    rows+=`<div class="eq warnbox"><b>อธิบายค่า e ติดลบ:</b> เครื่องหมายลบหมายความว่าแรงลัพธ์ตกเยื้องไปทาง <b>heel</b> (ด้านหลัง) ของกึ่งกลางฐานราก
+      แทนที่จะเยื้องไปทาง toe. โดยนิยาม e วัดจากกึ่งกลางฐานราก โดย + = เยื้องไปทาง toe, − = เยื้องไปทาง heel.
+      กรณีนี้แรงดันใต้ฐานด้าน heel จะมากกว่าด้าน toe. ตราบใดที่ |e| ≤ B/6 (${nf(loads.B/6,3)} m) ฐานยังคงสัมผัสดินเต็มหน้าตัด (ไม่มีแรงดึง/ฐานแยก).
+      ${Math.abs(loads.e)<=loads.B/6? '<b>ในกรณีนี้ |e| ≤ B/6 → ฐานสัมผัสเต็มหน้า ปลอดภัย</b>':'<b>ในกรณีนี้ |e| &gt; B/6 → เกิดการแยกฐาน ควรปรับขนาดฐานราก</b>'}</div>`;
+  }
+
+  return `<div class="eqbox"><div class="eqhead">สมการหลักที่ใช้ในการวิเคราะห์ (Governing Equations)</div>${rows}</div>`;
+}
+
+function renderResults(inp,loads,stem,fr){
+  const spread=fr.type==='spread';
+  // Bearing check uses the ACTUAL peak contact pressure (qMaxEff): when the base
+  // partially separates (|e|>B/6) the load redistributes over the effective length,
+  // so the governing pressure is qMaxEff, not the linear toe value.  Full contact
+  // (no uplift) is ALSO required to consider the footing adequate.
+  const bearingOk = spread? (loads.contactOK && loads.qMaxEff<=inp.qa)
+                          : (fr.pileGroup.okCompression && fr.pileGroup.okUplift);
+  const fsotOk=loads.FSot>=inp.fsot_min, fsslOk=loads.FSslide>=inp.fssl_min;
+
+  const checks=[
+    ['FS พลิกคว่ำ (Overturning)', loads.FSot, inp.fsot_min, fsotOk, ''],
+    ['FS ลื่นไถล (Sliding)', loads.FSslide, inp.fssl_min, fsslOk, ''],
+    [spread?'แรงกดสูงสุดใต้ฐาน ≤ qa':'แรงเสาเข็ม ≤ Qsafe',
+       spread? loads.qMaxEff*KPA_TO_TM2 : fr.pileGroup.Rmax*KN_TO_TON,
+       spread? inp.qa*KPA_TO_TM2 : inp.qsafe*KN_TO_TON, bearingOk, spread?' t/m²':' ton'],
+    ['As ผนังบน (As,1)', stem.flex_top.As_req/100, stem.As1/100, stem.flex_top.ok, ' cm²/m'],
+    ['As โคนผนัง (As,2)', stem.flex_base.As_req/100, stem.As2/100, stem.flex_base.ok, ' cm²/m'],
+    ['As ฐานราก Heel (As,3)', fr.footing.flex_heel.As_req/100, fr.footing.As3/100, fr.footing.flex_heel.ok, ' cm²/m'],
+    ['As ฐานราก Toe (As,4)', fr.footing.flex_toe.As_req/100, fr.footing.As4/100, fr.footing.flex_toe.ok, ' cm²/m'],
+  ];
+  const allOk=checks.every(c=>c[3]) && stem.shear_top.ok && stem.shear_base.ok && fr.footing.shear_heel.ok && fr.footing.shear_toe.ok;
+
+  let html='';
+  html+=`<div class="card"><div class="result-header">
+      <h2 style="border:none;padding:0">สรุปผลการออกแบบ</h2>
+      <div class="overall ${allOk?'pass':'fail'}">${allOk?'✔ ผลการออกแบบ: ผ่านเกณฑ์ทั้งหมด (ADEQUATE)':'✘ ผลการออกแบบ: ไม่ผ่านเกณฑ์บางรายการ (INADEQUATE)'}</div>
+    </div>
+    <table><thead><tr><th>รายการตรวจสอบ</th><th>ค่าที่คำนวณ/ต้องการ</th><th>เกณฑ์/ที่จัดให้</th><th>ผล</th></tr></thead><tbody>`;
+  checks.forEach(c=>{ const u=c[4]||'';
+    html+=`<tr><td>${c[0]}</td><td class="num">${fmt(c[1],2)}${u}</td><td class="num">${fmt(c[2],2)}${u}</td><td>${badge(c[3])}</td></tr>`; });
+  html+=`</tbody></table></div>`;
+
+  // Stability
+  html+=`<div class="card"><h2>1. เสถียรภาพของกำแพง (Stability) — Service Loads</h2>
+    <table><tbody>
+    <tr><th>ความสูงรวม H</th><td class="num">${fmt(loads.H)} m</td><th>ความกว้างฐาน B</th><td class="num">${fmt(loads.B)} m</td></tr>
+    <tr><th>Active (แนวราบ) Hb</th><td class="num">${tfm(loads.Hb)} t/m</td><th>Surcharge ด้านข้าง Hs</th><td class="num">${tfm(loads.Hs)} t/m</td></tr>
+    <tr><th>Passive Hp</th><td class="num">${tfm(loads.Hp)} t/m</td><th>น้ำหนักรวม ΣW</th><td class="num">${tfm(loads.sumW)} t/m</td></tr>
+    <tr><th>โมเมนต์พลิกคว่ำ Mo</th><td class="num">${tmm(loads.Mo)} t·m/m</td><th>โมเมนต์ต้าน Mr</th><td class="num">${tmm(loads.Mr)} t·m/m</td></tr>
+    <tr><th>FS พลิกคว่ำ</th><td class="num">${fmt(loads.FSot)}</td><th>FS ลื่นไถล</th><td class="num">${fmt(loads.FSslide)}</td></tr>
+    <tr><th>ความเยื้องศูนย์ e</th><td class="num">${fmt(loads.e,3)} m ${loads.e<0?'(เยื้องไป heel)':'(เยื้องไป toe)'}</td>
+        <th>สัมผัสเต็มฐาน</th><td>${loads.contactOK?'<span class="pass">ใช่ (|e| ≤ B/6)</span>':'<span class="fail">ไม่ (|e| &gt; B/6)</span>'}</td></tr>
+    </tbody></table>${equationsBlock(inp,loads)}</div>`;
+
+  // Bearing / pile
+  if(spread){
+    const upl=loads.uplift;
+    html+=`<div class="card"><h2>2. แรงกดใต้ฐานราก (Soil Bearing Pressure) — Spread Footing</h2>
+      <table><tbody>
+      <tr><th>q ที่ Toe (linear)</th><td class="num ${loads.qToe<0?'fail':''}">${tm2(loads.qToe)} t/m²</td>
+          <th>q ที่ Heel (linear)</th><td class="num ${loads.qHeel<0?'fail':''}">${tm2(loads.qHeel)} t/m²</td></tr>
+      <tr><th>แรงกดสูงสุด q<sub>max</sub> (ใช้ตรวจ)</th><td class="num">${tm2(loads.qMaxEff)} t/m²</td>
+          <th>qa (กำลังรับปลอดภัย)</th><td class="num">${tm2(inp.qa)} t/m²</td></tr>
+      <tr><th>ความยาวสัมผัสจริง</th><td class="num">${loads.contactOK?fmt(loads.B,3)+' m (เต็มฐาน)':fmt(loads.contactLen,3)+' m (บางส่วน)'}</td>
+          <th>ผลตรวจแรงกด</th><td>${badge(bearingOk)}</td></tr>
+      ${upl?`<tr><th>ตำแหน่งแกนสะเทิน (N.A.)</th><td class="num">${loads.naX!==null?fmt(loads.naX,3)+' m จาก toe':'-'}</td>
+          <th>สภาพฐานราก</th><td><span class="fail">เกิดแรงดึง/ยกตัว (Uplift)</span></td></tr>`:''}
+      </tbody></table>
+      ${upl?`<div class="note warnbox"><b>⚠ ฐานรากเกิดแรงดึง (Tension / Uplift):</b> ค่า q ด้าน ${loads.qHeel<0?'heel':'toe'} ติดลบ (${tm2(loads.qHeel<0?loads.qHeel:loads.qToe)} t/m²) หมายความว่าแรงลัพธ์ตกนอก kern (|e| = ${fmt(Math.abs(loads.e),3)} m &gt; B/6 = ${fmt(loads.B/6,3)} m) ทำให้ฐานรากส่วนด้าน ${loads.qHeel<0?'heel':'toe'} <b>แยกตัวออกจากดิน (lift-off)</b> เนื่องจากดินรับแรงดึงไม่ได้. เส้นแรงดันจริงจะเป็นสามเหลี่ยมบนช่วงสัมผัส ${fmt(loads.contactLen,3)} m โดยแรงกดสูงสุด q<sub>max</sub> = 2ΣW/L<sub>eff</sub> = ${tm2(loads.qMaxEff)} t/m². <b>แนวทางแก้ไข:</b> ขยายความกว้างฐาน (โดยเฉพาะด้าน ${loads.qHeel<0?'heel':'toe'}), ลดความสูง, เพิ่มน้ำหนักถ่วง, หรือใช้เสาเข็มรับแรงถอน.</div>`
+        :`<div class="note">แรงดันใต้ฐานเป็นแบบเชิงเส้น (Navier) เต็มความกว้างฐาน — ทั้ง toe และ heel เป็นแรงกด (ค่าบวก) ฐานสัมผัสดินเต็มหน้าตัด ไม่มีการยกตัว</div>`}
+      </div>`;
+  } else {
+    const pg=fr.pileGroup;
+    html+=`<div class="card"><h2>2. ฐานรากเสาเข็ม (Pile Foundation)</h2>
+      <table><tbody>
+      <tr><th>ชนิดเสาเข็ม</th><td>${inp.pileType==='bored'?'เสาเข็มเจาะ คสล.':'เสาเข็มตอก คสล.'}</td>
+      <th>ขนาด</th><td class="num">${inp.pileType==='bored'? selectedBoredDia+' cm':(selectedDrivenDia*100).toFixed(0)+' cm'}</td></tr>
+      <tr><th>จำนวนแถว</th><td class="num">${pg.n}</td><th>ระยะห่าง s</th><td class="num">${fmt(inp.pileSpacing)} m (${fmt(inp.pileSpacing/inp.pileDia,1)}D)</td></tr>
+      <tr><th>ระยะขอบ→ศก.เสาเข็ม</th><td class="num">${fmt(inp.pileEdge)} m (${fmt(inp.pileEdge/inp.pileDia,1)}D)</td><th>น้ำหนัก/ช่วง</th><td class="num">${tf(pg.Vcell)} ton</td></tr>
+      <tr><th>R,max</th><td class="num">${tf(pg.Rmax)} ton</td><th>R,min</th><td class="num">${tf(pg.Rmin)} ton ${pg.Rmin<0?'(แรงถอน)':''}</td></tr>
+      <tr><th>Qsafe</th><td class="num">${tf(inp.qsafe)} ton</td><th>ผล</th><td>${badge(bearingOk)}</td></tr>
+      </tbody></table>
+      <table style="margin-top:10px"><thead><tr><th>แถว</th><th>ตำแหน่งจาก Toe (m)</th><th>แรงปฏิกิริยา (ton)</th></tr></thead><tbody>
+      ${pg.xPositions.map((x,i)=>`<tr><td>แถว ${i+1}</td><td class="num">${fmt(x)}</td><td class="num">${tf(pg.reactions[i])}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="note">การออกแบบ pile cap ใช้วิธีประมาณแรงดันสมมูล เหมาะกับฐานรากต่อเนื่องบนเสาเข็มระยะห่างไม่มาก หากระยะห่างมากแนะนำตรวจสอบด้วย Rigid Cap / FEM</div></div>`;
+
+    // ---- Pile lateral shear resistance card ----
+    if(fr.pileLateral){
+      const L=fr.pileLateral;
+      const nf=(v,n=3)=>isFinite(v)?v.toFixed(n):'-';
+      html+=`<div class="card"><h2>2.1 การต้านแรงเฉือนด้านข้างของเสาเข็ม (Pile Lateral Shear) — Elastic Subgrade Reaction</h2>
+        <table><tbody>
+        <tr><th>แบบจำลองดิน</th><td>${L.clay?'ดินเหนียว (k คงที่)':'ดินทราย (n<sub>h</sub>·z)'}</td>
+            <th>สภาพหัวเสาเข็ม</th><td>${inp.headFix==='fixed'?'Fixed-head':'Free-head'}</td></tr>
+        <tr><th>E<sub>p</sub> คอนกรีตเสาเข็ม</th><td class="num">${nf(L.Ep_MPa,0)} MPa (${nf(L.Ep_MPa*MPA_TO_KSC,0)} ksc)</td>
+            <th>I<sub>p</sub> (gross)</th><td class="num">${nf(L.Ip,5)} m⁴</td></tr>
+        <tr><th>E<sub>p</sub>I<sub>p</sub></th><td class="num">${nf(L.EpIp,1)} kN·m²</td>
+            <th>${L.clay?'β (stiffness factor)':'T (stiffness factor)'}</th><td class="num">${L.clay?nf(L.beta,4)+' m⁻¹':nf(L.T,4)+' m'}</td></tr>
+        <tr><th>${L.clay?'βL':'L/T'} (เกณฑ์เสาเข็มยาว)</th><td class="num">${nf(L.critLen,2)} ${L.longPile?'<span class="pass">≥ เกณฑ์ → เสาเข็มยาว (flexible)</span>':'<span class="fail">&lt; เกณฑ์ → เสาเข็มสั้น (rigid) ควรใช้ Broms</span>'}</td>
+            <th>y<sub>allow</sub></th><td class="num">${nf(L.yAllow*1000,1)} mm</td></tr>
+        <tr><th>H จำกัดด้วยการเคลื่อนตัว (a)</th><td class="num">${tf(L.Hcap_defl)} ton/ต้น</td>
+            <th>φV<sub>c</sub> คอนกรีตล้วน (b)</th><td class="num">${tf(L.Hcap_conc)} ton/ต้น</td></tr>
+        <tr><th>กำลังต้านด้านข้างยอมให้/ต้น</th><td class="num"><b>${tf(L.Hpile_allow)} ton/ต้น</b></td>
+            <th>ควบคุมโดย</th><td>${L.governedBy}</td></tr>
+        <tr><th>แรงเฉือนที่ต้องการ/ต้น</th><td class="num">${tf(L.demandPerPile)} ton/ต้น</td>
+            <th>ผลตรวจสอบ</th><td>${badge(L.okShear)}</td></tr>
+        <tr><th>แรงต้านด้านข้างรวม (ต่อเมตร)</th><td class="num">${tfm(L.perMetre)} t/m</td>
+            <th>FS ลื่นไถล (รวมเสาเข็ม)</th><td class="num">${nf(loads.FSslide,2)} ${loads.FSslide>=inp.fssl_min?'<span class="pass">ผ่าน</span>':'<span class="fail">ไม่ผ่าน</span>'}</td></tr>
+        </tbody></table>
+        <div class="eqbox"><div class="eqhead">สมการที่ใช้ (Governing Equations &amp; References)</div>
+          <div class="eq"><b>1) Relative stiffness factor</b> (Matlock &amp; Reese 1960):<br>
+            ${L.clay
+              ? `ดินเหนียว: β = ⁴√[ k·D / (4·E<sub>p</sub>I<sub>p</sub>) ] = ⁴√[ ${nf(inp.kh,0)}·${nf(inp.pileDia,2)} / (4·${nf(L.EpIp,0)}) ] = <b>${nf(L.beta,4)}</b> m⁻¹`
+              : `ดินทราย: T = ⁵√[ E<sub>p</sub>I<sub>p</sub> / n<sub>h</sub> ] = ⁵√[ ${nf(L.EpIp,0)} / ${nf(inp.nh,0)} ] = <b>${nf(L.T,4)}</b> m`}</div>
+          <div class="eq"><b>2) เกณฑ์เสาเข็มยาว</b> (Davisson 1970): ${L.clay?`βL = ${nf(L.critLen,2)} ${L.longPile?'≥ 2.5 ✔':'&lt; 2.5'}`:`L/T = ${nf(L.critLen,2)} ${L.longPile?'≥ 4.0 ✔':'&lt; 4.0'}`}</div>
+          <div class="eq"><b>3) แรงเฉือนหัวเสาเข็มที่ y<sub>allow</sub></b> (elastic, ${inp.headFix==='fixed'?'fixed':'free'}-head):<br>
+            ${L.clay
+              ? `H = y<sub>allow</sub>·k·D / (${inp.headFix==='fixed'?'1':'2'}·β) = ${nf(L.yAllow,4)}·${nf(inp.kh,0)}·${nf(inp.pileDia,2)} / (${inp.headFix==='fixed'?'1':'2'}·${nf(L.beta,4)}) = <b>${tf(L.Hy)} ton</b>`
+              : `H = y<sub>allow</sub>·E<sub>p</sub>I<sub>p</sub> / (A<sub>y</sub>·T³), A<sub>y</sub>=${inp.headFix==='fixed'?'1.06':'2.435'} → <b>${tf(L.Hy)} ton</b>`}</div>
+          <div class="eq"><b>4) กำลังเฉือนคอนกรีตล้วน</b> (ACI 318-19 §22.5.5.1): φV<sub>c</sub> = φ·0.17·λ·√f'c·(0.8A<sub>g</sub>) = 0.75·0.17·√${nf(inp.fc,1)}·(0.8·${nf(L.Ag,4)}×10⁶) = <b>${tf(L.phiVc)} ton</b>
+            <div class="eqnote">หน้าตัดวงกลม ใช้ b<sub>w</sub>d ≈ 0.8A<sub>g</sub> (ACI R22.5); λ=1.0 (คอนกรีตปกติ)</div></div>
+          <div class="eq"><b>5) กำลังต้านออกแบบต่อต้น</b> = min[ (a) การเคลื่อนตัว, (b) คอนกรีต ] = min[${tf(L.Hcap_defl)}, ${tf(L.Hcap_conc)}] = <b>${tf(L.Hpile_allow)} ton/ต้น</b> (ควบคุมโดย ${L.governedBy})</div>
+          <div class="eq"><b>6) รวมเข้า FS ลื่นไถล:</b> F<sub>resist</sub> = H<sub>p</sub>(passive) + Σ(เสาเข็ม) = ${tfm(loads.Hp)} + ${tfm(L.perMetre)} = ${tfm(loads.Fresist)} t/m; FS = F<sub>resist</sub>/(H<sub>b</sub>+H<sub>s</sub>) = <b>${nf(loads.FSslide,2)}</b>
+            <div class="eqnote">หมายเหตุ: กรณีฐานรากเสาเข็ม ไม่นับแรงเสียดทานใต้ฐาน (μ·ΣW) เพราะฐานมักหล่อเหนือ/ที่ระดับหัวเสาเข็ม จึงให้เสาเข็มรับแรงด้านข้างแทน</div></div>
+          <div class="eq eqnote"><b>References:</b> Matlock &amp; Reese (1960) <i>Generalized Solutions for Laterally Loaded Piles</i>, ASCE JSMFD 86(SM5) • Davisson (1970) <i>Lateral Load Capacity of Piles</i>, HRR 333 • Broms (1964) • Poulos &amp; Davis (1980) <i>Pile Foundation Analysis and Design</i> • ACI 318-19 §22.5</div>
+        </div>
+        <div class="note warnbox">ข้อควรระวังเชิงวิศวกรรม: วิธี elastic เหมาะกับเสาเข็มยาว (flexible) ในช่วงใช้งาน (service). หาก βL หรือ L/T ต่ำกว่าเกณฑ์ (เสาเข็มสั้น/แข็ง) ควรใช้ Broms' ultimate method. ค่า k / n<sub>h</sub> ควรอ้างอิงผลทดสอบดินจริง และควรตรวจโมเมนต์ดัดในเสาเข็มร่วมด้วย (M<sub>max</sub> ≈ H/β สำหรับ free-head)</div>
+        </div>`;
+    }
+  }
+  html+=`<div class="card"><h2>3. ออกแบบผนัง (Stem Design) — ACI 318-19</h2>
+    <table><thead><tr><th></th><th>ผนังบน (Top)</th><th>โคนผนัง (Base)</th></tr></thead><tbody>
+    <tr><th>Mu (t·m/m)</th><td class="num">${tmm(stem.Mu_top)}</td><td class="num">${tmm(stem.Mu_base)}</td></tr>
+    <tr><th>Vu (t/m)</th><td class="num">${tfm(stem.Vu_top)}</td><td class="num">${tfm(stem.Vu_base)}</td></tr>
+    <tr><th>d (mm)</th><td class="num">${fmt(stem.d_top,0)}</td><td class="num">${fmt(stem.d_base,0)}</td></tr>
+    <tr><th>As required (cm²/m)</th><td class="num">${cm2(stem.flex_top.As_req)}</td><td class="num">${cm2(stem.flex_base.As_req)}</td></tr>
+    <tr><th>As provided (cm²/m)</th><td class="num">${cm2(stem.As1)} (DB${inp.as1_db}@${inp.as1_sp})</td><td class="num">${cm2(stem.As2)} (DB${inp.as2_db}@${inp.as2_sp})</td></tr>
+    <tr><th>φMn (t·m/m)</th><td class="num">${tmm(stem.flex_top.phiMn)}</td><td class="num">${tmm(stem.flex_base.phiMn)}</td></tr>
+    <tr><th>ผลโมเมนต์</th><td>${badge(stem.flex_top.ok)}</td><td>${badge(stem.flex_base.ok)}</td></tr>
+    <tr><th>φVc (t/m)</th><td class="num">${tfm(stem.shear_top.phiVc)}</td><td class="num">${tfm(stem.shear_base.phiVc)}</td></tr>
+    <tr><th>ผลแรงเฉือน</th><td>${badge(stem.shear_top.ok)}</td><td>${badge(stem.shear_base.ok)}</td></tr>
+    <tr><th>เหล็กกันร้าวต้องการ (cm²/m)</th><td class="num" colspan="2">${cm2(Math.max(stem.Ast_req_top,stem.Ast_req_base))} — จัดให้ ${cm2(stem.Ast)} (DB${inp.ast_db}@${inp.ast_sp}) ${badge(stem.Ast>=Math.max(stem.Ast_req_top,stem.Ast_req_base))}</td></tr>
+    <tr><th>การเสริมเหล็กผนัง</th><td colspan="2">${inp.wallLayers===2?'2 ชั้น (ด้านรับแรงดัด + ด้านกันร้าว)':'1 ชั้น (ด้านรับแรงดัด)'} — ต่อทาบที่จุดเปลี่ยนความหนา 40DB = ${(stem.lap40*1000).toFixed(0)} mm</td></tr>
+    </tbody></table></div>`;
+
+  // Footing
+  html+=`<div class="card"><h2>4. ออกแบบฐานราก (Footing / Pile Cap) — ACI 318-19</h2>
+    <table><thead><tr><th></th><th>Heel (As,3)</th><th>Toe (As,4)</th></tr></thead><tbody>
+    <tr><th>Mu (t·m/m)</th><td class="num">${tmm(fr.footing.Mu_heel)}</td><td class="num">${tmm(fr.footing.Mu_toe)}</td></tr>
+    <tr><th>Vu (t/m)</th><td class="num">${tfm(fr.footing.Vu_heel)}</td><td class="num">${tfm(fr.footing.Vu_toe)}</td></tr>
+    <tr><th>d (mm)</th><td class="num">${fmt(fr.footing.d,0)}</td><td class="num">${fmt(fr.footing.d4,0)}</td></tr>
+    <tr><th>As required (cm²/m)</th><td class="num">${cm2(fr.footing.flex_heel.As_req)}</td><td class="num">${cm2(fr.footing.flex_toe.As_req)}</td></tr>
+    <tr><th>As provided (cm²/m)</th><td class="num">${cm2(fr.footing.As3)} (DB${inp.as3_db}@${inp.as3_sp})</td><td class="num">${cm2(fr.footing.As4)} (DB${inp.as4_db}@${inp.as4_sp})</td></tr>
+    <tr><th>φMn (t·m/m)</th><td class="num">${tmm(fr.footing.flex_heel.phiMn)}</td><td class="num">${tmm(fr.footing.flex_toe.phiMn)}</td></tr>
+    <tr><th>ผลโมเมนต์</th><td>${badge(fr.footing.flex_heel.ok)}</td><td>${badge(fr.footing.flex_toe.ok)}</td></tr>
+    <tr><th>φVc (t/m)</th><td class="num">${tfm(fr.footing.shear_heel.phiVc)}</td><td class="num">${tfm(fr.footing.shear_toe.phiVc)}</td></tr>
+    <tr><th>ผลแรงเฉือน</th><td>${badge(fr.footing.shear_heel.ok)}</td><td>${badge(fr.footing.shear_toe.ok)}</td></tr>
+    </tbody></table>
+    <div class="note">φ (ACI 318-19): Flexure 0.90 (สมมติ tension-controlled), Shear 0.75, Vc = 0.17λ√f'c·bw·d (λ=1.0). วัสดุ: f'c = ${inp.fc_ksc} ksc, fy = ${inp.fy_ksc} ksc. ระยะหุ้ม: ผนัง ${inp.cover_wall} mm, ฐานราก ${inp.cover_foot} mm${inp.foundType==='pile'?', ล่างฐานราก 75 mm (บนหัวเสาเข็ม)':''}. ควรตรวจ εt เพื่อยืนยัน φ</div>
+    </div>`;
+
+  // Shear key design (independent thickness, own flexure)
+  if(inp.usekey){
+    const AsK=asPerMeter_mm2(inp.ask_db,inp.ask_sp);
+    const keyFlex=flexureCheck(loads.keyMu, loads.keyd, inp.fc, inp.fy, AsK, minRhoShrinkage(inp.fy));
+    const keyShear=shearCheck(loads.keyVu, loads.keyd, inp.fc, 1000);
+    html+=`<div class="card"><h2>5. ออกแบบ Shear Key (Independent) — ACI 318-19</h2>
+      <table><tbody>
+      <tr><th>ความหนา key (tk)</th><td class="num">${fmt(inp.tk,3)} m</td><th>ความลึก key (hk)</th><td class="num">${fmt(inp.hk,3)} m</td></tr>
+      <tr><th>ตำแหน่ง key จาก toe</th><td class="num">${fmt(loads.keyXc,3)} m</td><th>เลื่อนจากจุด e=0 (Δk)</th><td class="num">${fmt(inp.xkShift,3)} m</td></tr>
+      <tr><th>Mu (ที่โคน key)</th><td class="num">${tmm(loads.keyMu)} t·m/m</td><th>Vu</th><td class="num">${tfm(loads.keyVu)} t/m</td></tr>
+      <tr><th>d (mm)</th><td class="num">${fmt(loads.keyd,0)}</td><th>As required</th><td class="num">${cm2(keyFlex.As_req)} cm²/m</td></tr>
+      <tr><th>As provided (As,k)</th><td class="num">${cm2(AsK)} cm²/m (DB${inp.ask_db}@${inp.ask_sp})</td><th>φMn</th><td class="num">${tmm(keyFlex.phiMn)} t·m/m</td></tr>
+      <tr><th>ผลโมเมนต์</th><td>${badge(keyFlex.ok)}</td><th>ผลแรงเฉือน (φVc=${tfm(keyShear.phiVc)} t/m)</th><td>${badge(keyShear.ok)}</td></tr>
+      </tbody></table>
+      <div class="note">Shear key แยกความหนาอิสระ (tk) วางที่ตำแหน่งใต้แรงลัพธ์ (จุด e=0) เป็นค่าเริ่มต้น เลื่อนซ้าย/ขวาได้ด้วย Δk. โมเมนต์ที่โคน key คำนวณจากแรงดันดิน passive สุทธิที่กระทำตลอดความลึก key (คูณ 1.6). เหล็ก As,k เสริมเป็นตัว U หงาย 2 ชั้น</div>
+      </div>`;
+    if(!keyFlex.ok || !keyShear.ok){ /* reflected in card badges */ }
+  }
+
+  document.getElementById('resultsContainer').innerHTML=html;
+}
+
+/* ============================================================
+   SAVE / OPEN — JSON (File System Access API, offline)
+   ============================================================ */
+function collectAllFieldsForSave(){
+  const ids=[
+    'p_project','p_client','p_jobno','p_date','p_designby','p_reviewby','p_location','p_remark',
+    'm_fc','m_fy','m_gammac','m_cover_wall','m_cover_foot',
+    's_gammas','s_phi','s_ka','s_kp','s_passivefactor','s_ws','s_mu','s_df','s_fsot','s_fssl',
+    's_beta','s_lineload','s_lineload_ecc',
+    'g_lt','g_lh','g_ht','g_hb','g_hf','g_hk','g_hp','g_tt','g_tb','g_tk','g_xk','g_scale','g_stemshape',
+    'r_as1_db','r_as1_sp','r_as2_db','r_as2_sp','r_as3_db','r_as3_sp','r_as4_db','r_as4_sp',
+    'r_ast_db','r_ast_sp','r_ask_db','r_ask_sp',
+    'f_qa','f_qa_unit','f_qsafe','f_qsafe_unit','f_qup','f_spacing','f_edge','f_nrows','f_soilModel','f_kh','f_nh','f_ep','f_yallow','f_headfix','f_pilelen'
+  ];
+  const data={};
+  ids.forEach(id=>{ const el=document.getElementById(id); if(!el)return; data[id]=(el.type==='checkbox')?el.checked:el.value; });
+  data.g_usekey=document.getElementById('g_usekey').checked;
+  data.f_pileLateral=document.getElementById('f_pileLateral')?.checked||false;
+  data.slopeMode=document.querySelector('input[name="slopeMode"]:checked')?.value||'level';
+  data.wallLayer=document.querySelector('input[name="wallLayer"]:checked')?.value||'2';
+  data.foundType=document.querySelector('input[name="foundType"]:checked').value;
+  data.pileType=document.querySelector('input[name="pileType"]:checked')?.value||'bored';
+  data.selectedBoredDia=selectedBoredDia;
+  data.selectedDrivenDia=selectedDrivenDia;
+  data._meta={savedAt:new Date().toISOString(), app:'RC Retaining Wall Design (ACI 318-19)', version:'2.0'};
+  return data;
+}
+function applyLoadedData(data){
+  Object.keys(data).forEach(id=>{ const el=document.getElementById(id); if(!el)return;
+    if(el.type==='checkbox') el.checked=!!data[id]; else el.value=data[id]; });
+  if(typeof data.g_usekey!=='undefined') document.getElementById('g_usekey').checked=data.g_usekey;
+  const setRadioRow=(rowId,val,onToggle)=>{ if(!val)return;
+    document.querySelectorAll('#'+rowId+' .radio-opt').forEach(l=>{ const on=l.dataset.val===String(val);
+      l.classList.toggle('sel',on); l.querySelector('input').checked=on; });
+    if(onToggle) onToggle(val); };
+  setRadioRow('slopeModeRow',data.slopeMode,v=>document.getElementById('slopeInputBox').classList.toggle('hidden',v!=='slope'));
+  setRadioRow('wallLayerRow',data.wallLayer);
+  setRadioRow('foundTypeRow',data.foundType,v=>{
+    document.getElementById('spreadBox').classList.toggle('hidden',v!=='spread');
+    document.getElementById('pileBox').classList.toggle('hidden',v!=='pile'); });
+  setRadioRow('pileTypeRow',data.pileType,v=>{
+    document.getElementById('boredSizeBox').classList.toggle('hidden',v!=='bored');
+    document.getElementById('drivenSizeBox').classList.toggle('hidden',v!=='driven'); });
+  if(data.selectedBoredDia) selectedBoredDia=data.selectedBoredDia;
+  if(data.selectedDrivenDia) selectedDrivenDia=data.selectedDrivenDia;
+  refreshPileButtons();
+  updateRebarAreaPreview();
+  toggleStemShape();
+  togglePileLateral();
+  drawWallSvg();
+}
+async function saveProjectFile(){
+  const data=collectAllFieldsForSave();
+  const jsonStr=JSON.stringify(data,null,2);
+  const name=(document.getElementById('p_project').value||'retaining_wall_design').replace(/[^a-zA-Z0-9ก-๙_\- ]/g,'')+'.json';
+  if(window.showSaveFilePicker){
+    try{
+      const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'JSON backup',accept:{'application/json':['.json']}}]});
+      const w=await handle.createWritable(); await w.write(jsonStr); await w.close();
+      fileHandle=handle; document.getElementById('fileStatus').textContent='บันทึกแล้ว: '+handle.name;
+    }catch(err){ if(err.name!=='AbortError') alert('บันทึกไม่ได้: '+err.message); }
+  } else {
+    const blob=new Blob([jsonStr],{type:'application/json'}); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    document.getElementById('fileStatus').textContent='ดาวน์โหลดแล้ว: '+name;
+  }
+}
+async function openProjectFile(){
+  if(window.showOpenFilePicker){
+    try{
+      const [handle]=await window.showOpenFilePicker({types:[{description:'JSON backup',accept:{'application/json':['.json']}}],multiple:false});
+      const file=await handle.getFile(); const data=JSON.parse(await file.text());
+      applyLoadedData(data); fileHandle=handle; document.getElementById('fileStatus').textContent='เปิดไฟล์: '+handle.name;
+    }catch(err){ if(err.name!=='AbortError') alert('เปิดไม่ได้: '+err.message); }
+  } else { document.getElementById('fileInputFallback').click(); }
+}
+function handleFallbackOpen(evt){
+  const file=evt.target.files[0]; if(!file)return; const reader=new FileReader();
+  reader.onload=e=>{ try{ applyLoadedData(JSON.parse(e.target.result)); document.getElementById('fileStatus').textContent='เปิดไฟล์: '+file.name; }catch(err){ alert('ไฟล์ไม่ถูกต้อง: '+err.message); } };
+  reader.readAsText(file);
+}
+
+/* ============================================================
+   BOOTSTRAP
+   ============================================================ */
+window.addEventListener('DOMContentLoaded',()=>{
+  // Safety: clear any stale print state (e.g. if a previous print was cancelled
+  // and afterprint never fired) so the UI — including the RUN button — is visible.
+  document.body.classList.remove('print-mode','printing');
+  const stalePrint=document.getElementById('printRoot'); if(stalePrint) stalePrint.remove();
+
+  initRebarSelects();
+  buildBoredDiaButtons();
+  buildDrivenDiaButtons();
+  applyDefaultPileSpacing();
+  updateRebarAreaPreview();
+  toggleStemShape();
+  drawWallSvg();
+
+  wireRadioRow('foundTypeRow',val=>{
+    document.getElementById('spreadBox').classList.toggle('hidden',val!=='spread');
+    document.getElementById('pileBox').classList.toggle('hidden',val!=='pile');
+    drawWallSvg();
+  });
+  wireRadioRow('pileTypeRow',val=>{
+    document.getElementById('boredSizeBox').classList.toggle('hidden',val!=='bored');
+    document.getElementById('drivenSizeBox').classList.toggle('hidden',val!=='driven');
+    applyDefaultPileSpacing(); drawWallSvg();
+  });
+  wireRadioRow('wallLayerRow',()=>drawWallSvg());
+  wireRadioRow('slopeModeRow',val=>{
+    const box=document.getElementById('slopeInputBox');
+    if(val==='level'){ box.classList.add('hidden'); document.getElementById('s_beta').value=0; autoKaKp(); }
+    else { box.classList.remove('hidden'); if(Number(document.getElementById('s_beta').value)===0) document.getElementById('s_beta').value=15; autoKaKp(); }
+    drawWallSvg();
+  });
+  document.getElementById('slopeInputBox').classList.add('hidden');
+
+  const redrawIds=['g_lt','g_lh','g_ht','g_hb','g_hf','g_hk','g_hp','g_tt','g_tb','g_tk','g_xk','g_usekey','g_scale','g_stemshape',
+    's_gammas','s_phi','s_ka','s_kp','s_ws','s_beta','s_lineload','s_lineload_ecc','s_df','s_passivefactor',
+    'm_cover_wall','m_cover_foot','m_fc','m_fy','m_gammac',
+    'r_as1_db','r_as1_sp','r_as2_db','r_as2_sp','r_as3_db','r_as3_sp','r_as4_db','r_as4_sp','r_ast_db','r_ast_sp','r_ask_db','r_ask_sp',
+    'f_qa','f_qa_unit','f_qsafe','f_qsafe_unit','f_qup','f_spacing','f_edge','f_nrows','f_soilModel','f_kh','f_nh','f_ep','f_yallow','f_headfix','f_pilelen'];
+  redrawIds.forEach(id=>{ const el=document.getElementById(id); if(!el)return;
+    el.addEventListener('input',drawWallSvg); el.addEventListener('change',drawWallSvg); });
+  document.querySelectorAll('input[name="foundType"],input[name="pileType"],input[name="wallLayer"]').forEach(el=>el.addEventListener('change',drawWallSvg));
+});
+
+/* Print A4 — results only */
+/* ============================================================
+   PRINT: INPUT SUMMARY (sections 1-5) — renders all design input
+   as readable tables (not form fields) for the printed report.
+   ============================================================ */
+function buildInputSummaryHtml(){
+  const gv=id=>{const e=document.getElementById(id); return e?e.value:'';};
+  const gvN=id=>Number(gv(id))||0;
+  const chk=id=>document.getElementById(id)?.checked;
+  const radio=n=>document.querySelector(`input[name="${n}"]:checked`)?.value||'';
+  const row=(a,b,c,d)=>`<tr><th style="width:28%">${a}</th><td class="num" style="width:22%">${b}</td><th style="width:28%">${c||''}</th><td class="num" style="width:22%">${d||''}</td></tr>`;
+  const row1=(a,b)=>`<tr><th style="width:28%">${a}</th><td colspan="3">${b}</td></tr>`;
+
+  let h='';
+
+  // ---- 1. Project ----
+  h+=`<div class="card"><h2>1. ข้อมูลโครงการ (Project Information)</h2><table><tbody>
+    ${row('โครงการ (Project)', esc(gv('p_project'))||'-', 'เลขที่งาน (Job No.)', esc(gv('p_jobno'))||'-')}
+    ${row('เจ้าของโครงการ (Client)', esc(gv('p_client'))||'-', 'วันที่ (Date)', esc(gv('p_date'))||'-')}
+    ${row('ออกแบบโดย (Designed by)', esc(gv('p_designby'))||'-', 'ตรวจสอบโดย (Reviewed by)', esc(gv('p_reviewby'))||'-')}
+    ${row('ตำแหน่ง (Location)', esc(gv('p_location'))||'-', 'หมายเหตุ (Remark)', esc(gv('p_remark'))||'-')}
+  </tbody></table></div>`;
+
+  // ---- 2. Materials & Soil ----
+  const slopeMode=radio('slopeMode');
+  h+=`<div class="card"><h2>2. วัสดุ ดิน และน้ำหนักบรรทุก (Materials, Soil &amp; Loads)</h2><table><tbody>
+    ${row("กำลังอัดคอนกรีต f'c", gv('m_fc')+' ksc', 'กำลังครากเหล็ก fy', gv('m_fy')+' ksc')}
+    ${row('หน่วยน้ำหนักคอนกรีต γc', gv('m_gammac')+' kg/m³', 'หน่วยน้ำหนักดินถม γs', gv('s_gammas')+' kg/m³')}
+    ${row('ระยะหุ้มคอนกรีต ผนัง', gv('m_cover_wall')+' mm', 'ระยะหุ้มคอนกรีต ฐานราก', gv('m_cover_foot')+' mm')}
+    ${row('มุมเสียดทานภายใน φ', gv('s_phi')+'°', 'สปส.เสียดทานฐาน μ', gv('s_mu'))}
+    ${row('Ka (active)', gv('s_ka'), 'Kp (passive)', gv('s_kp'))}
+    ${row('ตัวคูณลด Passive', gv('s_passivefactor'), 'ระดับดินหน้ากำแพง Df', gv('s_df')+' m')}
+    ${row('Surcharge ws', gv('s_ws')+' kg/m²', 'น้ำหนักบรรทุกเส้น P', gv('s_lineload')+' kg/m'+(gvN('s_lineload')>0?' (เยื้อง '+gv('s_lineload_ecc')+' m)':''))}
+    ${row('ดินหลังกำแพง', slopeMode==='slope'?('ลาดเอียง β = '+gv('s_beta')+'°'):'เรียบเสมอระดับ (β = 0°)', 'FS ขั้นต่ำ OT / SL', gv('s_fsot')+' / '+gv('s_fssl'))}
+  </tbody></table></div>`;
+
+  // ---- 3. Geometry ----
+  const shape=gv('g_stemshape');
+  h+=`<div class="card"><h2>3. รูปทรงกำแพงกันดิน (Wall Geometry)</h2><table><tbody>
+    ${row('รูปแบบผนัง', shape==='tapered'?'หลังผนังลาดเอียง (Tapered)':'แบ่งความหนา 2 ขยัก (Stepped)', 'มี Shear Key', chk('g_usekey')?'มี':'ไม่มี')}
+    ${row('ความกว้าง Toe (LT)', gv('g_lt')+' m', 'ความกว้าง Heel (LH)', gv('g_lh')+' m')}
+    ${row('ความสูงผนังบน (HT)', gv('g_ht')+' m', 'ความสูงผนังล่าง (HB)', gv('g_hb')+' m')}
+    ${row('ความหนาผนังบน (tt)', gv('g_tt')+' m', 'ความหนาผนังล่าง (tb)', gv('g_tb')+' m')}
+    ${row('ความหนาฐานราก (hf)', gv('g_hf')+' m', 'ดินกลบเหนือ Toe (hp)', gv('g_hp')+' m')}
+    ${chk('g_usekey')? row('ความลึก Key (hk)', gv('g_hk')+' m', 'ความหนา Key (tk)', gv('g_tk')+' m')+row('ตำแหน่ง Key เลื่อนจาก e=0 (Δk)', gv('g_xk')+' m','',''):''}
+  </tbody></table></div>`;
+
+  // ---- 4. Reinforcement ----
+  const reb=(k)=>'DB'+gv('r_'+k+'_db')+' @ '+gv('r_'+k+'_sp')+' mm ('+asPerMeter_cm2(gv('r_'+k+'_db'),gvN('r_'+k+'_sp')).toFixed(2)+' cm²/m)';
+  h+=`<div class="card"><h2>4. เหล็กเสริมที่เลือกใช้ (Trial Reinforcement)</h2><table><tbody>
+    ${row1('การเสริมเหล็กผนัง', radio('wallLayer')==='1'?'1 ชั้น (ด้านรับแรงดัด)':'2 ชั้น (ด้านรับแรงดัด + ด้านกันร้าว)')}
+    ${row('As,1 ผนังบน (main)', reb('as1'), 'As,2 โคนผนัง (main)', reb('as2'))}
+    ${row('As,3 ฐานราก บน (heel)', reb('as3'), 'As,4 ฐานราก ล่าง (toe)', reb('as4'))}
+    ${row('As,t กันร้าว/ทางยาว', reb('ast'), 'As,k Shear Key (U หงาย 2 ชั้น)', chk('g_usekey')?reb('ask'):'-')}
+  </tbody></table></div>`;
+
+  // ---- 5. Foundation ----
+  const foundType=radio('foundType');
+  if(foundType==='spread'){
+    const qaU=gv('f_qa_unit'); const qaUt=qaU==='tm2'?'t/m²':(qaU==='ksm'?'kg/m²':'kPa');
+    h+=`<div class="card"><h2>5. ฐานราก (Foundation)</h2><table><tbody>
+      ${row('ประเภทฐานราก','ฐานรากแผ่ (Spread Footing)','กำลังรับน้ำหนักปลอดภัย qa', gv('f_qa')+' '+qaUt)}
+    </tbody></table></div>`;
+  } else {
+    const pt=radio('pileType');
+    const qsU=gv('f_qsafe_unit')==='ton'?'ton/ต้น':'kN/ต้น';
+    const D=(pt==='bored'? selectedBoredDia+' cm (เจาะ)' : (selectedDrivenDia*100).toFixed(0)+' cm (ตอก)');
+    let rows='';
+    rows+=row('ประเภทฐานราก','ฐานรากเสาเข็ม','ชนิด/ขนาดเสาเข็ม', D);
+    rows+=row('Qsafe ต่อต้น', gv('f_qsafe')+' '+qsU, 'Uplift ต่อต้น', gv('f_qup')+' '+qsU);
+    rows+=row('ระยะห่างเสาเข็ม s', gv('f_spacing')+' m', 'ระยะขอบ→ศก.เสาเข็ม', gv('f_edge')+' m');
+    rows+=row('จำนวนแถว (ตามขวาง)', gv('f_nrows')+' แถว', 'ระยะหุ้มฐานรากล่าง', '75 mm (หัวเสาเข็มอม 75 mm)');
+    if(chk('f_pileLateral')){
+      const sm=gv('f_soilModel');
+      rows+=row1('การต้านแรงเฉือนด้านข้างของเสาเข็ม','<b>เปิดใช้งาน</b> — Elastic Subgrade Reaction ('+(sm==='sand'?'ดินทราย n_h = '+gv('f_nh')+' t/m³':'ดินเหนียว k = '+gv('f_kh')+' t/m³')+', E_p '+(gvN('f_ep')>0?gv('f_ep')+' ksc':'อัตโนมัติ 4700√f\'c')+', y_allow '+gv('f_yallow')+' mm, '+(gv('f_headfix')==='fixed'?'Fixed':'Free')+'-head, L = '+gv('f_pilelen')+' m)');
+    }
+    h+=`<div class="card"><h2>5. ฐานราก (Foundation)</h2><table><tbody>${rows}</tbody></table></div>`;
+  }
+  return h;
+}
+
+function printReport(){
+  try{ runDesign(); }catch(e){}
+  const old=document.getElementById('printRoot'); if(old) old.remove();
+  const root=document.createElement('div'); root.id='printRoot';
+
+  // ---- Pages 1..n : INPUT SUMMARY sections 1-5 ----
+  const inputWrap=document.createElement('div');
+  inputWrap.className='print-inputs';
+  inputWrap.innerHTML=buildInputSummaryHtml();
+  root.appendChild(inputWrap);
+
+  // ---- Cross-section page (after inputs, before results) ----
+  const svg=document.querySelector('#tab-geom #wallCrossSection');
+  if(svg){
+    const wrap=document.createElement('div'); wrap.className='print-xsec';
+    const title=document.createElement('div');
+    title.innerHTML='<h2 style="font-size:15px;border-left:4px solid #000;padding-left:10px;margin:0 0 10px;text-align:left">รูปตัดกำแพงกันดิน (Wall Cross-Section)</h2>';
+    wrap.appendChild(title);
+    const cs=svg.cloneNode(true);
+    const vb=(svg.getAttribute('viewBox')||'0 0 900 620').split(/\s+/).map(Number);
+    const ar=(vb[3]&&vb[2])?(vb[3]/vb[2]):0.69;
+    cs.setAttribute('width','180mm');
+    cs.setAttribute('height',(180*ar).toFixed(0)+'mm');
+    cs.style.width='180mm'; cs.style.height=(180*ar).toFixed(0)+'mm';
+    wrap.appendChild(cs); root.appendChild(wrap);
+  }
+
+  // ---- Results (renumbered header) ----
+  const res=document.getElementById('resultsContainer');
+  if(res){
+    const hdr=document.createElement('div');
+    hdr.innerHTML='<h2 style="font-size:15px;border-left:4px solid #000;padding-left:10px;margin:0 0 10px">ผลการคำนวณออกแบบ (Design Results)</h2>';
+    hdr.className='print-results-hdr';
+    root.appendChild(hdr);
+    const c=res.cloneNode(true); root.appendChild(c);
+  }
+
+  document.body.appendChild(root);
+  document.body.classList.add('print-mode');
+  let done=false;
+  const cleanup=()=>{
+    if(done) return; done=true;
+    document.body.classList.remove('print-mode');
+    const r=document.getElementById('printRoot'); if(r) r.remove();
+    window.removeEventListener('afterprint',cleanup);
+    window.removeEventListener('focus',onFocus);
+  };
+  const onFocus=()=>setTimeout(cleanup,100);
+  window.addEventListener('afterprint',cleanup);
+  window.addEventListener('focus',onFocus);
+  try{ window.print(); }catch(e){ cleanup(); return; }
+  setTimeout(cleanup,3000);
+}
+</script>
+</body>
+</html>

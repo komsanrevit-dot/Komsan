@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมคำนวณและตรวจสอบโครงสร้างพื้น Slab on Ground (ACI 360R)</title>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --primary-light: #334155;
+            --accent: #0284c7;
+            --success: #16a34a;
+            --warning: #dc2626;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Sarabun', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: white;
+        }
+
+        .btn-pdf {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+        
+        .btn-pdf:hover {
+            background-color: #0369a1;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 992px) {
+            .dashboard-grid {
+                grid-template-columns: 420px 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent);
+            margin: 20px 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-label-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary-light);
+        }
+
+        .input-value-display {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+            background-color: #f0f9ff;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            color: var(--text-main);
+        }
+
+        .grid-2-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .grid-3-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-banner {
+            padding: 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .status-safe { background-color: #dcfce7; color: var(--success); border: 1px solid #bbf7d0; }
+        .status-unsafe { background-color: #fee2e2; color: var(--warning); border: 1px solid #fecaca; }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .metric-box {
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .metric-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+        .metric-value { font-size: 18px; font-weight: 600; color: var(--primary); }
+        .metric-alert { color: var(--warning); }
+
+        /* Stress Breakdown Table */
+        .stress-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+            font-size: 14px;
+            background-color: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .stress-table th, .stress-table td {
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            text-align: left;
+        }
+        .stress-table th {
+            background-color: #f1f5f9;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 13px;
+            text-align: center;
+        }
+        .stress-table td { text-align: center; }
+        .stress-table td:first-child { text-align: left; font-weight: 500;}
+        .stress-table tr.max-stress {
+            background-color: #fffbeb;
+            font-weight: 600;
+        }
+        .stress-table .status-pass { color: var(--success); font-weight: bold; }
+        .stress-table .status-fail { color: var(--warning); font-weight: bold; }
+        .badge-max {
+            background-color: #f59e0b;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        .calc-report {
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            overflow-x: auto;
+            color: #334155;
+        }
+
+        .calc-step { margin-bottom: 15px; }
+        .calc-title { font-weight: bold; color: var(--primary); font-family: 'Sarabun', sans-serif; font-size: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 10px; }
+        .calc-eq { color: #0369a1; font-weight: 600; margin-left: 10px; }
+        .calc-sub { margin-left: 10px; color: #475569; }
+        .calc-res { font-weight: bold; color: var(--success); }
+        .calc-res-bad { font-weight: bold; color: var(--warning); }
+
+        .recommendation-list { list-style-type: none; }
+        .recommendation-item { position: relative; padding-left: 20px; margin-bottom: 10px; font-size: 14px; }
+        .recommendation-item::before { content: "•"; color: var(--accent); font-size: 20px; position: absolute; left: 0; top: -4px; }
+
+        /* SVG Graphics Styling */
+        .graphic-box {
+            background-color: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        .graphic-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 10px;
+            border-bottom: 1px dashed var(--border);
+            padding-bottom: 5px;
+        }
+        .svg-container {
+            width: 100%;
+            height: auto;
+        }
+        text {
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        @media print {
+            body { background-color: white; padding: 0; font-size: 12pt; }
+            .container { max-width: 100%; }
+            header { box-shadow: none; color: black; background: none; border-bottom: 2px solid var(--primary); border-radius: 0; padding: 10px 0; }
+            header p { color: var(--text-muted); }
+            .toolbar, .no-print { display: none !important; }
+            .card { border: none; box-shadow: none; padding: 10px 0; margin-bottom: 10px; }
+            .dashboard-grid { display: block; }
+            input[type="range"] { display: none; }
+            input[type="text"], input[type="number"], select { border: none; background: transparent; padding: 0; font-weight: bold; color: var(--accent); -webkit-appearance: none; appearance: none; }
+            .status-banner { border: 2px solid; }
+            .calc-report { border: none; background: transparent; padding: 0; font-size: 11pt; page-break-inside: avoid; }
+            .graphic-box { border: 1px solid #ccc; page-break-inside: avoid; }
+            @page {
+                size: A4;
+                margin: 25mm 15mm 25mm 30mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>รายงานการคำนวณพื้น Slab on Ground</h1>
+        <p>อ้างอิงมาตรฐาน ACI 360R (Westergaard) และ ACI 318 (Punching Shear)</p>
+        
+        <div class="toolbar no-print">
+            <button class="btn" onclick="openFile()">📂 เปิดไฟล์ (.json)</button>
+            <button class="btn" onclick="saveFile()">💾 บันทึกไฟล์ (.json)</button>
+            <button class="btn btn-pdf" onclick="exportPDF()">🖨️ ส่งออก PDF / พิมพ์</button>
+            <input type="file" id="fileInput" accept=".json" style="display: none;" onchange="handleFileSelect(event)">
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <!-- ฝั่งซ้าย: ข้อมูลโครงการและตัวแปร -->
+        <div>
+            <div class="card">
+                <div class="card-title">ข้อมูลโครงการ (Project Info)</div>
+                <div class="input-group">
+                    <label>ชื่อโครงการ (Project Name):</label>
+                    <input type="text" id="projectName" placeholder="กรอกชื่อโครงการ">
+                </div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <label>พื้นที่ (Area No.):</label>
+                        <input type="text" id="areaNo" placeholder="เช่น Zone A">
+                    </div>
+                    <div class="input-group">
+                        <label>วิศวกร (Engineer):</label>
+                        <input type="text" id="engineer" value="XX วย.xxxx">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">พารามิเตอร์การออกแบบ (Design Parameters)</div>
+                
+                <div class="section-title">1. ข้อมูลพื้นและดินฐานราก</div>
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label>ความหนาแผ่นพื้น คสล. (h)</label>
+                        <span class="input-value-display" id="thickness-val">25 cm</span>
+                    </div>
+                    <input type="range" id="thickness" min="15" max="40" value="25" step="1">
+                </div>
+                <div class="input-group">
+                    <label>กำลังอัดคอนกรีตที่ 28 วัน (f'<sub>c</sub> Cylinder)</label>
+                    <select id="fc">
+                        <option value="240">240 ksc (Cylinder) / ~280 ksc Cube</option>
+                        <option value="280" selected>280 ksc (Cylinder) / ~320 ksc Cube</option>
+                        <option value="320">320 ksc (Cylinder) / ~380 ksc Cube</option>
+                        <option value="350">350 ksc (Cylinder) / ~400 ksc Cube</option>
+                    </select>
+                </div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <div class="input-label-container">
+                            <label>k-value ของดิน</label>
+                            <span class="input-value-display" id="kValue-val">0.3</span>
+                        </div>
+                        <input type="range" id="kValue" min="0.1" max="10" value="0.3" step="0.1">
+                    </div>
+                    <div class="input-group">
+                        <div class="input-label-container">
+                            <label>Safety Factor (Flexural, F<sub>b</sub>)</label>
+                            <span class="input-value-display" id="sf-val">2.0</span>
+                        </div>
+                        <input type="range" id="sf" min="1.5" max="5.0" value="2.0" step="0.1">
+                    </div>
+                </div>
+
+                <div class="section-title">2. น้ำหนักบรรทุกจร (Live Loads)</div>
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label>โหลดแผ่กระจาย (Uniform Load)</label>
+                        <span class="input-value-display" id="uniformLoad-val">3,000 kg/m²</span>
+                    </div>
+                    <input type="range" id="uniformLoad" min="100" max="6000" value="3000" step="100">
+                </div>
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label>น้ำหนักเพลารถบรรทุก (Axle Load)</label>
+                        <span class="input-value-display" id="axleLoad-val">15 Tons</span>
+                    </div>
+                    <input type="range" id="axleLoad" min="0" max="35" value="15" step="1">
+                </div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <label>ระยะล้อจากขอบพื้น x<sub>e</sub> (cm)</label>
+                        <input type="number" id="edgeDist" value="50" min="0" max="300" step="5">
+                    </div>
+                    <div class="input-group">
+                        <label>ระยะล้อจากมุมพื้น x<sub>c</sub> (cm)</label>
+                        <input type="number" id="cornerDist" value="50" min="0" max="300" step="5">
+                    </div>
+                </div>
+
+                <div class="section-title">3. ชั้นวางสินค้า (Racking System)</div>
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label>น้ำหนักลงขาชั้นวาง (Post Load)</label>
+                        <span class="input-value-display" id="rackLoad-val">4,000 kg</span>
+                    </div>
+                    <input type="range" id="rackLoad" min="0" max="15000" value="4000" step="500">
+                </div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <label>Base Plate กว้าง (cm)</label>
+                        <input type="number" id="baseW" value="15" min="5" max="50">
+                    </div>
+                    <div class="input-group">
+                        <label>Base Plate ยาว (cm)</label>
+                        <input type="number" id="baseL" value="15" min="5" max="50">
+                    </div>
+                </div>
+
+                <div class="section-title">4. เหล็กเสริม &amp; ควบคุมรอยร้าว (Reinforcement &amp; Crack Control)</div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <label>กำลังคราก fy</label>
+                        <select id="fy">
+                            <option value="4000" selected>SD40 (fy = 4,000 ksc)</option>
+                            <option value="3000">SD30 (fy = 3,000 ksc)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>crack width ยอมให้ w<sub>allow</sub> (mm)</label>
+                        <select id="wAllow">
+                            <option value="0.41" selected>0.41 (Dry air or protective membrane)</option>
+                            <option value="0.30">0.30 (Humidity, moist air, soil)</option>
+                            <option value="0.18">0.18 (Deicing chemicals)</option>
+                            <option value="0.15">0.15 (Seawater / wetting-drying)</option>
+                            <option value="0.10">0.10 (Water-retaining structures)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <label>ขนาดเหล็กเสริมหลัก DB (mm)</label>
+                        <select id="barDia">
+                            <option value="10">DB10</option>
+                            <option value="12" selected>DB12</option>
+                            <option value="16">DB16</option>
+                            <option value="20">DB20</option>
+                            <option value="25">DB25</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>ระยะหุ้มคอนกรีต c<sub>c</sub> (cm)</label>
+                        <input type="number" id="cover" value="5" min="2" max="10" step="0.5">
+                    </div>
+                </div>
+                <div class="grid-2-col">
+                    <div class="input-group">
+                        <label>ระยะเรียงเหล็ก s (cm)</label>
+                        <input type="number" id="spacing" value="20" min="7.5" max="40" step="2.5">
+                    </div>
+                    <div class="input-group">
+                        <label>ระยะห่าง joint L<sub>j</sub> (m) — Subgrade Drag</label>
+                        <input type="number" id="jointSpacing" value="4.5" min="2" max="12" step="0.5">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <div class="input-label-container">
+                        <label>สัมประสิทธิ์แรงเสียดทาน subgrade F</label>
+                        <span class="input-value-display" id="friction-val">1.5</span>
+                    </div>
+                    <input type="range" id="friction" min="0.5" max="2.5" value="1.5" step="0.1">
+                </div>
+            </div>
+        </div>
+
+        <!-- ฝั่งขวา: ผลการตรวจสอบและรายการคำนวณ -->
+        <div>
+            <div class="card">
+                <div class="card-title">สรุปผลการตรวจสอบ (Summary)</div>
+                
+                <div id="statusBanner" class="status-banner status-safe">
+                    <span>ผ่านเกณฑ์โครงสร้างปลอดภัย (Safe)</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-box">
+                        <div class="metric-label">ความเค้นดัด Allowable (F<sub>b</sub>)</div>
+                        <div class="metric-value" id="fb-metric">0.00 ksc</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Max Flexural Stress (ควบคุม)</div>
+                        <div class="metric-value" id="fmax-metric">0.00 ksc</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">สถานะ Punching Shear (Rack)</div>
+                        <div class="metric-value" id="punch-metric" style="font-size: 16px;">Pass</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">เหล็กควบคุม A<sub>s,req</sub></div>
+                        <div class="metric-value" id="as-metric" style="font-size: 16px;">0.00 cm²/m</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Crack Width (ควบคุม)</div>
+                        <div class="metric-value" id="crack-metric" style="font-size: 16px;">0.00 mm</div>
+                    </div>
+                </div>
+
+                <!-- ตารางเปรียบเทียบ Stress แต่ละตำแหน่ง -->
+                <table class="stress-table" id="stressTable">
+                    <!-- ข้อมูลจะถูกสร้างด้วย Javascript -->
+                </table>
+                
+                <!-- Section: กราฟิกประกอบ -->
+                <div class="card-title" style="margin-top: 20px; font-size: 16px;">กราฟิกประกอบข้อมูล (Visual Illustrations)</div>
+                <div class="grid-3-col" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                    
+                    <!-- Graphic 1: Section -->
+                    <div class="graphic-box">
+                        <div class="graphic-title">รูปตัดแผ่นพื้น (Cross Section)</div>
+                        <svg class="svg-container" viewBox="0 0 200 160">
+                            <defs>
+                                <marker id="small-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#16a34a" />
+                                </marker>
+                                <marker id="large-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
+                                </marker>
+                            </defs>
+                            
+                            <!-- Soil -->
+                            <rect x="10" y="100" width="180" height="40" fill="#d4c4b7" stroke="#a8a29e" stroke-width="1"/>
+                            <text x="100" y="125" text-anchor="middle" font-size="10" fill="#444">ดินบดอัด k = <tspan id="svg-k">4.0</tspan></text>
+                            
+                            <!-- Slab -->
+                            <rect x="10" y="60" width="180" height="40" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                            <text x="100" y="83" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">พื้น คสล. h=<tspan id="svg-h">25</tspan> cm</text>
+                            
+                            <!-- Uniform Loads (10 small arrows, connected) -->
+                            <line x1="20" y1="20" x2="182" y2="20" stroke="#16a34a" stroke-width="1.5"/>
+                            <line x1="20" y1="20" x2="20" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="38" y1="20" x2="38" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="56" y1="20" x2="56" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="74" y1="20" x2="74" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="92" y1="20" x2="92" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="110" y1="20" x2="110" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="128" y1="20" x2="128" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="146" y1="20" x2="146" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="164" y1="20" x2="164" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            <line x1="182" y1="20" x2="182" y2="45" stroke="#16a34a" stroke-width="1.5" marker-end="url(#small-arrow)"/>
+                            
+                            <!-- Axle Load (1 large arrow in center) -->
+                            <line x1="101" y1="0" x2="101" y2="55" stroke="#dc2626" stroke-width="3.5" marker-end="url(#large-arrow)"/>
+                            
+                            <text x="50" y="12" font-size="8" fill="#16a34a">Uniform <tspan id="svg-w">3000</tspan></text>
+                            <text x="135" y="12" font-size="9" fill="#dc2626" font-weight="bold">Axle Load</text>
+                        </svg>
+                    </div>
+
+                    <!-- Graphic 2: Westergaard -->
+                    <div class="graphic-box">
+                        <div class="graphic-title">ตำแหน่งล้อ (Westergaard)</div>
+                        <svg class="svg-container" viewBox="0 0 200 160">
+                            <!-- Slab Panel -->
+                            <rect x="40" y="30" width="140" height="110" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4"/>
+                            
+                            <!-- Corner -->
+                            <circle cx="40" cy="30" r="10" fill="#ef4444" opacity="0.8"/>
+                            <text x="40" y="20" text-anchor="middle" font-size="9" fill="#ef4444" font-weight="bold">Corner</text>
+                            
+                            <!-- Edge -->
+                            <circle cx="110" cy="30" r="10" fill="#f59e0b" opacity="0.8"/>
+                            <text x="110" y="20" text-anchor="middle" font-size="9" fill="#d97706" font-weight="bold">Edge</text>
+                            
+                            <!-- Interior -->
+                            <circle cx="110" cy="85" r="10" fill="#3b82f6" opacity="0.8"/>
+                            <text x="110" y="108" text-anchor="middle" font-size="9" fill="#2563eb" font-weight="bold">Interior</text>
+
+                            <!-- Max Stress Info -->
+                            <rect x="30" y="125" width="160" height="25" fill="rgba(255,255,255,0.9)" rx="4"/>
+                            <text x="110" y="142" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">Westergaard Max: <tspan id="svg-wester-max" fill="#dc2626">0.00 ksc</tspan></text>
+                        </svg>
+                    </div>
+
+                    <!-- Graphic 3: Punching Shear -->
+                    <div class="graphic-box">
+                        <div class="graphic-title">แรงเฉือนทะลุ (Punching)</div>
+                        <svg class="svg-container" viewBox="0 0 200 160">
+                            <!-- Slab Background -->
+                            <rect x="30" y="20" width="140" height="120" fill="#e2e8f0" rx="4"/>
+                            <!-- Critical Perimeter -->
+                            <rect id="svg-peri-rect" x="70" y="50" width="60" height="60" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="3,3"/>
+                            <!-- Base Plate -->
+                            <rect id="svg-base-rect" x="85" y="65" width="30" height="30" fill="#334155"/>
+                            
+                            <!-- Labels -->
+                            <text x="100" y="45" text-anchor="middle" font-size="9" fill="#dc2626">Critical Perimeter (bo)</text>
+                            <text x="100" y="105" text-anchor="middle" font-size="9" fill="#f8fafc"><tspan id="svg-plate-dim">15x15</tspan></text>
+                            <text x="100" y="150" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="bold">d = <tspan id="svg-d">22.0</tspan> cm</text>
+                        </svg>
+                    </div>
+
+                </div>
+
+                <div class="card-title" style="margin-top: 20px; font-size: 16px;">รายการคำนวณละเอียด (Detailed Calculations)</div>
+                <div class="calc-report" id="calcReport">
+                    <!-- จะถูกเติมด้วย Javascript -->
+                </div>
+
+                <div class="card-title" style="margin-top: 30px; font-size: 16px;">การออกแบบรอยต่อ (Joint Design)</div>
+                <div class="calc-report" id="jointReport">
+                    <!-- จะถูกเติมด้วย Javascript -->
+                </div>
+
+                <div class="card-title" style="margin-top: 30px; font-size: 16px;">แปลนพื้นและรายละเอียดรอยต่อ (Slab Plan &amp; Joint Layout)</div>
+                <div id="planGraphic" style="width:100%; overflow-x:auto; padding:10px 0;">
+                    <!-- SVG plan -->
+                </div>
+                <div id="sectionGraphic" style="width:100%; overflow-x:auto; padding:10px 0;">
+                    <!-- SVG section -->
+                </div>
+
+                <div class="card-title" style="margin-top: 30px; font-size: 16px;">คำแนะนำการจัดทำแบบ (Execution Notes)</div>
+                <ul class="recommendation-list">
+                    <li class="recommendation-item" id="rec-reinforcement">-</li>
+                    <li class="recommendation-item" id="rec-joint">-</li>
+                    <li class="recommendation-item" id="rec-dowel">-</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const inputs = {
+        projectName: document.getElementById('projectName'),
+        areaNo: document.getElementById('areaNo'),
+        engineer: document.getElementById('engineer'),
+        thickness: document.getElementById('thickness'),
+        fc: document.getElementById('fc'),
+        uniformLoad: document.getElementById('uniformLoad'),
+        axleLoad: document.getElementById('axleLoad'),
+        edgeDist: document.getElementById('edgeDist'),
+        cornerDist: document.getElementById('cornerDist'),
+        kValue: document.getElementById('kValue'),
+        sf: document.getElementById('sf'),
+        rackLoad: document.getElementById('rackLoad'),
+        baseW: document.getElementById('baseW'),
+        baseL: document.getElementById('baseL'),
+        fy: document.getElementById('fy'),
+        wAllow: document.getElementById('wAllow'),
+        barDia: document.getElementById('barDia'),
+        cover: document.getElementById('cover'),
+        spacing: document.getElementById('spacing'),
+        jointSpacing: document.getElementById('jointSpacing'),
+        friction: document.getElementById('friction')
+    };
+
+    function formatNumber(num) {
+        return parseFloat(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function updateCalculations() {
+        // --- ดึงค่า Input ---
+        const h = parseFloat(inputs.thickness.value);
+        const fc = parseFloat(inputs.fc.value);
+        const w = parseFloat(inputs.uniformLoad.value);
+        const pAxle = parseFloat(inputs.axleLoad.value);
+        const k = parseFloat(inputs.kValue.value);
+        const sf = parseFloat(inputs.sf.value);
+        const pRack = parseFloat(inputs.rackLoad.value);
+        const baseW = parseFloat(inputs.baseW.value);
+        const baseL = parseFloat(inputs.baseL.value);
+
+        // --- อัปเดตตัวเลขใน UI Text ---
+        document.getElementById('thickness-val').innerText = h + " cm";
+        document.getElementById('uniformLoad-val').innerText = formatNumber(w) + " kg/m²";
+        document.getElementById('axleLoad-val').innerText = pAxle + " Tons";
+        document.getElementById('kValue-val').innerText = k.toFixed(1) + " kg/cm³";
+        document.getElementById('sf-val').innerText = sf.toFixed(1);
+        document.getElementById('rackLoad-val').innerText = formatNumber(pRack) + " kg";
+        document.getElementById('friction-val').innerText = parseFloat(inputs.friction.value).toFixed(1);
+
+        // --- เริ่มต้นการคำนวณ ---
+        // 1. Properties
+        const fr = 2.0 * Math.sqrt(fc); // Modulus of Rupture (ksc)
+        const fb = fr / sf; // Allowable Flexural Stress (ksc)
+        const ec = 15100 * Math.sqrt(fc); // Concrete Modulus (ksc)
+        const nu = 0.15; // Poisson's ratio
+        const L = Math.pow((ec * Math.pow(h, 3)) / (12 * (1 - Math.pow(nu, 2)) * k), 0.25); // Radius of Relative Stiffness
+
+        // 2. Uniform Load (Aisle Loading Approximation)
+        const w_cm = w / 10000; // kg/cm²
+        const f_uniform = 0.32 * w_cm * Math.pow(L / h, 2);
+
+        // 3. Wheel Loads (Westergaard)
+        const P = (pAxle * 1000) / 2; // น้ำหนักต่อล้อ (kg)
+        const tirePressure = 7.0; // สมมติแรงดันลมยางรถบรรทุกหนัก 7 ksc (~100 psi)
+        const a = Math.sqrt(P / (Math.PI * tirePressure)); // รัศมีหน้าสัมผัส
+        
+        let b = a;
+        if (a < 1.724 * h) {
+            b = Math.sqrt(1.6 * Math.pow(a, 2) + Math.pow(h, 2)) - 0.675 * h;
+        }
+
+        // Interior Stress (Westergaard PCA)
+        const f_interior = ((0.549 * P) / Math.pow(h, 2)) * (Math.log(L / b) + 0.6159);
+        
+        // Edge Stress (Kelley/Westergaard) — ค่าที่ขอบพอดี (worst case, x=0)
+        const f_edge0 = ((0.572 * P) / Math.pow(h, 2)) * (4 * Math.log10(L / b) + 0.359);
+        
+        // Corner Stress (Spangler/Westergaard) — ค่าที่มุมพอดี (worst case, x=0)
+        const f_corner0 = ((3 * P) / Math.pow(h, 2)) * (1 - Math.pow((a * Math.sqrt(2)) / L, 0.6));
+
+        // --- ลดความเค้นตามระยะจากศูนย์กลางล้อถึงขอบ/มุม (Exponential Decay อิง L) ---
+        // f(x) = f_int + (f_worst - f_int) * e^(-α·x/L) ; clamp ไม่ต่ำกว่า f_interior
+        // อ้างอิงพฤติกรรม influence ของ slab-on-elastic-foundation (Westergaard/Pickett-Ray)
+        const xe = parseFloat(inputs.edgeDist.value);   // ระยะจากขอบ (cm)
+        const xc = parseFloat(inputs.cornerDist.value); // ระยะจากมุม (cm)
+        const alpha_e = 1.0;  // decay rate ขอบ (~1 radius of relative stiffness)
+        const alpha_c = 1.0;  // decay rate มุม
+
+        const decay_e = Math.exp(-alpha_e * xe / L);
+        const decay_c = Math.exp(-alpha_c * xc / L);
+
+        // ถ้า edge/corner stress สูงกว่า interior จึงจะ decay เข้าหา interior; clamp lower bound = f_interior
+        let f_edge = f_interior + Math.max(0, (f_edge0 - f_interior)) * decay_e;
+        let f_corner = f_interior + Math.max(0, (f_corner0 - f_interior)) * decay_c;
+        // เผื่อกรณี f_edge0/f_corner0 < f_interior (พื้นหนามาก) คงค่าเดิมไม่ให้เพี้ยน
+        if (f_edge0 <= f_interior) f_edge = f_edge0;
+        if (f_corner0 <= f_interior) f_corner = f_corner0;
+
+        // หา Max ของล้อรถ และ Max ควบคุมรวมทั้งหมด
+        const max_wheel = Math.max(f_interior, f_edge, f_corner);
+        const max_flexure = Math.max(f_uniform, max_wheel);
+        const flexure_pass = max_flexure <= fb;
+
+        // 4. Punching Shear (ACI 318 - Working Stress Approach for SOG)
+        const d = h - 3.0; // Effective depth (cm) (สมมติระยะหุ้ม 3 cm)
+        const bo = 2 * (baseW + d) + 2 * (baseL + d); // Critical Perimeter (cm)
+        const vu = pRack / (bo * d); // Working Shear Stress (ksc)
+        
+        const vc_allow = 0.53 * Math.sqrt(fc); // Allowable Shear Stress (ACI 318, no SF)
+        const shear_pass = vu <= vc_allow;
+
+        // ============================================================
+        // 5. ออกแบบเหล็กเสริมรับแรงดัด + ตรวจ Crack Width (ACI 224R)
+        // ============================================================
+        const fy = parseFloat(inputs.fy.value);          // ksc
+        const w_allow = parseFloat(inputs.wAllow.value); // mm
+        const barDia = parseFloat(inputs.barDia.value);  // mm
+        const cover = parseFloat(inputs.cover.value);    // cm
+        const spacing = parseFloat(inputs.spacing.value);// cm
+        const Lj = parseFloat(inputs.jointSpacing.value);// m
+        const Fric = parseFloat(inputs.friction.value);  // friction coeff
+
+        const b_strip = 100.0;                            // พิจารณาต่อความกว้าง 1 m (cm)
+        const dbcm = barDia / 10.0;                       // เส้นผ่านศูนย์กลาง (cm)
+        const d_eff = h - cover - dbcm / 2.0;             // ความลึกประสิทธิผล (cm)
+
+        // 5.1 โมเมนต์ดัดใช้งานจากความเค้นควบคุม  M = f * S,  S = b*h^2/6
+        const S_sec = (b_strip * Math.pow(h, 2)) / 6.0;   // section modulus (cm^3) ต่อ 1 m
+        const M_service = max_flexure * S_sec;            // kg-cm  (ความเค้นดัดควบคุม × S)
+
+        // 5.2 เหล็กเสริมรับแรงดัด (Working Stress, fs = 0.5 fy, j ≈ 0.90)
+        const fs_allow = 0.5 * fy;                        // ksc
+        const j_arm = 0.90;
+        const As_flexure = M_service / (fs_allow * j_arm * d_eff); // cm^2/m
+
+        // 5.3 เหล็ก Shrinkage/Temperature — Subgrade Drag Equation (ACI 360/WRI)
+        //     As = F * L * W / (2 * fs)  ;  W = น้ำหนักพื้นต่อ m^2, fs = 0.67 fy (75%) → ใช้ 2/3 fy
+        const slab_weight = 2400 * (h / 100.0);           // kg/m^2 (γc=2400)
+        const fs_temp = (2.0 / 3.0) * fy;                 // ksc (ผิว mild)
+        // As_drag (cm^2/m): F * Lj(m→cm)/2 * slabW(kg/m2→kg/cm2 ต่อ 1cm strip) ... ใช้สูตรมาตรฐานหน่วยเมตริก
+        const As_drag = (Fric * (Lj * 100) * (slab_weight / 10000)) / (2 * fs_temp); // cm^2 ต่อ 1 cm? -> ปรับต่อเมตร
+        const As_drag_m = As_drag * 100;                  // cm^2/m
+
+        // 5.4 เหล็กขั้นต่ำ Temperature & Shrinkage ตาม ACI 318 (0.0018 Ag สำหรับ fy=4000)
+        const rho_ts = fy >= 4000 ? 0.0018 : 0.0020;
+        const As_min_ts = rho_ts * b_strip * h;           // cm^2/m
+
+        // 5.5 หน้าตัดเหล็กที่จัดวางจริง (As provided) จาก DB@spacing
+        const area_bar = Math.PI * Math.pow(dbcm, 2) / 4.0;
+        const n_bar = b_strip / spacing;                  // จำนวนเส้นต่อเมตร
+        const As_prov = area_bar * n_bar;                 // cm^2/m
+
+        // 5.6 As ควบคุม = ค่าสูงสุดของทุกกรณี
+        const As_required = Math.max(As_flexure, As_drag_m, As_min_ts);
+        let As_gov_label = "แรงดัด (Flexure)";
+        if (As_drag_m >= As_flexure && As_drag_m >= As_min_ts) As_gov_label = "Subgrade Drag (Shrinkage)";
+        if (As_min_ts >= As_flexure && As_min_ts >= As_drag_m) As_gov_label = "Temp/Shrinkage ขั้นต่ำ ACI 318";
+        const As_ok = As_prov >= As_required;
+
+        // 5.7 ระยะห่างสูงสุดที่ต้องการเพื่อให้ As_prov >= As_required
+        const spacing_req = area_bar * b_strip / As_required; // cm
+
+        // 5.8 Crack Width — Gergely-Lutz & Frosch
+        // fs ใช้งานที่เหล็ก (ประมาณจาก M กับ As จริง): fs = M/(As*j*d)
+        const fs_service = As_prov > 0 ? M_service / (As_prov * j_arm * d_eff) : 0; // ksc
+        const fs_MPa = fs_service * 0.0980665;            // ksc → MPa
+        const dc = cover + dbcm / 2.0;                    // ระยะจากผิวถึง c.g. เหล็กชั้นนอก (cm)
+        // จำนวนเหล็กในแถบ b_strip → พื้นที่รับแรงดึงเฉลี่ยต่อเส้น A = 2*dc*s
+        const A_eff = 2 * dc * spacing;                   // cm^2 (พื้นที่คอนกรีตหุ้มต่อเส้น)
+        // Gergely-Lutz: w = 0.011 * β * fs * (dc*A)^(1/3) *1e-3 (mm), fs in MPa, dc & A in mm
+        const beta_gl = 1.20;                             // (h2/h1) โดยประมาณ สำหรับ SOG one-layer
+        const dc_mm = dc * 10.0;
+        const A_mm2 = A_eff * 100.0;                      // cm^2 → mm^2
+        const w_gergely = 0.011 * beta_gl * fs_MPa * Math.pow(dc_mm * A_mm2, 1.0/3.0) / 1000.0; // mm
+        // Frosch (2001): w = 2 * (fs/Es) * β * sqrt(dc^2 + (s/2)^2) ; Es=200000 MPa, ผลลัพธ์ mm
+        const Es_MPa = 2039000 * 0.0980665;               // ~200,000 MPa
+        const s_mm = spacing * 10.0;
+        const w_frosch = 2 * (fs_MPa / Es_MPa) * beta_gl * Math.sqrt(Math.pow(dc_mm,2) + Math.pow(s_mm/2,2)); // mm
+        const w_control = Math.max(w_gergely, w_frosch);  // ใช้ค่ามากเป็นตัวควบคุม
+        const crack_pass = w_control <= w_allow;
+
+
+        // --- อัปเดตตารางแจกแจง Stress (Breakdown Table) ---
+        const stressData = [
+            { id: 'uniform', label: 'Uniform Load (โหลดแผ่กระจาย)', val: f_uniform },
+            { id: 'interior', label: 'Axle Load - Interior (กึ่งกลางพื้น)', val: f_interior },
+            { id: 'edge', label: `Axle Load - Edge (ขอบพื้น, x=${xe} cm)`, val: f_edge },
+            { id: 'corner', label: `Axle Load - Corner (มุมพื้น, x=${xc} cm)`, val: f_corner }
+        ];
+
+        let tableHTML = `
+            <tr>
+                <th>จุดกำเนิดแรง / ตำแหน่ง (Load Source)</th>
+                <th>ความเค้นดัดเกิดจริง (Actual Stress)</th>
+                <th>ความเค้นที่ยอมให้ (Allowable)</th>
+                <th>สถานะตรวจสอบ</th>
+            </tr>
+        `;
+        
+        stressData.forEach(item => {
+            let isMax = (item.val === max_flexure);
+            let isPass = (item.val <= fb);
+            tableHTML += `
+                <tr class="${isMax ? 'max-stress' : ''}">
+                    <td>${item.label} ${isMax ? '<span class="badge-max">Max ควบคุม</span>' : ''}</td>
+                    <td>${item.val.toFixed(2)} ksc</td>
+                    <td>${fb.toFixed(2)} ksc</td>
+                    <td class="${isPass ? 'status-pass' : 'status-fail'}">${isPass ? 'PASS' : 'FAIL'}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('stressTable').innerHTML = tableHTML;
+
+
+        // --- อัปเดตกราฟิก SVG ---
+        // Graphic 1
+        document.getElementById('svg-h').textContent = h;
+        document.getElementById('svg-k').textContent = k.toFixed(1);
+        document.getElementById('svg-w').textContent = formatNumber(w);
+        
+        // Graphic 2
+        document.getElementById('svg-wester-max').textContent = max_wheel.toFixed(2) + " ksc";
+        document.getElementById('svg-wester-max').setAttribute('fill', max_wheel > fb ? '#dc2626' : '#16a34a');
+
+        // Graphic 3
+        document.getElementById('svg-plate-dim').textContent = `${baseW}x${baseL}`;
+        document.getElementById('svg-d').textContent = d.toFixed(1);
+
+        // --- แสดงผลสรุปด้านบน ---
+        document.getElementById('fb-metric').innerText = fb.toFixed(2) + " ksc";
+        
+        const fmaxEl = document.getElementById('fmax-metric');
+        fmaxEl.innerText = max_flexure.toFixed(2) + " ksc";
+        fmaxEl.className = flexure_pass ? "metric-value" : "metric-value metric-alert";
+
+        const punchEl = document.getElementById('punch-metric');
+        punchEl.innerText = shear_pass ? "Passed (" + vu.toFixed(2) + ")" : "Failed (" + vu.toFixed(2) + ")";
+        punchEl.className = shear_pass ? "metric-value" : "metric-value metric-alert";
+
+        const asEl = document.getElementById('as-metric');
+        asEl.innerText = As_required.toFixed(2) + " cm²/m";
+        asEl.className = As_ok ? "metric-value" : "metric-value metric-alert";
+
+        const crackEl = document.getElementById('crack-metric');
+        crackEl.innerText = w_control.toFixed(3) + " mm";
+        crackEl.className = crack_pass ? "metric-value" : "metric-value metric-alert";
+
+        const statusBanner = document.getElementById('statusBanner');
+        if (flexure_pass && shear_pass && As_ok && crack_pass) {
+            statusBanner.className = "status-banner status-safe";
+            statusBanner.innerHTML = "<span>ผ่านเกณฑ์โครงสร้างปลอดภัย (Safe)</span>";
+        } else {
+            statusBanner.className = "status-banner status-unsafe";
+            let reasons = [];
+            if (!flexure_pass) reasons.push("ความเค้นดัดเกินขีดจำกัด");
+            if (!shear_pass) reasons.push("เสี่ยงต่อแรงเฉือนทะลุ (Punching)");
+            if (!As_ok) reasons.push("เหล็กเสริมไม่พอ (As)");
+            if (!crack_pass) reasons.push("รอยร้าวเกินยอมให้ (Crack Width)");
+            statusBanner.innerHTML = "<span>ไม่ผ่านเกณฑ์: " + reasons.join(", ") + "</span>";
+        }
+
+        // --- สร้าง HTML สำหรับรายการคำนวณละเอียด ---
+        let calcHTML = `
+            <div class="calc-step">
+                <div class="calc-title">1. ข้อมูลคุณสมบัติวัสดุและหน้าตัด (Section & Material Properties)</div>
+                <div class="calc-eq">กำลังอัดคอนกรีต f'<sub>c</sub> = ${fc.toFixed(2)} ksc, ความหนาพื้น h = ${h.toFixed(2)} cm</div>
+                <div class="calc-eq">โมดูลัสแตกหัก (Modulus of Rupture, f<sub>r</sub>)</div>
+                <div class="calc-sub">f<sub>r</sub> = 2.0√f'<sub>c</sub> = 2.0 * √${fc} = ${fr.toFixed(2)} ksc</div>
+                <div class="calc-eq">ความเค้นดัดที่ยอมให้ (Allowable Flexural Stress, F<sub>b</sub>)</div>
+                <div class="calc-sub">F<sub>b</sub> = f<sub>r</sub> / SF = ${fr.toFixed(2)} / ${sf.toFixed(2)} = <span class="calc-res">${fb.toFixed(2)} ksc</span></div>
+                <div class="calc-eq">รัศมีความแข็งเกร็งสัมพัทธ์ (Radius of Relative Stiffness, L)</div>
+                <div class="calc-sub">E<sub>c</sub> = 15100√f'<sub>c</sub> = 15100 * √${fc} = ${formatNumber(ec.toFixed(0))} ksc</div>
+                <div class="calc-sub">L = [ (E<sub>c</sub>·h³) / (12(1-μ²)k) ]<sup>0.25</sup></div>
+                <div class="calc-sub">L = [ (${formatNumber(ec.toFixed(0))} * ${h}³) / (12(1-0.15²) * ${k}) ]<sup>0.25</sup> = <b>${L.toFixed(2)} cm</b></div>
+            </div>
+
+            <div class="calc-step">
+                <div class="calc-title">2. การตรวจสอบแรงดัดจากน้ำหนักล้อรถบรรทุก (Westergaard Equations)</div>
+                <div class="calc-sub">น้ำหนักลงล้อต่อข้าง P = (Axle Load / 2) = (${pAxle} * 1000) / 2 = ${formatNumber(P)} kg</div>
+                <div class="calc-sub">รัศมีหน้าสัมผัสล้อยาง a = √(P / π·p) = √(${P} / (π * 7.0)) = ${a.toFixed(2)} cm</div>
+                <div class="calc-sub">รัศมีเทียบเท่า b = ${b.toFixed(2)} cm <i>(เนื่องจาก a ${a < 1.724*h ? '<' : '>='} 1.724h)</i></div>
+                
+                <div class="calc-eq" style="margin-top:8px;">2.1 ความเค้นกึ่งกลางพื้น (Interior Loading)</div>
+                <div class="calc-sub">f<sub>i</sub> = (0.549·P / h²) * [ ln(L/b) + 0.6159 ]</div>
+                <div class="calc-sub">f<sub>i</sub> = (0.549 * ${P} / ${h}²) * [ ln(${L.toFixed(2)}/${b.toFixed(2)}) + 0.6159 ] = <b>${f_interior.toFixed(2)} ksc</b></div>
+
+                <div class="calc-eq" style="margin-top:8px;">2.2 ความเค้นขอบพื้น (Edge Loading) — ปรับตามระยะ x<sub>e</sub></div>
+                <div class="calc-sub">f<sub>e0</sub> (ล้อที่ขอบพอดี) = (0.572·P / h²)·[4·log<sub>10</sub>(L/b) + 0.359] = <b>${f_edge0.toFixed(2)} ksc</b></div>
+                <div class="calc-sub">ลดตามระยะ: f<sub>e</sub> = f<sub>i</sub> + (f<sub>e0</sub> − f<sub>i</sub>)·e<sup>(−α·x<sub>e</sub>/L)</sup> , α=${alpha_e.toFixed(1)}, x<sub>e</sub>=${xe} cm</div>
+                <div class="calc-sub">f<sub>e</sub> = ${f_interior.toFixed(2)} + (${f_edge0.toFixed(2)} − ${f_interior.toFixed(2)})·e<sup>(−${(alpha_e*xe/L).toFixed(3)})</sup> = <b>${f_edge.toFixed(2)} ksc</b> <span style="color:#64748b;">(decay=${decay_e.toFixed(3)})</span></div>
+
+                <div class="calc-eq" style="margin-top:8px;">2.3 ความเค้นมุมพื้น (Corner Loading) — ปรับตามระยะ x<sub>c</sub></div>
+                <div class="calc-sub">f<sub>c0</sub> (ล้อที่มุมพอดี) = (3·P / h²)·[1 − (a√2/L)<sup>0.6</sup>] = <b>${f_corner0.toFixed(2)} ksc</b></div>
+                <div class="calc-sub">ลดตามระยะ: f<sub>c</sub> = f<sub>i</sub> + (f<sub>c0</sub> − f<sub>i</sub>)·e<sup>(−α·x<sub>c</sub>/L)</sup> , α=${alpha_c.toFixed(1)}, x<sub>c</sub>=${xc} cm</div>
+                <div class="calc-sub">f<sub>c</sub> = ${f_interior.toFixed(2)} + (${f_corner0.toFixed(2)} − ${f_interior.toFixed(2)})·e<sup>(−${(alpha_c*xc/L).toFixed(3)})</sup> = <b>${f_corner.toFixed(2)} ksc</b> <span style="color:#64748b;">(decay=${decay_c.toFixed(3)})</span></div>
+                
+                <div class="calc-sub" style="margin-top:8px; font-weight:bold;">สรุปความเค้นดัดจากล้อสูงสุด = ${Math.max(f_interior, f_edge, f_corner).toFixed(2)} ksc 
+                <span class="${Math.max(f_interior, f_edge, f_corner) <= fb ? 'calc-res' : 'calc-res-bad'}">(${Math.max(f_interior, f_edge, f_corner) <= fb ? '<=' : '>'} F<sub>b</sub>)</span></div>
+            </div>
+
+            <div class="calc-step">
+                <div class="calc-title">3. การตรวจสอบแรงเฉือนทะลุ (Punching Shear - ACI 318) สำหรับชั้นวางสินค้า</div>
+                <div class="calc-sub">น้ำหนักกดลงขาชั้นวาง (Post Load) P<sub>rack</sub> = ${formatNumber(pRack)} kg</div>
+                <div class="calc-sub">ระยะความลึกประสิทธิผล d = h - 3.0 = ${h} - 3 = ${d.toFixed(2)} cm</div>
+                <div class="calc-sub">เส้นรอบรูปวิกฤต b<sub>o</sub> = 2(W+d) + 2(L+d) = 2(${baseW}+${d}) + 2(${baseL}+${d}) = ${bo.toFixed(2)} cm</div>
+                <div class="calc-eq">ความเค้นเฉือนทะลุเกิดจริง (Working Shear Stress, v)</div>
+                <div class="calc-sub">v = P<sub>rack</sub> / (b<sub>o</sub>·d) = ${pRack} / (${bo.toFixed(2)} * ${d.toFixed(2)}) = <b>${vu.toFixed(2)} ksc</b></div>
+                <div class="calc-eq">ความเค้นเฉือนที่คอนกรีตรับได้ (Allowable Shear Stress, v<sub>allow</sub>)</div>
+                <div class="calc-sub">v<sub>allow</sub> = 0.53√f'<sub>c</sub> = 0.53 * √${fc} = <b>${vc_allow.toFixed(2)} ksc</b> <span style="color:#64748b;">(ACI 318 — ไม่หาร SF)</span></div>
+                <div class="calc-sub" style="margin-top:8px; font-weight:bold;">ตรวจสอบ: v = ${vu.toFixed(2)} ksc 
+                <span class="${shear_pass ? 'calc-res' : 'calc-res-bad'}">(${shear_pass ? '<=' : '>'} ${vc_allow.toFixed(2)} ksc)</span></div>
+            </div>
+
+            <div class="calc-step">
+                <div class="calc-title">4. การออกแบบปริมาณเหล็กเสริมรับแรงดัด (Flexural Reinforcement — Working Stress)</div>
+                <div class="calc-sub">ความลึกประสิทธิผล d = h − c<sub>c</sub> − D<sub>b</sub>/2 = ${h} − ${cover} − ${(dbcm/2).toFixed(2)} = <b>${d_eff.toFixed(2)} cm</b></div>
+                <div class="calc-sub">โมดูลัสหน้าตัด S = b·h²/6 = 100·${h}²/6 = ${formatNumber(S_sec.toFixed(0))} cm³ ต่อความกว้าง 1 ม.</div>
+                <div class="calc-eq">โมเมนต์ดัดใช้งานจากความเค้นควบคุม (M = f<sub>max</sub> · S)</div>
+                <div class="calc-sub">M = ${max_flexure.toFixed(2)} × ${formatNumber(S_sec.toFixed(0))} = <b>${formatNumber(M_service.toFixed(0))} kg·cm</b> (= ${(M_service/100000).toFixed(2)} t·m /m)</div>
+                <div class="calc-eq">หน่วยแรงเหล็กที่ยอมให้ f<sub>s</sub> = 0.5 f<sub>y</sub> = <b>${fs_allow.toFixed(0)} ksc</b> ; j ≈ ${j_arm}</div>
+                <div class="calc-sub">A<sub>s,flexure</sub> = M / (f<sub>s</sub>·j·d) = ${formatNumber(M_service.toFixed(0))} / (${fs_allow.toFixed(0)}·${j_arm}·${d_eff.toFixed(2)}) = <span class="calc-res">${As_flexure.toFixed(2)} cm²/m</span></div>
+            </div>
+
+            <div class="calc-step">
+                <div class="calc-title">5. เหล็กกันร้าวจากการยืด-หดตัว (Shrinkage / Temperature)</div>
+                <div class="calc-eq">5.1 วิธี Subgrade Drag (ACI 360R / WRI)</div>
+                <div class="calc-sub">น้ำหนักพื้น W = γ<sub>c</sub>·h = 2400 × ${(h/100).toFixed(2)} = ${slab_weight.toFixed(0)} kg/m² ; F = ${Fric.toFixed(1)} ; L<sub>j</sub> = ${Lj} m</div>
+                <div class="calc-sub">A<sub>s</sub> = F·L·W / (2·f<sub>s</sub>) , f<sub>s</sub> = ⅔f<sub>y</sub> = ${fs_temp.toFixed(0)} ksc → <span class="calc-res">${As_drag_m.toFixed(2)} cm²/m</span></div>
+                <div class="calc-eq" style="margin-top:8px;">5.2 เหล็กขั้นต่ำ Temp/Shrinkage (ACI 318, ρ = ${rho_ts})</div>
+                <div class="calc-sub">A<sub>s,min</sub> = ρ·b·h = ${rho_ts} × 100 × ${h} = <span class="calc-res">${As_min_ts.toFixed(2)} cm²/m</span></div>
+            </div>
+
+            <div class="calc-step" style="border-left:4px solid #16a34a;">
+                <div class="calc-title">6. สรุปปริมาณเหล็กควบคุม (Governing As) — เลือกค่าสูงสุด</div>
+                <table style="width:100%; border-collapse:collapse; font-size:0.9em; margin:6px 0;">
+                    <tr style="background:#f1f5f9;"><th style="text-align:left; padding:4px;">กรณี</th><th style="padding:4px;">A<sub>s</sub> (cm²/m)</th><th style="padding:4px;">สถานะ</th></tr>
+                    <tr><td style="padding:4px;">แรงดัด (Flexure)</td><td style="text-align:center;">${As_flexure.toFixed(2)}</td><td style="text-align:center;">${As_gov_label==='แรงดัด (Flexure)'?'◄ ควบคุม':''}</td></tr>
+                    <tr><td style="padding:4px;">Subgrade Drag</td><td style="text-align:center;">${As_drag_m.toFixed(2)}</td><td style="text-align:center;">${As_gov_label==='Subgrade Drag (Shrinkage)'?'◄ ควบคุม':''}</td></tr>
+                    <tr><td style="padding:4px;">Temp/Shrink ขั้นต่ำ ACI 318</td><td style="text-align:center;">${As_min_ts.toFixed(2)}</td><td style="text-align:center;">${As_gov_label==='Temp/Shrinkage ขั้นต่ำ ACI 318'?'◄ ควบคุม':''}</td></tr>
+                </table>
+                <div class="calc-sub" style="font-weight:bold;">A<sub>s,required</sub> = max(...) = <span class="calc-res">${As_required.toFixed(2)} cm²/m</span> (ควบคุมโดย: ${As_gov_label})</div>
+                <div class="calc-sub">เหล็กจัดวาง DB${barDia} @ ${spacing} cm → A<sub>s,prov</sub> = ${area_bar.toFixed(3)} × (100/${spacing}) = <b>${As_prov.toFixed(2)} cm²/m</b>
+                    <span class="${As_ok?'calc-res':'calc-res-bad'}">(${As_ok?'≥ พอ':'< ไม่พอ'} A<sub>s,req</sub>)</span></div>
+                <div class="calc-sub">ระยะเรียงสูงสุดที่ยอมให้ ≈ <b>${spacing_req.toFixed(1)} cm</b> เพื่อให้ A<sub>s,prov</sub> ≥ A<sub>s,req</sub></div>
+            </div>
+
+            <div class="calc-step" style="border-left:4px solid ${crack_pass?'#16a34a':'#dc2626'};">
+                <div class="calc-title">7. ตรวจสอบความกว้างรอยร้าวที่ผิวรับแรงดึง (Crack Width — ACI 224R)</div>
+                <div class="calc-sub">ระยะหุ้มถึง c.g. เหล็ก d<sub>c</sub> = c<sub>c</sub> + D<sub>b</sub>/2 = ${dc.toFixed(2)} cm ; ระยะเรียง s = ${spacing} cm</div>
+                <div class="calc-sub">หน่วยแรงในเหล็กใช้งาน f<sub>s</sub> = M/(A<sub>s,prov</sub>·j·d) = ${fs_service.toFixed(0)} ksc ≈ ${fs_MPa.toFixed(1)} MPa</div>
+                <div class="calc-eq" style="margin-top:8px;">7.1 สมการ Gergely–Lutz (คลาสสิก ACI 224R)</div>
+                <div class="calc-sub">w = 0.011·β·f<sub>s</sub>·∛(d<sub>c</sub>·A) , A = 2·d<sub>c</sub>·s = ${A_eff.toFixed(1)} cm² ; β = ${beta_gl}</div>
+                <div class="calc-sub">w<sub>GL</sub> = <b>${w_gergely.toFixed(3)} mm</b></div>
+                <div class="calc-eq" style="margin-top:8px;">7.2 สมการ Frosch (2001)</div>
+                <div class="calc-sub">w = 2·(f<sub>s</sub>/E<sub>s</sub>)·β·√(d<sub>c</sub>² + (s/2)²)</div>
+                <div class="calc-sub">w<sub>Frosch</sub> = <b>${w_frosch.toFixed(3)} mm</b></div>
+                <div class="calc-sub" style="margin-top:8px; font-weight:bold;">รอยร้าวควบคุม (ค่ามากสุด) w = ${w_control.toFixed(3)} mm เทียบ w<sub>allow</sub> = ${w_allow.toFixed(2)} mm
+                    <span class="${crack_pass?'calc-res':'calc-res-bad'}">(${crack_pass?'≤ ผ่าน':'> ไม่ผ่าน'})</span></div>
+            </div>
+        `;
+        document.getElementById('calcReport').innerHTML = calcHTML;
+
+        // --- คำแนะนำ ---
+        let recReinforcement = h >= 22 
+            ? `แนะนำเสริมเหล็ก 2 ชั้น (Double Layer) DB12 @ 0.15-0.20 ม. ทั้งสองทิศทาง เนื่องจากความหนาพื้นเกิน 20 ซม. และต้องรับ Bending Stress แบบ Reversal` 
+            : `เสริมเหล็กชั้นเดียว (Single Layer Top Mesh) Wire Mesh ไม่น้อยกว่า Ø6 มม. @ 15 ซม. เพื่อควบคุมรอยร้าวจากการหดตัว`;
+        document.getElementById('rec-reinforcement').innerHTML = "<strong>ระบบเหล็กเสริมที่แนะนำ:</strong> " + recReinforcement;
+
+        const minSpacing = (24 * h) / 100;
+        const maxSpacing = Math.min((36 * h) / 100, 4.5);
+        document.getElementById('rec-joint').innerHTML = `<strong>ระยะตัดรอยต่อเผื่อหด (Contraction Joint):</strong> ตัดตารางขนาด <strong>${minSpacing.toFixed(1)} ถึง ${maxSpacing.toFixed(1)} เมตร</strong> ตัดลึก <strong>${(h/4).toFixed(2)} cm</strong> (ภายใน 12-24 ชม. หลังเท)`;
+
+        let recDowel = h >= 25 
+            ? "บังคับติดตั้ง Dowel Bar แนะนำขนาด DB25 ยาว 50 ซม. @ 30 ซม. บริเวณ Construction Joint และบริเวณขอบแผ่นพื้น (Edge/Corner) เพื่อช่วยถ่ายแรงกระแทกจากล้อรถ" 
+            : "ติดตั้ง Dowel Bar ขนาด DB19 ยาว 45 ซม. @ 30 ซม. บริเวณ Joint ที่มีการสัญจรของรถผ่านข้ามแผ่น";
+        document.getElementById('rec-dowel').innerHTML = "<strong>ระบบเหล็กเดือยถ่ายแรง (Dowel Bar):</strong> " + recDowel;
+
+        // ============================================================
+        // 8. การออกแบบความกว้างรอยต่อที่ต้องตัด (Joint Width / Opening)
+        // ============================================================
+        // การเปิดของรอยต่อ = การหดตัวสะสมตลอดช่วง joint spacing
+        //   ΔL = C · L · (α·ΔT + ε_sh) · (subgrade friction adjustment)
+        // ใช้แนวทาง ACI/PCA: joint opening = spacing × total shrinkage strain × factor
+        const alpha_c_thermal = 10e-6;      // สัมประสิทธิ์การขยายตัวเชิงความร้อน /°C
+        const deltaT = 20;                   // ช่วงอุณหภูมิใช้งาน (°C) สมมติ
+        const eps_shrink = 400e-6;           // drying shrinkage strain (~0.0004)
+        const Cf = 0.65;                     // ค่าปรับ subgrade restraint (PCA: 0.65 สำหรับ base เสียดทาน)
+        const Lj_cm = Lj * 100;              // ระยะ joint (cm)
+        const eps_total = alpha_c_thermal * deltaT + eps_shrink;
+        const joint_open_cm = Cf * Lj_cm * eps_total;     // การเปิดรอยต่อ (cm)
+        const joint_open_mm = joint_open_cm * 10;         // mm
+        // ความกว้างร่องตัด (saw-cut width) แนะนำ = 3-6 mm; sealant reservoir กว้าง ≈ joint opening แต่ไม่น้อยกว่า 6 mm
+        const saw_cut_depth = h / 4.0;                    // cm (D/4 rule)
+        const sealant_width = Math.max(6, joint_open_mm * 1.5); // mm (เผื่อ sealant strain capacity)
+
+        document.getElementById('jointReport').innerHTML = `
+            <div class="calc-step">
+                <div class="calc-title">8.1 การเปิดตัวของรอยต่อเผื่อหด (Contraction Joint Opening)</div>
+                <div class="calc-sub">หน่วยการหดตัวรวม ε<sub>total</sub> = α·ΔT + ε<sub>sh</sub> = (${(alpha_c_thermal*1e6).toFixed(0)}×10⁻⁶ × ${deltaT}) + ${(eps_shrink*1e6).toFixed(0)}×10⁻⁶ = <b>${(eps_total*1e6).toFixed(0)}×10⁻⁶</b></div>
+                <div class="calc-eq">การเปิดรอยต่อ Δ = C·L·ε<sub>total</sub> , C=${Cf} (subgrade restraint), L=${Lj} m</div>
+                <div class="calc-sub">Δ = ${Cf} × ${Lj_cm} × ${(eps_total*1e6).toFixed(0)}×10⁻⁶ = <span class="calc-res">${joint_open_mm.toFixed(2)} mm</span></div>
+                <div class="calc-sub" style="margin-top:6px;">ความลึกร่องตัด (D/4 rule) = h/4 = <b>${saw_cut_depth.toFixed(1)} cm</b></div>
+                <div class="calc-sub">ความกว้างช่องยาแนว (Sealant Reservoir) แนะนำ ≥ <b>${sealant_width.toFixed(1)} mm</b> (เผื่อ strain capacity ของวัสดุยาแนว)</div>
+                <div class="calc-sub" style="color:#64748b;">*ร่องเลื่อยเริ่มต้น (initial saw-cut) กว้าง 3 mm ภายใน 6-18 ชม. หลังเท แล้วขยายเป็นช่องยาแนวภายหลัง</div>
+            </div>
+            <div class="calc-step" style="border-left:4px solid #ea580c;">
+                <div class="calc-title">8.2 Isolation Joint รอบเสา (ป้องกันการยึดรั้ง Restraint)</div>
+                <div class="calc-sub">รอบโครงสร้างเสา/ฐานราก ต้องแยกพื้นออกจากกันด้วย Isolation (Expansion) Joint กว้าง <b>10-13 mm</b> เต็มความหนาพื้น</div>
+                <div class="calc-sub">ใช้วัสดุอัดร่อง (compressible filler เช่น bituminous board / closed-cell foam) เพื่อให้พื้นเคลื่อนตัวอิสระ ป้องกันรอยร้าวจากการหดตัวที่ถูกเสายึดรั้ง</div>
+                <div class="calc-sub">รูปทรงรอบเสา: ทำเป็นวงกลม (diamond/circular blockout) หรือสี่เหลี่ยมหมุน 45° รอบเสา เพื่อกระจายความเค้นที่มุม ไม่ให้รอยร้าวพุ่งจากมุมเสา</div>
+            </div>
+        `;
+
+        drawSlabPlan(minSpacing, maxSpacing, h);
+        drawSlabSection(h, saw_cut_depth);
+    }
+
+    // ============================================================
+    // กราฟิกแปลนพื้น: 4 ชิ้น + contraction joint (dot) + dowel + mesh
+    // ============================================================
+    function drawSlabPlan(minS, maxS, h) {
+        const W = 620, H = 460, pad = 50;
+        const x0 = pad, y0 = pad, pw = W - 2*pad, ph = H - 2*pad;
+        const cx = x0 + pw/2, cy = y0 + ph/2;
+        const half = maxS.toFixed(1);
+
+        // เหล็กตะแกรง (mesh) — เส้นบางถี่
+        let mesh = '';
+        const step = pw/12;
+        for (let i=1;i<12;i++){ const xx=x0+i*step; mesh += `<line x1="${xx}" y1="${y0}" x2="${xx}" y2="${y0+ph}" stroke="#93c5fd" stroke-width="0.7"/>`; }
+        for (let j=1;j<12;j++){ const yy=y0+j*step; mesh += `<line x1="${x0}" y1="${yy}" x2="${x0+pw}" y2="${yy}" stroke="#93c5fd" stroke-width="0.7"/>`; }
+
+        // dowel bars ข้าม contraction joint (แนวตั้งกลาง + แนวนอนกลาง)
+        let dowels = '';
+        for (let k=-2;k<=2;k++){ const yy=cy+k*22; dowels += `<line x1="${cx-16}" y1="${yy}" x2="${cx+16}" y2="${yy}" stroke="#dc2626" stroke-width="3"/>`; }
+        for (let k=-2;k<=2;k++){ const xx=cx+k*22; dowels += `<line x1="${xx}" y1="${cy-16}" x2="${xx}" y2="${cy+16}" stroke="#dc2626" stroke-width="3"/>`; }
+
+        const svg = `
+        <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%; max-width:620px; height:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+            <text x="${W/2}" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">แปลนพื้น (Slab Plan) — แบ่ง 4 ชิ้นด้วย Contraction Joint</text>
+            <!-- ขอบพื้น -->
+            <rect x="${x0}" y="${y0}" width="${pw}" height="${ph}" fill="#eff6ff" stroke="#1e40af" stroke-width="2"/>
+            <!-- mesh -->
+            ${mesh}
+            <!-- contraction joints (เส้น dot) -->
+            <line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y0+ph}" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="${x0}" y1="${cy}" x2="${x0+pw}" y2="${cy}" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 4"/>
+            <!-- dowels -->
+            ${dowels}
+            <!-- isolation joint รอบเสา (ตัวอย่าง 1 มุม) -->
+            <rect x="${x0+18}" y="${y0+18}" width="26" height="26" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="2 2" transform="rotate(45 ${x0+31} ${y0+31})"/>
+            <circle cx="${x0+31}" cy="${y0+31}" r="6" fill="#ea580c"/>
+            <!-- labels -->
+            <text x="${cx+6}" y="${y0+ph-8}" font-size="11" fill="#0f172a">Contraction Joint (เส้นประ)</text>
+            <text x="${cx+22}" y="${cy-6}" font-size="11" fill="#dc2626">Dowel Bar</text>
+            <text x="${x0+44}" y="${y0+14}" font-size="10.5" fill="#ea580c">Isolation Joint รอบเสา</text>
+            <text x="${x0+pw-150}" y="${y0+ph-8}" font-size="10.5" fill="#3b82f6">ตะแกรงเหล็กเสริม (Mesh)</text>
+            <!-- มิติ -->
+            <text x="${cx}" y="${H-14}" text-anchor="middle" font-size="11" fill="#475569">ระยะ Joint แนะนำ ≈ ${minS.toFixed(1)}–${maxS.toFixed(1)} m ต่อช่อง</text>
+        </svg>`;
+        document.getElementById('planGraphic').innerHTML = svg;
+    }
+
+    function drawSlabSection(h, cutDepth) {
+        const W = 620, H = 220, pad = 40;
+        const x0 = pad, y0 = 70, sw = W-2*pad, sh = 90;
+        const cx = x0 + sw/2;
+        const cutPx = (cutDepth/h)*sh;
+        const svg = `
+        <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%; max-width:620px; height:auto; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+            <text x="${W/2}" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">รูปตัดรอยต่อ (Joint Section) — Saw-cut + Dowel</text>
+            <!-- คอนกรีต -->
+            <rect x="${x0}" y="${y0}" width="${sw}" height="${sh}" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+            <!-- subgrade -->
+            <rect x="${x0}" y="${y0+sh}" width="${sw}" height="26" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+            <text x="${x0+8}" y="${y0+sh+18}" font-size="10.5" fill="#92400e">ชั้นดินฐานราก (Subgrade, k)</text>
+            <!-- saw cut -->
+            <line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y0+cutPx}" stroke="#0f172a" stroke-width="3"/>
+            <path d="M ${cx-4} ${y0} L ${cx+4} ${y0} L ${cx} ${y0+cutPx} Z" fill="#0f172a"/>
+            <text x="${cx+8}" y="${y0+cutPx-4}" font-size="10.5" fill="#0f172a">ร่องตัด D/4 = ${cutDepth.toFixed(1)} cm</text>
+            <!-- dowel -->
+            <rect x="${cx-45}" y="${y0+sh/2-4}" width="90" height="8" fill="#dc2626" rx="2"/>
+            <text x="${cx-40}" y="${y0+sh/2+22}" font-size="10.5" fill="#dc2626">Dowel Bar (ทาจาระบีครึ่งเส้นให้เลื่อนได้)</text>
+            <!-- ความหนา -->
+            <line x1="${x0-12}" y1="${y0}" x2="${x0-12}" y2="${y0+sh}" stroke="#475569" stroke-width="1"/>
+            <text x="${x0-16}" y="${y0+sh/2}" text-anchor="end" font-size="11" fill="#475569">h=${h}cm</text>
+        </svg>`;
+        document.getElementById('sectionGraphic').innerHTML = svg;
+    }
+
+    // --- ระบบ Save / Open Files (Offline) ---
+    function getFormData() {
+        let data = {};
+        for(let key in inputs) {
+            data[key] = inputs[key].value;
+        }
+        return data;
+    }
+
+    function setFormData(data) {
+        for(let key in data) {
+            if(inputs[key] !== undefined) inputs[key].value = data[key];
+        }
+        updateCalculations();
+    }
+
+    async function saveFile() {
+        const dataStr = JSON.stringify(getFormData(), null, 2);
+        try {
+            if (window.showSaveFilePicker) {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: (inputs.projectName.value || 'SOG_Design') + '.json',
+                    types: [{ description: 'JSON Files', accept: { 'application/json': ['.json'] } }],
+                });
+                const writable = await handle.createWritable();
+                await writable.write(dataStr);
+                await writable.close();
+                alert("บันทึกข้อมูลเรียบร้อยแล้ว");
+            } else {
+                const blob = new Blob([dataStr], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (inputs.projectName.value || 'SOG_Design') + '.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') alert("ไม่สามารถบันทึกไฟล์ได้");
+        }
+    }
+
+    async function openFile() {
+        try {
+            if (window.showOpenFilePicker) {
+                const [handle] = await window.showOpenFilePicker({
+                    types: [{ description: 'JSON Files', accept: { 'application/json': ['.json'] } }],
+                });
+                const file = await handle.getFile();
+                readFile(file);
+            } else {
+                document.getElementById('fileInput').click();
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') console.error(error);
+        }
+    }
+
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (file) readFile(file);
+        event.target.value = '';
+    }
+
+    function readFile(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                setFormData(data);
+                alert("โหลดข้อมูลโครงการเรียบร้อยแล้ว");
+            } catch (err) {
+                alert("รูปแบบไฟล์ไม่ถูกต้อง");
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function exportPDF() {
+        window.print();
+    }
+
+    // ลงทะเบียน Event Listener
+    for(let key in inputs) {
+        inputs[key].addEventListener('input', updateCalculations);
+        if(inputs[key].tagName === 'SELECT') inputs[key].addEventListener('change', updateCalculations);
+    }
+
+    // Initial load
+    updateCalculations();
+</script>
+
+</body>
+</html>

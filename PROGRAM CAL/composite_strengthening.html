@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flexural Strengthening Design (Steel / GFRP / CFRP / AFRP) — ACI 440.2R / มยผ.</title>
+<style>
+  :root{
+    --ink:#1a2332; --muted:#5b6b82; --line:#d6dce6; --bg:#f4f6fa;
+    --panel:#ffffff; --accent:#0b5cad; --accent2:#0a7d4f; --warn:#b23b2e;
+    --ok:#0a7d4f; --chip:#eef3fb; --head:#122a4a; --calc:#f8faff;
+  }
+  *{box-sizing:border-box}
+  body{font-family:"Segoe UI",Tahoma,"Sarabun",system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  header{background:linear-gradient(135deg,#0b3a6b,#0b5cad);color:#fff;padding:14px 20px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  header h1{margin:0;font-size:18px;font-weight:600}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .toolbar button{border:none;border-radius:7px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn-open{background:#e8f0fb;color:#0b3a6b}
+  .btn-save{background:#12a35f;color:#fff}
+  .btn-saveas{background:#0a7d4f;color:#fff}
+  .btn-print{background:#37507a;color:#fff}
+  .toolbar button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:16px;overflow:hidden}
+  .card > h2{margin:0;background:var(--head);color:#fff;font-size:14px;padding:9px 14px;font-weight:600}
+  .card-body{padding:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .field{display:grid;grid-template-columns:1fr 120px 60px;gap:8px;align-items:center;margin:5px 0}
+  .field label{font-size:13px;color:var(--ink)}
+  .field .unit{font-size:12px;color:var(--muted)}
+  input[type=number],input[type=text],select{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;width:100%;background:#fff;font-family:inherit}
+  input[readonly]{background:#eef2f7;color:#334;font-weight:600}
+  input:focus,select:focus{outline:2px solid #9cc2ee;border-color:#9cc2ee}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  th{background:var(--chip);color:var(--head);font-weight:600}
+  td.lbl{text-align:left;background:#fafcff}
+  .sel-cell{background:#fff8e6}
+  .meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media(max-width:820px){.meta{grid-template-columns:1fr}}
+  .meta .field{grid-template-columns:auto 1fr}
+  .calcbox{background:var(--calc);border:1px solid #dbe6f5;border-radius:8px;padding:12px;font-family:"Cascadia Code","Consolas",monospace;font-size:12.5px;white-space:pre-wrap;overflow-x:auto}
+  .step{margin:0 0 14px}
+  .step .t{font-weight:600;color:var(--accent);margin-bottom:4px;font-family:"Segoe UI",Tahoma,sans-serif;font-size:13px}
+  .eq{color:#333;margin:2px 0}
+  .sub2{color:#7a4b00}
+  .res{color:#0a5;font-weight:700}
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-weight:700;font-size:12px}
+  .b-ok{background:#e2f6ec;color:var(--ok)}
+  .b-no{background:#fbe6e3;color:var(--warn)}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .note{font-size:12px;color:var(--muted);margin:2px 0 8px}
+  .status{font-size:12px;margin-left:auto;align-self:center;opacity:.9}
+  .radio-row{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}
+  .radio-row label{display:flex;gap:5px;align-items:center;font-size:13px;cursor:pointer}
+  hr.soft{border:none;border-top:1px dashed var(--line);margin:10px 0}
+  .final{background:linear-gradient(135deg,#0a7d4f,#0f9c62);color:#fff;border-radius:8px;padding:12px 16px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .final .v{font-size:20px}
+  small.code{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>โปรแกรมออกแบบเสริมกำลังรับแรงดัด — Steel Plate / GFRP / CFRP / AFRP</h1>
+  <div class="sub">ตาม ACI 440.2R และ มยผ. (มอก. 2973-2562) · คำนวณอัตโนมัติเมื่อแก้ไขข้อมูล · ทำงานแบบ Offline · บันทึก/เปิดไฟล์ .json</div>
+  <div class="toolbar">
+    <button class="btn-open" onclick="openFile()">📂 OPEN (เปิดไฟล์ .json)</button>
+    <button class="btn-save" onclick="saveFile(false)">💾 SAVE</button>
+    <button class="btn-saveas" onclick="saveFile(true)">💾 SAVE AS… (เลือก folder)</button>
+    <button class="btn-print" onclick="window.print()">🖨 พิมพ์ / PDF</button>
+    <span class="status" id="fileStatus">ยังไม่ได้บันทึกไฟล์</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- PROJECT INFO -->
+<div class="card">
+  <h2>ข้อมูลโครงการ (Project Information)</h2>
+  <div class="card-body">
+    <div class="meta">
+      <div class="field"><label>ชื่อโครงการ (Project):</label><input type="text" id="projName" placeholder="ชื่อโครงการ"></div>
+      <div class="field"><label>ชื่อชิ้นส่วนที่เสริมกำลัง (Member):</label><input type="text" id="memberName" placeholder="เช่น B1 / คานชั้น 2"></div>
+      <div class="field"><label>วิศวกรผู้ออกแบบ (Engineer):</label><input type="text" id="engName" placeholder="ชื่อวิศวกร"></div>
+    </div>
+    <div class="meta" style="margin-top:6px">
+      <div class="field"><label>Element No.:</label><input type="text" id="elemNo"></div>
+      <div class="field"><label>วันที่ (Date):</label><input type="text" id="calcDate"></div>
+      <div class="field"><label>หมายเหตุ (Note):</label><input type="text" id="projNote"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STRENGTHENING SYSTEM -->
+<div class="card">
+  <h2>1. เลือกระบบเสริมกำลัง & คุณสมบัติวัสดุ (Strengthening System & Material Properties)</h2>
+  <div class="card-body">
+
+    <div class="note"><b>เลือกชนิดวัสดุเสริมกำลัง</b> — ค่าเริ่มต้น (default) = Carbon Fiber (CFRP)</div>
+    <div class="radio-row" id="sysRadios">
+      <label><input type="radio" name="sys" value="CFRP" checked onchange="onSysChange()"> CFRP (คาร์บอน)</label>
+      <label><input type="radio" name="sys" value="GFRP" onchange="onSysChange()"> GFRP (แก้ว)</label>
+      <label><input type="radio" name="sys" value="AFRP" onchange="onSysChange()"> AFRP (อะรามิด)</label>
+      <label><input type="radio" name="sys" value="STEEL" onchange="onSysChange()"> Steel Plate (แผ่นเหล็ก)</label>
+    </div>
+    <div class="hint">อ้างอิงตารางที่ 3.3 (สมบัติกำลังดึงของเหล็กและแท่ง FRP) และ มอก. 2973-2562</div>
+
+    <hr class="soft">
+
+    <div class="grid">
+      <!-- Concrete -->
+      <div>
+        <h3 style="margin:4px 0;font-size:13px;color:var(--head)">1.1 คอนกรีต (Concrete)</h3>
+        <div class="field"><label>f'c — Compressive Strength</label><input type="number" id="fc" value="35" oninput="calcAll()"><span class="unit">MPa</span></div>
+        <div class="field"><label>Ec = 4806.7·√f'c</label><input type="number" id="Ec" readonly><span class="unit">MPa</span></div>
+      </div>
+      <!-- Rebar -->
+      <div>
+        <h3 style="margin:4px 0;font-size:13px;color:var(--head)">1.2 เหล็กเสริม (Rebar)</h3>
+        <div class="field"><label>fy — Yield strength</label><input type="number" id="fy" value="400" oninput="calcAll()"><span class="unit">MPa</span></div>
+        <div class="field"><label>Es — Modulus</label><input type="number" id="Es" value="200000" oninput="calcAll()"><span class="unit">MPa</span></div>
+        <div class="field"><label>εsy = fy/Es</label><input type="number" id="esy" readonly><span class="unit">mm/mm</span></div>
+      </div>
+    </div>
+
+    <hr class="soft">
+
+    <!-- FRP / STEEL PLATE PROPERTIES -->
+    <h3 style="margin:4px 0;font-size:13px;color:var(--head)" id="frpTitle">1.3 คุณสมบัติวัสดุเสริมกำลัง (CFRP)</h3>
+    <div class="grid">
+      <div>
+        <div class="field"><label id="lblProduct">Product</label><input type="text" id="frpProduct" value="SikaWrap-230C" oninput="markDirty()"><span class="unit"></span></div>
+        <div class="field" id="rowEfu"><label>ε*fu — Ultimate Tensile Strain (ผู้ผลิต)</label><input type="number" id="efuStar" value="0.015" step="0.0001" oninput="calcAll()"><span class="unit">mm/mm</span></div>
+        <div class="field"><label id="lblEf">Ef — Modulus of Elasticity</label><input type="number" id="Ef" value="37000" oninput="calcAll()"><span class="unit">MPa</span></div>
+        <div class="field" id="rowFfuStar"><label>f*fu — Ultimate Tensile Strength (ผู้ผลิต)</label><input type="number" id="ffuStar" value="620" oninput="calcAll()"><span class="unit">MPa</span></div>
+      </div>
+      <div>
+        <div class="field"><label>C<sub>E</sub> — ตัวคูณปัจจัยสภาพแวดล้อม</label><input type="number" id="CE" value="0.95" step="0.05" readonly><span class="unit">-</span></div>
+        <div class="hint" id="ceHint">เลือกจากตารางที่ 7.1 ด้านล่าง</div>
+        <div class="field" id="rowEfu2"><label>ε<sub>fu</sub> = C<sub>E</sub>·ε*fu</label><input type="number" id="efu" readonly><span class="unit">mm/mm</span></div>
+        <div class="field" id="rowFfu"><label>f<sub>fu</sub> = C<sub>E</sub>·f*fu</label><input type="number" id="ffu" readonly><span class="unit">MPa</span></div>
+        <div class="field" id="rowFyPlate" style="display:none"><label>fy (Steel Plate)</label><input type="number" id="fyPlate" value="250" oninput="calcAll()"><span class="unit">MPa</span></div>
+      </div>
+    </div>
+
+    <hr class="soft">
+
+    <!-- ENVIRONMENTAL FACTOR TABLE 7.1 -->
+    <div class="note"><b>ตารางที่ 7.1 — ตัวคูณปัจจัยจากสภาพแวดล้อม C<sub>E</sub></b> (คลิกเซลล์ในตารางเพื่อเลือกค่า — แถวที่เลือกจะเป็นสีเหลือง)</div>
+    <table id="ceTable">
+      <thead>
+        <tr><th rowspan="2" style="width:38%">สภาพแวดล้อม</th><th colspan="3">ชนิดเส้นใย / วัสดุ</th></tr>
+        <tr><th>คาร์บอน (CFRP)</th><th>แก้ว (GFRP)</th><th>อะรามิด (AFRP)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="lbl">คอนกรีตที่ไม่สัมผัสดินและอากาศ (ภายในอาคาร)</td>
+          <td data-ce="0.95" data-sys="CFRP">0.95</td>
+          <td data-ce="0.75" data-sys="GFRP">0.75</td>
+          <td data-ce="0.85" data-sys="AFRP">0.85</td>
+        </tr>
+        <tr>
+          <td class="lbl">คอนกรีตที่สัมผัสดินและอากาศ (ภายนอกอาคาร)</td>
+          <td data-ce="0.85" data-sys="CFRP">0.85</td>
+          <td data-ce="0.65" data-sys="GFRP">0.65</td>
+          <td data-ce="0.75" data-sys="AFRP">0.75</td>
+        </tr>
+        <tr>
+          <td class="lbl">สภาพแวดล้อมรุนแรง (Aggressive) — ปฏิกิริยาเคมี/น้ำเค็ม</td>
+          <td data-ce="0.85" data-sys="CFRP">0.85</td>
+          <td data-ce="0.50" data-sys="GFRP">0.50</td>
+          <td data-ce="0.70" data-sys="AFRP">0.70</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="hint">*ค่าในตารางอ้างอิง ACI 440.2R Table 9.1 / มยผ. ตารางที่ 7.1 — โปรแกรมจะแสดงเฉพาะคอลัมน์ที่ตรงกับชนิดวัสดุที่เลือก (Steel Plate ไม่ใช้ C<sub>E</sub>, กำหนด C<sub>E</sub>=1.0)</div>
+  </div>
+</div>
+
+<!-- REFERENCE: TABLE 3.3 -->
+<div class="card">
+  <h2>ตารางอ้างอิง 3.3 — สมบัติด้านกำลังดึงของเหล็กและแท่ง FRP (สำหรับตรวจสอบค่าที่กรอก)</h2>
+  <div class="card-body">
+    <table>
+      <thead><tr><th class="lbl" style="width:34%">สมบัติ</th><th>เหล็ก (Steel)</th><th>GFRP</th><th>CFRP</th><th>AFRP</th></tr></thead>
+      <tbody>
+        <tr><td class="lbl">กำลังครากระบุ (MPa)</td><td>300–500</td><td>-</td><td>-</td><td>-</td></tr>
+        <tr><td class="lbl">กำลังประลัยระบุ (MPa)</td><td>480–1600</td><td>480–690</td><td>600–3690</td><td>1720–2540</td></tr>
+        <tr><td class="lbl">มอดุลัสยืดหยุ่น (GPa)</td><td>200</td><td>30–50</td><td>120–580</td><td>40–125</td></tr>
+        <tr><td class="lbl">ความเครียดที่จุดคราก (%)</td><td>0.14–0.25</td><td>-</td><td>-</td><td>-</td></tr>
+        <tr><td class="lbl">ความเครียดที่จุดวิบัติ (%)</td><td>6.0–12.0</td><td>1.2–3.1</td><td>0.5–1.7</td><td>1.9–4.4</td></tr>
+      </tbody>
+    </table>
+    <div class="hint">*ให้ใช้ค่าที่กำหนดใน มอก. 2973 สำหรับการออกแบบ</div>
+  </div>
+</div>
+
+<!-- SECTION PROPERTIES -->
+<div class="card">
+  <h2>2. คุณสมบัติหน้าตัด (Section Properties)</h2>
+  <div class="card-body">
+    <div class="grid">
+      <div>
+        <h3 style="margin:4px 0;font-size:13px;color:var(--head)">2.1 หน้าตัดคอนกรีต</h3>
+        <div class="field"><label>Width, b</label><input type="number" id="b" value="300" oninput="calcAll()"><span class="unit">mm</span></div>
+        <div class="field"><label>Depth, h</label><input type="number" id="h" value="600" oninput="calcAll()"><span class="unit">mm</span></div>
+      </div>
+      <div id="frpDimBox">
+        <h3 style="margin:4px 0;font-size:13px;color:var(--head)" id="dimTitle">2.2 มิติ FRP</h3>
+        <div class="field" id="rowBf"><label id="lblBf">Width of FRP, Bf</label><input type="number" id="Bf" value="300" oninput="calcAll()"><span class="unit">mm</span></div>
+        <div class="field"><label>Thickness, tf</label><input type="number" id="tf" value="1.02" step="0.001" oninput="calcAll()"><span class="unit">mm</span></div>
+        <div class="field"><label>Area, Af = Bf·tf</label><input type="number" id="Af" readonly><span class="unit">mm²</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUANTITY -->
+<div class="card">
+  <h2>3. ปริมาณวัสดุ (Quantity of Materials)</h2>
+  <div class="card-body">
+    <h3 style="margin:4px 0;font-size:13px;color:var(--head)">3.1 เหล็กเสริมหลักเดิม (Existing Main Rebars)</h3>
+    <table>
+      <thead><tr><th>ตำแหน่ง</th><th>จำนวน (n)</th><th>ชนิด</th><th>ขนาด DB (mm)</th><th>As (mm²)</th></tr></thead>
+      <tbody>
+        <tr><td class="lbl">เหล็กรับแรงดึง (Tension)</td>
+          <td><input type="number" id="nTen" value="3" oninput="calcAll()"></td>
+          <td>DB</td>
+          <td><input type="number" id="dbTen" value="28" oninput="calcAll()"></td>
+          <td><input type="number" id="AsTen" readonly></td></tr>
+        <tr><td class="lbl">เหล็กรับแรงอัด (Compression)</td>
+          <td><input type="number" id="nComp" value="3" oninput="calcAll()"></td>
+          <td>DB</td>
+          <td><input type="number" id="dbComp" value="28" oninput="calcAll()"></td>
+          <td><input type="number" id="AsComp" readonly></td></tr>
+      </tbody>
+    </table>
+    <div class="grid" style="margin-top:8px">
+      <div class="field"><label>ระยะผิวถึง C.G. เหล็ก, d'</label><input type="number" id="dp" value="62" oninput="calcAll()"><span class="unit">mm</span></div>
+      <div class="field"><label>Effective depth, d = h − d'</label><input type="number" id="d" readonly><span class="unit">mm</span></div>
+    </div>
+
+    <hr class="soft">
+    <h3 style="margin:4px 0;font-size:13px;color:var(--head)">3.2 ปริมาณวัสดุเสริมกำลัง (FRP / Plate)</h3>
+    <div class="grid">
+      <div>
+        <div class="field"><label>จำนวนชั้น/แผ่น, N</label><input type="number" id="N" value="2" oninput="calcAll()"><span class="unit">Nos.</span></div>
+        <div class="field"><label>ตำแหน่ง FRP, h<sub>frp</sub></label><input type="number" id="hf" value="600" oninput="calcAll()"><span class="unit">mm</span></div>
+      </div>
+      <div>
+        <div class="field"><label>ระยะผิวถึง C.G. FRP, d'f</label><input type="number" id="dpf" value="0" oninput="calcAll()"><span class="unit">mm</span></div>
+        <div class="field"><label>Eff. depth of FRP, df = hf − d'f</label><input type="number" id="df" readonly><span class="unit">mm</span></div>
+      </div>
+    </div>
+    <div class="field" style="grid-template-columns:1fr 120px 60px"><label>ρf = N·Af/(b·d)</label><input type="number" id="rhof" readonly><span class="unit">-</span></div>
+  </div>
+</div>
+
+<!-- LOADS -->
+<div class="card">
+  <h2>4. ข้อมูลน้ำหนักบรรทุก (Loads Data)</h2>
+  <div class="card-body">
+    <div class="grid">
+      <div>
+        <div class="field"><label>Moment DL+SDL (เดิม)</label><input type="number" id="Mdl" value="97" oninput="calcAll()"><span class="unit">kN·m</span></div>
+        <div class="field"><label>Additional Moment SDL (เพิ่ม)</label><input type="number" id="MdlAdd" value="0" oninput="calcAll()"><span class="unit">kN·m</span></div>
+      </div>
+      <div>
+        <div class="field"><label>Moment LL (เดิม)</label><input type="number" id="Mll" value="117" oninput="calcAll()"><span class="unit">kN·m</span></div>
+        <div class="field"><label>Additional Moment LL (เพิ่ม)</label><input type="number" id="MllAdd" value="58" oninput="calcAll()"><span class="unit">kN·m</span></div>
+      </div>
+    </div>
+
+    <hr class="soft">
+    <h3 style="margin:4px 0;font-size:13px;color:var(--head)">4.1 ตัวคูณน้ำหนักบรรทุก (Load Factors) — ปรับได้เอง</h3>
+    <div class="grid">
+      <div>
+        <div class="field"><label>Load factor DL+SDL, γ<sub>DL</sub></label><input type="number" id="lfDL" value="1.2" step="0.05" oninput="calcAll()"><span class="unit">-</span></div>
+        <div class="field"><label>Load factor LL, γ<sub>LL</sub></label><input type="number" id="lfLL" value="1.6" step="0.05" oninput="calcAll()"><span class="unit">-</span></div>
+      </div>
+      <div>
+        <div class="field"><label>Factor DL ระหว่างติดตั้ง, γ<sub>DL,inst</sub></label><input type="number" id="lfDLinst" value="1.1" step="0.05" oninput="calcAll()"><span class="unit">-</span></div>
+        <div class="field"><label>Factor LL ระหว่างติดตั้ง, γ<sub>LL,inst</sub></label><input type="number" id="lfLLinst" value="0.75" step="0.05" oninput="calcAll()"><span class="unit">-</span></div>
+      </div>
+    </div>
+    <div class="radio-row" style="margin-top:6px">
+      <span class="hint" style="margin:0">ชุดค่ามาตรฐาน:</span>
+      <button type="button" class="btn-open" style="padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer" onclick="setLF(1.2,1.6,1.1,0.75)">ACI 318 / 440.2R (1.2/1.6)</button>
+      <button type="button" class="btn-open" style="padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer" onclick="setLF(1.4,1.7,1.1,0.75)">ACI เดิม (1.4/1.7)</button>
+      <button type="button" class="btn-open" style="padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer" onclick="setLF(1.4,1.6,1.1,0.75)">EN/มยผ. (1.4/1.6)</button>
+    </div>
+    <div class="hint">Load combination: γ<sub>DL</sub>(DL+SDL) + γ<sub>LL</sub>(LL) · ระหว่างติดตั้ง (ACI Guide): γ<sub>DL,inst</sub>(DL+SDL)ₙₑw + γ<sub>LL,inst</sub> LLₙₑw</div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="card">
+  <h2>รายการคำนวณ & ผลลัพธ์ (Calculation Report — แสดงการแทนค่าสมการ)</h2>
+  <div class="card-body">
+    <div id="report" class="calcbox">กำลังคำนวณ…</div>
+  </div>
+</div>
+
+<div class="card" id="finalCard" style="display:none">
+  <div class="card-body" style="padding:0">
+    <div class="final">
+      <span>ผลการออกแบบ (φMₙ vs Mu):</span>
+      <span class="v" id="finalVerdict">—</span>
+    </div>
+  </div>
+</div>
+
+</div><!--/wrap-->
+
+<script>
+/* ============ MATERIAL DEFAULTS BY SYSTEM (Table 3.3 / มอก.2973) ============ */
+const SYS = {
+  CFRP: {product:"SikaWrap-230C", efuStar:0.015, Ef:37000, ffuStar:620, ce:{"0":0.95,"1":0.85,"2":0.85}, title:"CFRP (คาร์บอน)"},
+  GFRP: {product:"Glass FRP",     efuStar:0.020, Ef:40000, ffuStar:600, ce:{"0":0.75,"1":0.65,"2":0.50}, title:"GFRP (แก้ว)"},
+  AFRP: {product:"Aramid FRP",    efuStar:0.030, Ef:80000, ffuStar:1720,ce:{"0":0.85,"1":0.75,"2":0.70}, title:"AFRP (อะรามิด)"},
+  STEEL:{product:"Steel Plate",   efuStar:0.06,  Ef:200000,ffuStar:250, ce:{"0":1.0,"1":1.0,"2":1.0},    title:"Steel Plate (แผ่นเหล็ก)"}
+};
+let selCE = {row:0, sys:"CFRP"};  // selected environmental cell
+let fileHandle = null;            // File System Access API handle
+let dirty = false;
+
+const $ = id => document.getElementById(id);
+const val = id => parseFloat($(id).value)||0;
+function markDirty(){ dirty=true; $("fileStatus").textContent = (fileHandle? fileHandle.name : "ไฟล์ใหม่")+" • มีการแก้ไข (unsaved)"; }
+
+/* ============ SYSTEM SWITCH ============ */
+function currentSys(){ return document.querySelector('input[name=sys]:checked').value; }
+
+function onSysChange(){
+  const s = currentSys(); const m = SYS[s];
+  $("frpProduct").value = m.product;
+  $("efuStar").value = m.efuStar;
+  $("Ef").value = m.Ef;
+  $("ffuStar").value = m.ffuStar;
+  $("frpTitle").textContent = "1.3 คุณสมบัติวัสดุเสริมกำลัง ("+s+")";
+  const isSteel = (s==="STEEL");
+  $("rowFyPlate").style.display = isSteel ? "grid":"none";
+  $("dimTitle").textContent = isSteel? "2.2 มิติแผ่นเหล็ก" : "2.2 มิติ FRP";
+  $("lblBf").textContent = isSteel? "Width of Plate, Bp" : "Width of FRP, Bf";
+  // set env selection to same row, matching sys column (steel -> CE=1)
+  selCE.sys = s;
+  updateCETable();
+  applyCE();
+  calcAll();
+  markDirty();
+}
+
+function updateCETable(){
+  // highlight the appropriate column cell in the selected row
+  document.querySelectorAll("#ceTable td[data-ce]").forEach(td=>td.classList.remove("sel-cell"));
+  const s = currentSys();
+  if(s==="STEEL"){ $("ceHint").textContent="Steel Plate: C_E = 1.0 (ไม่ใช้ตัวคูณสภาพแวดล้อม)"; return; }
+  const rows = document.querySelectorAll("#ceTable tbody tr");
+  const tr = rows[selCE.row];
+  if(tr){
+    const cell = tr.querySelector('td[data-sys="'+s+'"]');
+    if(cell) cell.classList.add("sel-cell");
+  }
+  $("ceHint").textContent = "เลือก: แถว "+(selCE.row+1)+" · "+s;
+}
+
+function applyCE(){
+  const s = currentSys();
+  if(s==="STEEL"){ $("CE").value = 1.0; return; }
+  const rows = document.querySelectorAll("#ceTable tbody tr");
+  const tr = rows[selCE.row];
+  const cell = tr.querySelector('td[data-sys="'+s+'"]');
+  $("CE").value = cell ? parseFloat(cell.dataset.ce) : SYS[s].ce[String(selCE.row)];
+}
+
+// click handler on CE table
+document.querySelectorAll("#ceTable td[data-ce]").forEach(td=>{
+  td.addEventListener("click", ()=>{
+    const s = currentSys();
+    if(s==="STEEL") return;
+    if(td.dataset.sys!==s){
+      // switch system to the column clicked
+      document.querySelector('input[name=sys][value="'+td.dataset.sys+'"]').checked = true;
+      onSysChange();
+    }
+    const tr = td.parentElement;
+    selCE.row = Array.from(tr.parentElement.children).indexOf(tr);
+    updateCETable(); applyCE(); calcAll(); markDirty();
+  });
+});
+
+/* ============ MAIN CALCULATION (mirrors the Excel workbook) ============ */
+function num(x,dp=2){ if(!isFinite(x)) return "—"; return Number(x).toLocaleString('en-US',{maximumFractionDigits:dp,minimumFractionDigits:0}); }
+function f(x,dp=4){ return num(x,dp); }
+
+function calcAll(){
+  const s = currentSys();
+  const isSteel = (s==="STEEL");
+
+  // --- Material ---
+  const fc = val("fc");
+  const Ec = Math.round(4806.7*Math.sqrt(fc));   $("Ec").value = Ec;
+  const fy = val("fy"), Es = val("Es");
+  const esy = fy/Es;                              $("esy").value = esy.toFixed(5);
+
+  applyCE();
+  const CE = val("CE");
+  const efuStar = val("efuStar"), Ef = val("Ef"), ffuStar = val("ffuStar");
+  const efu = CE*efuStar;                         $("efu").value = efu.toFixed(5);
+  const ffu = CE*ffuStar;                         $("ffu").value = Math.round(ffu);
+
+  // --- Section ---
+  const b = val("b"), h = val("h");
+  const Bf = val("Bf"), tf = val("tf");
+  const Af = +(Bf*tf).toFixed(2);                 $("Af").value = Af;
+
+  // --- Rebar quantities (per Excel: K45 = n*3.14*(db/10)^2/4  -> cm^2) ---
+  const nTen=val("nTen"), dbTen=val("dbTen");
+  const nComp=val("nComp"), dbComp=val("dbComp");
+  const AsTen_cm2 = nTen*3.14*Math.pow(dbTen/10,2)/4;   // cm^2  (Excel K45)
+  const AsComp_cm2= nComp*3.14*Math.pow(dbComp/10,2)/4;
+  $("AsTen").value  = (AsTen_cm2*100).toFixed(0);   // show mm^2
+  $("AsComp").value = (AsComp_cm2*100).toFixed(0);
+  const dpv = val("dp");
+  const d = h - dpv;                              $("d").value = d;
+
+  // --- FRP quantity ---
+  const N = val("N"), hf=val("hf"), dpf=val("dpf");
+  const df = hf - dpf;                            $("df").value = df;
+  const rhof = N*Af/(b*d);                        $("rhof").value = rhof.toFixed(5);
+
+  // --- Loads ---
+  const Mdl=val("Mdl"), MdlAdd=val("MdlAdd"), Mll=val("Mll"), MllAdd=val("MllAdd");
+  const lfDL=val("lfDL"), lfLL=val("lfLL"), lfDLi=val("lfDLinst"), lfLLi=val("lfLLinst");
+  const Mu_before = lfDL*Mdl + lfLL*Mll;                          // H65
+  const Mu_after  = lfDL*(Mdl+MdlAdd) + lfLL*(Mll+MllAdd);        // H66
+  const M_install = lfDLi*(MdlAdd+Mdl) + lfLLi*(Mll+MllAdd);      // H71
+
+  // existing capacity phiMn (H67): a = As*fy/(0.85 f'c b)  [Excel L67, mm]
+  const As = AsTen_cm2; // cm^2
+  const a_ex = As*(22/7)*Math.pow(dbTen/10,2)/4 * fy/(0.85*fc*b/10)*10; // == Excel L67 mm
+  const phiMn_ex = 0.9*(nTen*22/7*Math.pow(dbTen/10,2)/4*fy*10)*((d-a_ex/2)/10)/10000; // H67 kN*m
+
+  // --- Section 5: initial strain before FRP install ---
+  const ns = Es/Ec;                    // H76
+  const nf = Ef/Ec;                    // H77
+  const rs = AsTen_cm2/(b*d/100);      // H45  (rho, using cm^2 & (b*d/100 cm^2))
+  const kterm = Math.sqrt(2*rs*ns+Math.pow(rs*ns,2)) - rs*ns;   // L78
+  const kd = d*kterm;                                           // H78
+  const j = 1 - kterm/3;                                        // H79
+  const fs_L80 = Mdl*100/(AsTen_cm2*j*d/10)*100;                // L80 (ksc)
+  const es0 = fs_L80/(Es*10);                                   // H80 = L80/(Es*10)
+  const ebi = es0*(df-kd)/(d-kd);                               // H81
+
+  // debonding strain efd (H82): 0.41*sqrt(f'c/(N*Ef*tf))
+  const efd = 0.41*Math.sqrt(fc/(N*Ef*tf));                     // H82
+  const cap09efu = 0.9*efu;                                     // H83
+  const efd_ctrl = Math.min(efd, cap09efu);
+  const debondOK = efd <= cap09efu;
+
+  // --- Section 6: solve neutral axis c by iteration ---
+  // fs floor (L82): if L81<fy -> fy else L81 ; L81 = L80/9.806
+  const L81 = fs_L80/9.806;
+  const fs_MPa = (L81 < fy) ? fy : L81;   // L82 (MPa)  -- effective steel stress used
+
+  // iterate c to satisfy equilibrium: c_calc(H98) == c_assumed(H86)
+  let c = d*0.25;  // initial guess
+  let out={};
+  for(let it=0; it<200; it++){
+    const efe_raw = 0.003*(df-c)/c - ebi;            // K87
+    const efe = Math.min(efe_raw, efd_ctrl);         // H87
+    const es  = (efe+ebi)*((d-c)/(df-c));            // H89
+    const ec  = (efe+ebi)*(c/(df-c));                // H90
+    const ffe = Ef*efe;                              // D92
+    const ecp = 1.7*fc/Ec;                           // H95  e'c
+    const b1  = (4*ecp - ec)/(6*ecp - 2*ec);         // H96
+    const a1  = (3*ecp*ec - ec*ec)/(3*b1*ecp*ecp);   // H97
+    // c = (As*fs + Af*ffe)/(a1 f'c b1 b)  -> Excel H98 (uses As cm2, Af cm2)
+    const c_new = (AsTen_cm2*fs_MPa*10 + (Af/100*ffe*N*10))/(a1*fc*10*b1*b/10)*10;
+    out = {efe_raw, efe, es, ec, ffe, ecp, b1, a1, c_new};
+    if(Math.abs(c_new - c) < 0.01){ c = c_new; break; }
+    c = 0.5*c + 0.5*c_new; // damped
+  }
+  const {efe,es,ec,ffe,ecp,b1,a1} = out;
+  const cfin = out.c_new;
+
+  // Mn (H99): As*fs*(d-b1c/2) + 0.85*Af*ffe*(df-b1c/2)
+  const Mn = (AsTen_cm2*fs_MPa*10*(d/10 - b1*cfin/10/2) + 0.85*N*Af/100*ffe*10*(df/10 - b1*cfin/10/2))/10000;
+  // phi factor (F100)
+  let phi;
+  if(es>0.005) phi=0.9;
+  else if(es<esy) phi=0.65;
+  else phi = 0.65 + 0.25*(es-esy)/(0.005-esy);
+  const phiMn = phi*Mn;                               // F101
+  const flexOK = phiMn > Mu_after;
+
+  // --- Section 7: service stress check ---
+  const Ms = Mdl + Mll + MllAdd;                       // H103
+  const k7 = Math.sqrt(2*(rs*ns + rhof*nf*df/d) + Math.pow(rs*ns+rhof*nf,2)) - (rs*ns+rhof*nf); // H104
+  const kd7 = k7*d;                                    // H105
+  // fs,s (D107)
+  const fss = (Ms*100*100 + (ebi*N*Af/100*Ef*10*(df-kd7/3)/10))*(d-kd7)/10*Es*10 /
+              (AsTen_cm2*Es*10*(d-kd7/3)/10*(d-kd7)/10 + (N*Af/100*(df-kd7/3)/10*(df-kd7)/10))/10;
+  const fss_limit = 0.8*fy;
+  const fssOK = fss < fss_limit;
+  // ff,s (D109)
+  const ffs = fss*(Ef/Es)*(df-kd7)/(d-kd7) - (ebi*Ef);
+  const ffs_limit = 0.55*ffu;
+  const ffsOK = ffs < ffs_limit;
+  // fc,s (D112)
+  const fcs = fss*(Ec/Es)*(kd7/(d-kd7));
+
+  /* ---------- BUILD REPORT ---------- */
+  const B = (ok)=> ok? '<span class="badge b-ok">OK ✓</span>' : '<span class="badge b-no">Not OK ✗</span>';
+  let R = "";
+  R += `<div class="step"><div class="t">1) คุณสมบัติวัสดุ — ระบบเสริมกำลัง: ${SYS[s].title}</div>`+
+    `<div class="eq">Ec = 4806.7·√f'c = 4806.7·√${num(fc,0)} = <span class="res">${num(Ec,0)} MPa</span></div>`+
+    `<div class="eq">εsy = fy/Es = ${num(fy,0)}/${num(Es,0)} = <span class="res">${esy.toFixed(5)}</span></div>`+
+    (!isSteel?
+    `<div class="eq">C<sub>E</sub> = <span class="res">${num(CE,2)}</span> (แถวสภาพแวดล้อมที่เลือก · ${s})</div>`+
+    `<div class="eq">ε<sub>fu</sub> = C<sub>E</sub>·ε*fu = ${num(CE,2)}·${efuStar} = <span class="res">${efu.toFixed(5)}</span></div>`+
+    `<div class="eq">f<sub>fu</sub> = C<sub>E</sub>·f*fu = ${num(CE,2)}·${num(ffuStar,0)} = <span class="res">${num(ffu,0)} MPa</span></div>`
+    : `<div class="eq">Steel Plate: fy = ${num(val("fyPlate"),0)} MPa, C<sub>E</sub>=1.0</div>`)+
+    `</div>`;
+
+  R += `<div class="step"><div class="t">2) หน้าตัด & ปริมาณวัสดุ</div>`+
+    `<div class="eq">Af = ${isSteel?"Bp·tp":"Bf·tf"} = ${num(Bf,0)}·${tf} = <span class="res">${num(Af,2)} mm²</span> ; N = ${num(N,0)} ชั้น</div>`+
+    `<div class="eq">d = h − d' = ${num(h,0)} − ${num(dpv,0)} = <span class="res">${num(d,0)} mm</span></div>`+
+    `<div class="eq">df = hf − d'f = ${num(hf,0)} − ${num(dpf,0)} = <span class="res">${num(df,0)} mm</span></div>`+
+    `<div class="eq">As(ดึง) = ${num(nTen,0)}·π·(${num(dbTen,0)})²/4 = <span class="res">${num(AsTen_cm2*100,0)} mm²</span> (${num(AsTen_cm2,2)} cm²)</div>`+
+    `<div class="eq">ρf = N·Af/(b·d) = ${num(N,0)}·${num(Af,2)}/(${num(b,0)}·${num(d,0)}) = <span class="res">${rhof.toFixed(5)}</span></div>`+
+    `</div>`;
+
+  R += `<div class="step"><div class="t">3) โมเมนต์ต้องการ (Factored Moment)</div>`+
+    `<div class="eq">Mu ก่อนเพิ่มน้ำหนัก = ${num(lfDL,2)}·${num(Mdl,0)} + ${num(lfLL,2)}·${num(Mll,0)} = <span class="res">${num(Mu_before,1)} kN·m</span></div>`+
+    `<div class="eq">Mu หลังเพิ่มน้ำหนัก = ${num(lfDL,2)}·(${num(Mdl,0)}+${num(MdlAdd,0)}) + ${num(lfLL,2)}·(${num(Mll,0)}+${num(MllAdd,0)}) = <span class="res">${num(Mu_after,1)} kN·m</span></div>`+
+    `<div class="eq">M ระหว่างติดตั้ง = ${num(lfDLi,2)}·(${num(Mdl,0)}+${num(MdlAdd,0)}) + ${num(lfLLi,2)}·(${num(Mll,0)}+${num(MllAdd,0)}) = <span class="res">${num(M_install,1)} kN·m</span></div>`+
+    `</div>`;
+
+  R += `<div class="step"><div class="t">4) กำลังรับแรงดัดเดิมก่อนเสริม φMn(existing)</div>`+
+    `<div class="eq">a = As·fy/(0.85·f'c·b) = <span class="res">${num(a_ex,2)} mm</span></div>`+
+    `<div class="eq">φMn = 0.9·As·fy·(d − a/2) = <span class="res">${num(phiMn_ex,1)} kN·m</span> ${phiMn_ex>M_install? B(true):B(false)} (เทียบ M ติดตั้ง=${num(M_install,1)})</div>`+
+    `</div>`;
+
+  R += `<div class="step"><div class="t">5) ความเครียดเริ่มต้นก่อนติดตั้ง FRP (εbi)</div>`+
+    `<div class="eq">ns = Es/Ec = ${num(Es,0)}/${num(Ec,0)} = <span class="res">${num(ns,3)}</span> ; nf = Ef/Ec = <span class="res">${num(nf,3)}</span></div>`+
+    `<div class="eq">k = √(2ρns+(ρns)²) − ρns = <span class="res">${num(kterm,4)}</span> ; kd = ${num(kd,2)} mm ; j = ${num(j,4)}</div>`+
+    `<div class="eq">fs(service,DL) = M·100/(As·j·d) = <span class="res">${num(fs_L80,1)} ksc</span></div>`+
+    `<div class="eq">εs = ${num(es0,6)} ; <b>εbi = εs·(df−kd)/(d−kd) = <span class="res">${num(ebi,6)}</span></b></div>`+
+    `<div class="eq">εfd = 0.41·√(f'c/(N·Ef·tf)) = <span class="res">${num(efd,5)}</span> ; 0.9εfu = ${num(cap09efu,5)} ${B(debondOK)} (ควบคุมด้วย ${num(efd_ctrl,5)})</div>`+
+    `</div>`;
+
+  R += `<div class="step"><div class="t">6) ตรวจสอบกำลังหลังเสริมกำลัง (แก้สมการหาแนวแกนสะเทิน c)</div>`+
+    `<div class="eq">c (iterate) = <span class="res">${num(cfin,2)} mm</span></div>`+
+    `<div class="eq">εfe = 0.003·(df−c)/c − εbi = <span class="res">${num(efe,5)}</span> (≤ ${num(efd_ctrl,5)})</div>`+
+    `<div class="eq">εs = (εfe+εbi)·(d−c)/(df−c) = <span class="res">${num(es,5)}</span> ; εc = ${num(ec,5)}</div>`+
+    `<div class="eq">ffe = Ef·εfe = <span class="res">${num(ffe,1)} MPa</span> ; fs ใช้ = ${num(fs_MPa,0)} MPa</div>`+
+    `<div class="eq">e'c = 1.7f'c/Ec = ${num(ecp,5)} ; β1 = ${num(b1,4)} ; α1 = ${num(a1,4)}</div>`+
+    `<div class="eq">Mn = As·fs·(d−β1c/2) + 0.85·Af·ffe·(df−β1c/2) = <span class="res">${num(Mn,1)} kN·m</span></div>`+
+    `<div class="eq">εs = ${num(es,5)} → φ = <span class="res">${num(phi,3)}</span></div>`+
+    `<div class="eq"><b>φMn = φ·Mn = ${num(phi,3)}·${num(Mn,1)} = <span class="res">${num(phiMn,1)} kN·m</span></b>  vs  Mu = ${num(Mu_after,1)} kN·m  ${B(flexOK)}</div>`+
+    `</div>`;
+
+  R += `<div class="step"><div class="t">7) ตรวจสอบหน่วยแรงสภาวะใช้งาน (Service Stress)</div>`+
+    `<div class="eq">Ms = MDL+MLL(new) = ${num(Mdl,0)}+${num(Mll,0)}+${num(MllAdd,0)} = <span class="res">${num(Ms,0)} kN·m</span></div>`+
+    `<div class="eq">k = ${num(k7,4)} ; kd = ${num(kd7,1)} mm</div>`+
+    `<div class="eq">fs,s = <span class="res">${num(fss,1)} MPa</span>  (จำกัด 0.8fy = ${num(fss_limit,0)}) ${B(fssOK)}</div>`+
+    `<div class="eq">ff,s = <span class="res">${num(ffs,1)} MPa</span>  (จำกัด 0.55ffu = ${num(ffs_limit,1)}) ${B(ffsOK)}</div>`+
+    `<div class="eq">fc,s = <span class="res">${num(fcs,2)} MPa</span></div>`+
+    `</div>`;
+
+  $("report").innerHTML = R;
+
+  // final banner
+  $("finalCard").style.display="block";
+  const allOK = flexOK && fssOK && ffsOK;
+  $("finalVerdict").innerHTML = `φMn = ${num(phiMn,1)} kN·m ${flexOK?"≥":"<"} Mu = ${num(Mu_after,1)} kN·m — `+
+      (allOK? '✅ ผ่าน (เสริมกำลังเพียงพอ)' : (flexOK? '⚠️ กำลังดัดผ่าน แต่ตรวจสอบหน่วยแรงใช้งาน' : '❌ ไม่ผ่าน — เพิ่มจำนวนชั้น/พื้นที่ FRP'));
+}
+
+/* fix the leftover placeholder line safely */
+window.addEventListener("error",()=>{}); // guard
+
+/* ============ SAVE / OPEN (.json) — File System Access API + fallback ============ */
+const FIELD_IDS = ["projName","memberName","engName","elemNo","calcDate","projNote",
+  "fc","fy","Es","frpProduct","efuStar","Ef","ffuStar","CE","fyPlate",
+  "b","h","Bf","tf","nTen","dbTen","nComp","dbComp","dp","N","hf","dpf",
+  "Mdl","MdlAdd","Mll","MllAdd","lfDL","lfLL","lfDLinst","lfLLinst"];
+
+function collectData(){
+  const d={ _meta:{app:"CompositeStrengthening", version:"1.0", savedAt:new Date().toISOString()},
+            system: currentSys(), selCE: {row:selCE.row} };
+  FIELD_IDS.forEach(id=> d[id] = $(id).value );
+  return d;
+}
+function applyData(d){
+  if(d.system){ const r=document.querySelector('input[name=sys][value="'+d.system+'"]'); if(r) r.checked=true; }
+  if(d.selCE && typeof d.selCE.row==="number") selCE.row=d.selCE.row;
+  FIELD_IDS.forEach(id=>{ if(d[id]!==undefined) $(id).value=d[id]; });
+  onSysChangeLight();  // refresh labels without overwriting loaded material values
+  updateCETable();
+  calcAll();
+}
+// like onSysChange but keeps loaded material numbers
+function onSysChangeLight(){
+  const s=currentSys(); const isSteel=(s==="STEEL");
+  $("frpTitle").textContent="1.3 คุณสมบัติวัสดุเสริมกำลัง ("+s+")";
+  $("rowFyPlate").style.display=isSteel?"grid":"none";
+  $("dimTitle").textContent=isSteel?"2.2 มิติแผ่นเหล็ก":"2.2 มิติ FRP";
+  $("lblBf").textContent=isSteel?"Width of Plate, Bp":"Width of FRP, Bf";
+  selCE.sys=s;
+}
+
+function defaultFilename(){
+  const p=($("projName").value||"project").replace(/[^\w\u0E00-\u0E7F\-]+/g,"_").slice(0,40);
+  const m=($("memberName").value||"member").replace(/[^\w\u0E00-\u0E7F\-]+/g,"_").slice(0,25);
+  return `${p}_${m}.json`;
+}
+
+async function saveFile(forceAs){
+  const data = collectData();
+  const json = JSON.stringify(data,null,2);
+  // Preferred: File System Access API (asks for folder / overwrite)
+  if(window.showSaveFilePicker){
+    try{
+      if(forceAs || !fileHandle){
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName: defaultFilename(),
+          types:[{description:"Strengthening Data (JSON)", accept:{"application/json":[".json"]}}]
+        });
+      }
+      const w = await fileHandle.createWritable();
+      await w.write(json); await w.close();
+      dirty=false;
+      $("fileStatus").textContent = "บันทึกแล้ว: "+fileHandle.name+" • "+new Date().toLocaleTimeString();
+      return;
+    }catch(e){ if(e.name==="AbortError") return; console.warn(e); }
+  }
+  // Fallback: download (offline browsers without FS API)
+  const blob=new Blob([json],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=defaultFilename(); a.click();
+  URL.revokeObjectURL(url);
+  $("fileStatus").textContent="ดาวน์โหลดไฟล์: "+defaultFilename();
+  dirty=false;
+}
+
+async function openFile(){
+  if(window.showOpenFilePicker){
+    try{
+      const [h] = await window.showOpenFilePicker({
+        types:[{description:"Strengthening Data (JSON)", accept:{"application/json":[".json"]}}]
+      });
+      fileHandle=h;
+      const file=await h.getFile();
+      const d=JSON.parse(await file.text());
+      applyData(d);
+      dirty=false;
+      $("fileStatus").textContent="เปิดไฟล์แล้ว: "+h.name;
+      return;
+    }catch(e){ if(e.name==="AbortError") return; console.warn(e); }
+  }
+  // Fallback: hidden input
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange=()=>{ const fr=new FileReader();
+    fr.onload=()=>{ try{ applyData(JSON.parse(fr.result)); $("fileStatus").textContent="เปิดไฟล์: "+inp.files[0].name; dirty=false; }
+                    catch(err){ alert("ไฟล์ไม่ถูกต้อง: "+err); } };
+    fr.readAsText(inp.files[0]); };
+  inp.click();
+}
+
+// warn before leaving with unsaved data
+window.addEventListener("beforeunload",e=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
+// mark dirty + auto-calculate on any input
+document.addEventListener("input",e=>{ if(e.target.matches("input,select")){ markDirty(); calcAll(); } });
+document.addEventListener("change",e=>{ if(e.target.matches("input,select")){ calcAll(); } });
+
+/* ============ LOAD FACTOR PRESETS ============ */
+function setLF(dl,ll,dli,lli){
+  $("lfDL").value=dl; $("lfLL").value=ll; $("lfDLinst").value=dli; $("lfLLinst").value=lli;
+  calcAll(); markDirty();
+}
+
+/* ============ INIT ============ */
+$("calcDate").value = new Date().toLocaleDateString('th-TH');
+onSysChange();   // sets CFRP defaults + calculates
+</script>
+</body>
+</html>

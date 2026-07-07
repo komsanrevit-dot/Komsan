@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Structural Engineering Design Suite</title>
+    <style>
+        /* CSS Variables for Clean, Modern Theme */
+        :root {
+            --bg-color: #f8fafc;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --white: #ffffff;
+            --border: #e2e8f0;
+            --primary: #3b82f6;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 280px;
+            background-color: var(--sidebar-bg);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .menu-item {
+            padding: 16px 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            border-left: 3px solid transparent;
+        }
+
+        .menu-item:hover {
+            background-color: var(--sidebar-hover);
+        }
+
+        .menu-item.active {
+            background-color: var(--sidebar-hover);
+            border-left: 3px solid var(--primary);
+            font-weight: 500;
+        }
+
+        /* Main Content Styling */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .module-header {
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .module-header h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--sidebar-bg);
+        }
+
+        /* Grid & Cards Styling */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 24px;
+            text-decoration: none;
+            color: inherit;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.08);
+            border-color: #cbd5e1;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background-color: #eff6ff;
+            color: var(--primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            font-weight: bold;
+        }
+
+        .card h3 {
+            margin: 0 0 8px 0;
+            font-size: 1.1rem;
+            color: var(--sidebar-bg);
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            line-height: 1.5;
+            flex: 1;
+        }
+
+        .module-section {
+            display: none;
+        }
+
+        .module-section.active {
+            display: block;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Structural Engineering Design Suite</h1>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="menu-item active" onclick="showModule('dashboard', this)">Dashboard (All)</li>
+            <li class="menu-item" onclick="showModule('footing', this)">Footing & Pile Module</li> 
+            <li class="menu-item" onclick="showModule('wall', this)">Wall Module</li>         
+            <li class="menu-item" onclick="showModule('column', this)">Column Module</li>
+            <li class="menu-item" onclick="showModule('beam', this)">Beam Module</li>
+            <li class="menu-item" onclick="showModule('slab', this)">Slab Module</li>
+            <li class="menu-item" onclick="showModule('steel', this)">Steel Module</li>
+            <li class="menu-item" onclick="showModule('marine', this)">Marine & Special</li>
+            <li class="menu-item" onclick="showModule('report', this)">Report Generator</li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="modules-container">
+            </div>
+
+    </div>
+
+    <script>
+        // --- ข้อมูลโปรแกรมทั้งหมด จัดเรียงตามหมวดหมู่ ---
+        // หากมีโปรแกรมใหม่ในอนาคต สามารถเพิ่มข้อมูลใน Array นี้ได้เลย
+        const programs = [
+            // Beam Module
+            { id: "beam", title: "RC Beam Design (ACI318-19)", file: "RC_Beam_Design_ACI318-19.html", desc: "ออกแบบคานคอนกรีตเสริมเหล็กตามมาตรฐาน ACI" },
+            { id: "beam", title: "Concrete Beam List", file: "Concrete Beam list.html", desc: "รายการคำนวณและสรุปหน้าตัดคาน" },
+            { id: "beam", title: "RC Beam Retrofit Design", file: "RC_beam_retrofit_design.html", desc: "ออกแบบเสริมกำลังคานคอนกรีต" },
+            { id: "beam", title: "Structural Deflection Check", file: "structural_deflection_check.html", desc: "ตรวจสอบระยะแอ่นตัวของโครงสร้าง" },
+            
+            // Column Module
+            { id: "column", title: "RC Circular Column Design", file: "RC_Circular_column_design.html", desc: "ออกแบบเสาคอนกรีตเสริมเหล็กหน้าตัดกลม" },
+            { id: "column", title: "RC SQ/REC Column Design", file: "RC_column_SQ_REC_design.html", desc: "ออกแบบเสาหน้าตัดสี่เหลี่ยมจัตุรัสและผืนผ้า" },
+            { id: "column", title: "Concrete Filled Tube Column", file: "ออกแบบเสาเหล็กกลมหุ้มคอนกรีต (Concrete Filled Tube).html", desc: "ออกแบบเสาเหล็กกลมหุ้มคอนกรีต (Composite)" },
+            
+            // Slab Module
+            { id: "slab", title: "Slab on Grade Design", file: "Slab_on_grade_design.html", desc: "ออกแบบพื้นวางบนดิน" },
+            { id: "slab", title: "RC Slab Retrofit Design", file: "RC_slab_retrofit_design.html", desc: "ออกแบบเสริมกำลังพื้นคอนกรีต" },
+            { id: "slab", title: "PTS Design", file: "PTS_design.html", desc: "ออกแบบ Post-Tensioned Slab" },
+            { id: "slab", title: "Composite Strengthening(รอทดสอบ)", file: "composite_strengthening.html", desc: "ออกแบบเสริมกำลังด้วยวัสดุคอมโพสิต" },
+            { id: "slab", title: "RC.slab design USD(เร็วๆนี้)", file: "RC.slab design USD.html", desc: "ออกแบบพื้น คสล.(Membrane)" },
+            { id: "slab", title: "Rebar design for Flat slab from Mu.(เร็วๆนี้)", file: "Rebar design for Flat slab from Mu.html", desc: "หาปริมาณเหล็กเสริมพื้น คสล.ไร้คานจากค่า Mu(Shell)" },
+            { id: "slab", title: "RC Flat slab punching shear check(เร็วๆนี้)", file: "RC Flat slab punching shear check.html", desc: "ตรวจสอบ punching Shear พื้นไร้คาน" },
+
+ 	    // wall Module
+            { id: "wall", title: "RC Retaining Wall Design USD", file: "RC Retaining Wall Design USD.html", desc: "ออกแบบกำแพงกันดิน" },
+
+
+            // Footing & Pile Module
+            { id: "footing", title: "Spread Footing Design", file: "Spread_footing_design.html", desc: "ออกแบบฐานรากแผ่" },
+            { id: "footing", title: "Pilecap Design", file: "pilecap_design.html", desc: "ออกแบบฐานรากเสาเข็ม (Pilecap)" },
+
+            // Steel Module
+            { id: "steel", title: "PEB Portal Frame Drift", file: "PEB_portal_frame_drift.html", desc: "ตรวจสอบการเซ (Drift) ของโครงสร้าง PEB" },
+            { id: "steel", title: "Tube Pipe Flange Connection", file: "ออกแบบหน้าแปลนเหล็ก Tube Pipe.html", desc: "ออกแบบจุดต่อหน้าแปลนท่อเหล็ก" },
+            { id: "steel", title: "H-Beam Full Capacity Connection", file: "ออกแบบจุดต่อ_เสา_คาน_H-Beam_Full_Capacity.html", desc: "ออกแบบจุดต่อเสา-คาน H-Beam เต็มกำลัง" },
+            { id: "steel", title: "Steel Beam to RC Column", file: "ออกแบบจุดต่อคานเหล็กกับเสาคอนกรีต.html", desc: "ออกแบบจุดต่อคานเหล็กยึดเข้ากับเสาคอนกรีต" },
+            { id: "steel", title: "Base Plate Design (LRFD/ASD)", file: "Base_Plate_design_LRFD-ASD.html", desc: "ออกแบบแผ่นฐานเสาเหล็ก (Base Plate)" },
+            { id: "steel", title: "Rotational Stiffness Support", file: "Rotational stiffness support.html", desc: "คำนวณค่า Rotational Stiffness ของจุดรองรับ" },
+
+            // Marine & Special Structures
+            { id: "marine", title: "Floating Pontoon Design", file: "floating_pontoon_design.html", desc: "ออกแบบโครงสร้างโป๊ะลอยน้ำ (Floating Pontoon)" },
+
+            // Report Generator
+            { id: "report", title: "Structural Calc Report", file: "structural_calculation_report.html", desc: "สร้างรายงานการคำนวณโครงสร้าง" },
+            { id: "report", title: "Calculation Compiler", file: "รายการคำนวณโครงสร้าง_Compiler.html", desc: "รวบรวมไฟล์และคอมไพล์รายการคำนวณ" }
+        ];
+
+        const moduleNames = {
+            "dashboard": "All Modules Overview",
+            "wall": "Wall Module",
+	    "beam": "Beam Module",
+            "column": "Column Module",
+            "slab": "Slab Module",
+            "footing": "Footing & Pile Module",
+            "steel": "Steel Module",
+            "marine": "Marine & Special Structures",
+            "report": "Report Generator"
+        };
+
+        // Render Cards based on selected category
+        function renderCards(filterId) {
+            const container = document.getElementById('modules-container');
+            container.innerHTML = ''; 
+
+            const header = document.createElement('div');
+            header.className = 'module-header';
+            header.innerHTML = `<h2>${moduleNames[filterId]}</h2>`;
+            container.appendChild(header);
+
+            const grid = document.createElement('div');
+            grid.className = 'grid-container';
+
+            const filteredPrograms = filterId === 'dashboard' 
+                ? programs 
+                : programs.filter(p => p.id === filterId);
+
+            filteredPrograms.forEach(prog => {
+                const card = document.createElement('a');
+                card.href = prog.file; // การใช้ Relative Path สำหรับ Offline
+                card.target = "_blank"; // เปิดแท็บใหม่เพื่อไม่ให้รบกวนหน้า Dashboard
+                card.className = 'card';
+                
+                // กำหนดอักษรย่อสำหรับ Icon
+                const iconText = prog.title.substring(0, 2).toUpperCase();
+
+                card.innerHTML = `
+                    <div class="card-icon">${iconText}</div>
+                    <h3>${prog.title}</h3>
+                    <p>${prog.desc}</p>
+                `;
+                grid.appendChild(card);
+            });
+
+            container.appendChild(grid);
+        }
+
+        // Handle Sidebar Navigation
+        function showModule(moduleId, element) {
+            // Update active state on sidebar
+            const items = document.querySelectorAll('.menu-item');
+            items.forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+
+            // Render matching cards
+            renderCards(moduleId);
+        }
+
+        // Initialize default view
+        window.onload = () => {
+            renderCards('dashboard');
+        };
+    </script>
+</body>
+</html>
